@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useLayoutEffect } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
-import { activity, destinations, path, type Point } from "./engine/office";
+import { activity, path, type Point, frameClock } from "./engine/office";
 import { avatar, person, office } from "./models";
 import { ui, useGame } from "./store";
 import { moodName, type Game } from "./engine/game";
@@ -58,20 +58,28 @@ export function Preview({ a, dep = -1 }: { a: number[]; dep?: number }) {
     </div>
   ) : null;
 }
-const positions = [
-  [-2.65, -0.32],
-  [0.22, -0.28],
-  [2.47, 1.51],
-  [-2.65, 2.35],
-  [0.26, 2.35],
-  [2.41, -2.13],
-  [-4.44, 1.2],
-  [-0.98, 3.65],
-  [-4.4, -2.4],
-  [0.54, -2.52],
-  [3.3, 2.41],
-  [-3.36, 3.52],
+// Each desk has its own side of the room. Keep the front lane for the director.
+const stations: Point[] = [
+  [-2.5, 0],
+  [0, 0],
 ];
+const stops: Point[][] = [
+  [
+    [-4.5, 1.5],
+    [-4.5, -2.5],
+    [-3, 2.5],
+    [-4.5, 0],
+    [-3, -2.5],
+  ],
+  [
+    [3, 2.5],
+    [4, -2.5],
+    [2, 1.5],
+    [2, -1.5],
+    [0, -2.5],
+  ],
+];
+
 function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
   const s = i < 0 ? null : g.team[i],
     id = s?.id ?? -2,
@@ -84,6 +92,12 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
   );
   const ref = useRef<T.Group>(null),
     time = useRef(0);
+  const chair = a[11] === 2;
+  const animation = useRef({ week: g.week, clock: g.clock, heading: 0.32 });
+  const feet = useMemo(
+    () => [obj.getObjectByName("leftLeg")!, obj.getObjectByName("rightLeg")!],
+    [obj],
+  );
   const [x, z] = home
     ? [
         [-1.9, 1.69],
@@ -91,11 +105,11 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
         [2.59, -0.62],
       ][i + 1]
     : i < 0
-      ? [1.77, 3.39]
-      : positions[i % positions.length];
+      ? [1.5, 3.5]
+      : stations[i];
   const task = s ? activity(s, g.week) : 2;
   const route = useMemo(
-    () => path([x, z], s ? destinations[task] : [0, 3.5], g.office),
+    () => path([x, z], s ? stops[i][task] : [-1.5, 3.5], g.office),
     [task, x, z, g.office.join()],
   );
   useFrame((_, dt) => {
@@ -106,36 +120,62 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
       : useGame.getState().panel
         ? 0
         : useGame.getState().speed;
-    time.current += Math.min(0.1, dt) * Math.min(2, speed);
+    const state = animation.current;
+    if (state.week !== g.week) {
+      state.week = g.week;
+      state.clock = g.clock;
+      state.heading = 0.32;
+    }
+    const delta = Math.min(0.08, dt) * speed;
+    time.current += delta;
+    // Interpolate continuously across logical ticks, even at 4×. Never rewind
+    // when the fractional part of a second rolls over.
+    state.clock = frameClock(state.clock, g.clock, speed, dt);
     const t = time.current,
-      k = home ? 0 : g.clock + (t % 1),
-      delay = ((id + 3) % 3) * 2;
+      k = home ? 0 : state.clock;
+    const distance = (route.length - 1) * 0.5;
+    const duration = Math.max(2, distance / 1.12);
+    const depart = [7, 2, 5][i + 1],
+      back = 35 - depart / 2;
     const d = home
       ? 0
-      : Math.max(0, Math.min(1, (k - delay) / 12, (36 + delay - k) / 12));
+      : Math.max(
+          0,
+          Math.min(1, (k - depart) / duration, (back - k) / duration),
+        );
     const f = d * (route.length - 1),
       l = Math.floor(f),
       a = route[l],
-      b = route[l + 1] ?? a,
-      walk = d > 0 && d < 1 && route.length > 1;
+      b = route[l + 1] ?? a;
+    const moving = d > 0 && d < 1 && distance > 0;
+    const step =
+      moving && !chair
+        ? Math.sin(distance * d * 10) * Math.min(1, d * 10, (1 - d) * 10)
+        : 0;
+    feet[0].rotation.x = step * 0.43;
+    feet[1].rotation.x = -step * 0.43;
     r.position.set(
       home ? x : a[0] + (b[0] - a[0]) * (f - l),
-      0.08 + Math.abs(Math.sin(t * 5)) * (walk ? 0.075 : 0.018),
+      0.065 + Math.abs(step) * 0.031,
       home ? z : a[1] + (b[1] - a[1]) * (f - l),
     );
-    r.rotation.y = walk
+    const target = moving
       ? Math.atan2(b[0] - a[0], b[1] - a[1]) + (k > 20 ? Math.PI : 0)
-      : 0.22 + 0.29 * Math.sin(t * 0.87 + i);
-    r.rotation.z = 0.04 * Math.sin(t * 2.2);
-    r.rotation.x = sad ? 0.19 : 0;
+      : 0.32 + 0.19 * Math.sin(t * 0.87 + i);
+    const diff = target - state.heading;
+    state.heading +=
+      Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-10 * delta));
+    r.rotation.y = state.heading;
+    r.rotation.z = chair ? 0 : 0.014 * Math.sin(t * 2.2) + step * 0.026;
+    r.rotation.x = sad ? 0.12 : 0;
   });
   return (
     <group
       ref={ref}
-      position={[x, 0.08, z]}
+      position={[x, 0.065, z]}
       onClick={(e) => {
         e.stopPropagation();
-        if (!home) ui({ selected: id, panel: s ? "Person" : "Director" });
+        if (!home) ui({ selected: id, panel: s ? "Person" : "Event Director" });
       }}
     >
       <primitive object={obj} />
@@ -145,9 +185,13 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
 function Room({ g, home }: { g: Game; home: boolean }) {
   const chosen = useGame((s) => s.selected);
   const present = g.team.filter((s) => !s.wait && !s.off);
-  const first = present.find((s) => s.id === chosen) ?? present[0];
+  const focus = present.find((s) => s.id === chosen);
+  const mainSales = present.find((s) => s.dep !== 2) ?? present[0];
+  const first = focus && focus.dep !== 2 ? focus : mainSales;
   const second =
-    present.find((s) => s !== first && s.dep === 2) ??
+    (focus && focus.dep === 2 && focus !== first
+      ? focus
+      : present.find((s) => s !== first && s.dep === 2)) ??
     present.find((s) => s !== first);
   const local = { ...g, team: [first, second].filter((x) => x !== undefined) };
   const room = useMemo(() => office(g.office, home), [g.office.join(), home]);

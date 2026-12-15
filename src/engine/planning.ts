@@ -1,7 +1,8 @@
+import { briefing } from "./director.ts";
 import { weekly, settle, type Game, log } from "./game.ts";
 import { firms } from "../data/people.ts";
 export function week(g: Game, run = false) {
-  if (g.phase !== "plan") return;
+  if (g.phase !== "plan" || briefing(g)) return;
   do {
     weekly(g);
     g.elapsed = 0;
@@ -11,13 +12,10 @@ export function week(g: Game, run = false) {
       g.running = false;
       return;
     }
-    log(g, lead(g));
-  } while (
-    run &&
-    g.cash >= 0 &&
-    ![48, 40, 36, 26, 20, 12, 6, 1].includes(g.week) &&
-    !g.team.some((s) => s.off || s.energy < 30)
-  );
+    const decision = briefing(g);
+    log(g, decision ? "Decision needed · " + decision.title : lead(g));
+    if (decision) return;
+  } while (run && g.cash >= 0 && !g.team.some((s) => s.off || s.energy < 30));
 }
 export function lead(g: Game) {
   const firm = firms[(g.seed + g.week) % firms.length];

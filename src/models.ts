@@ -95,10 +95,12 @@ export function person(a: number[], dep = -1, selected = false, sad = false) {
     top = dep === 2 ? "#ffd028" : colours[a[5]],
     w = [0.54, 0.66, 0.48][a[0]],
     chair = a[11] === 2;
+  const legs = [kit(), kit()];
   for (const i of [-1, 1]) {
-    box(
+    const leg = legs[i < 0 ? 0 : 1];
+    leg.box(
       i * 0.16,
-      0.3,
+      -0.22,
       chair ? 0.16 : 0,
       0.224,
       0.48,
@@ -108,9 +110,9 @@ export function person(a: number[], dep = -1, selected = false, sad = false) {
       0,
       chair ? 1 : 0,
     );
-    box(
+    leg.box(
       i * 0.16,
-      0.11,
+      -0.41,
       chair ? 0.38 : 0.06,
       0.26,
       0.2,
@@ -212,6 +214,12 @@ export function person(a: number[], dep = -1, selected = false, sad = false) {
       );
   }
   const group = build();
+  legs.forEach((kit, i) => {
+    const leg = kit.build();
+    leg.position.y = 0.52;
+    leg.name = i ? "rightLeg" : "leftLeg";
+    group.add(leg);
+  });
   if (selected) {
     const ring = new T.Mesh(
       new T.RingGeometry(0.56, 0.62, 48),

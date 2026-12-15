@@ -78,3 +78,21 @@ export const destinations: Point[] = [
   [-4.5, 0],
   [-3, -2.5],
 ];
+
+export function frameClock(
+  previous: number,
+  clock: number,
+  speed: number,
+  dt: number,
+) {
+  if (!speed) return previous;
+  return Math.max(
+    previous,
+    Math.min(
+      clock + speed,
+      previous +
+        Math.min(dt, 0.08) * speed +
+        Math.max(0, clock - previous) * Math.min(1, dt * 6),
+    ),
+  );
+}

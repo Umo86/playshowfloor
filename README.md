@@ -1,6 +1,6 @@
 # playshowfloor
 
-**Show Floor** is an exhibition management game. This is the Phase 3 office review. Create an organiser and a branded show, choose a venue, set budgets and watch a small team plan the event. The planning prototype currently settles directly into a report after week one. The live hall, accounts and purchases are outside this review.
+**Show Floor** is an exhibition management game. This is the Phase 3 office review. Start as Event Director, create a branded show and book a venue. Choose whether to give Sales a head start, invite buyers to a preview or bring the team together. Your choice shapes the next briefing. Use Run to next decision to reach later choices and Your decisions to review past calls. The planning prototype currently settles directly into a report after week one. The live hall, accounts and purchases are outside this review.
 
 ![Office preview](docs/office.png)
 

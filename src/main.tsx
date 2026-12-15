@@ -1,3 +1,5 @@
+import { DirectorDesk } from "./Director";
+import { briefing } from "./engine/director";
 import { can, saveSlots, review } from "./data/entitlements";
 import { week, lead } from "./engine/planning";
 import { tick } from "./engine/office";
@@ -175,13 +177,22 @@ function Files({ g }: { g: Game }) {
   );
 }
 function advance(run = false) {
+  if (briefing(useGame.getState().g)) {
+    panel("Director’s desk");
+    return;
+  }
   update((g) => week(g, run));
 }
 function App() {
   const { g, ready, home, panel: p, selected, speed, notice } = useGame();
+  const pending = !!briefing(g);
+  useEffect(() => {
+    if (pending && ready && !home) ui({ speed: 0, panel: "Director’s desk" });
+  }, [pending, g.week, ready, home]);
   useEffect(() => {
     if (
       p ||
+      pending ||
       g.card >= 0 ||
       g.incidents.length ||
       !speed ||
@@ -198,14 +209,15 @@ function App() {
       } else update((s) => tick(s, speed));
     }, 1000);
     return () => clearInterval(t);
-  }, [p, speed, g.phase, home, g.card, g.incidents.length]);
+  }, [p, speed, g.phase, home, g.card, g.incidents.length, pending]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.key === "Escape") panel("");
       if (
         e.code === "Space" &&
         e.target === document.body &&
-        !useGame.getState().panel
+        !useGame.getState().panel &&
+        !briefing(useGame.getState().g)
       ) {
         e.preventDefault();
         setSpeed(useGame.getState().speed ? 0 : 1);
@@ -270,9 +282,9 @@ function App() {
             <span className="eyebrow">EXHIBITION TYCOON · OFFICE PREVIEW</span>
             <h1>{title}</h1>
             <p>
-              Build a team. Fill a hall.
+              You’re the Event Director.
               <br />
-              Put on a show to remember.
+              Lead your team and fill the hall.
             </p>
             <button className="primary" onClick={() => ui({ home: false })}>
               Play free <ArrowRight />
@@ -317,7 +329,11 @@ function App() {
                     title={
                       ["Pause", "40 seconds per week", "Four times faster"][i]
                     }
-                    onClick={() => setSpeed([0, 1, review.fast][i])}
+                    onClick={() =>
+                      pending
+                        ? panel("Director’s desk")
+                        : setSpeed([0, 1, review.fast][i])
+                    }
                   >
                     <Icon size={16} />
                     {i === 2 && "4×"}
@@ -331,11 +347,11 @@ function App() {
           <div className="roster">
             <button
               aria-label="Your character"
-              onClick={() => ui({ panel: "Director", selected: -2 })}
+              onClick={() => ui({ panel: "Event Director", selected: -2 })}
             >
               <Mark logo={g.companyLogo} size={32} />
               <span>
-                You<small>Director</small>
+                You<small>Event Director</small>
               </span>
             </button>
             {g.team.map((s) => (
@@ -375,6 +391,12 @@ function App() {
             </button>
           )}
           <div className="inbox row">
+            <button
+              className={pending ? "primary" : ""}
+              onClick={() => panel("Director’s desk")}
+            >
+              {pending ? "Decision needed" : "Your decisions"}
+            </button>
             <button onClick={() => panel("Inbox")}>
               <Mail size={19} />
               Inbox
@@ -393,17 +415,26 @@ function App() {
             <button onClick={() => panel("Inbox")}>
               {area(g, sold(g))} / {area(g, capacity(g.gross))}
             </button>
-            {can("skip") && (
-              <>
-                <button onClick={() => advance(true)}>
-                  <ChevronsRight />
-                  Run to next decision
-                </button>
-                <button className="primary" onClick={() => advance()}>
-                  Next week
-                  <ArrowRight />
-                </button>
-              </>
+            {pending ? (
+              <button
+                className="primary"
+                onClick={() => panel("Director’s desk")}
+              >
+                Make a decision <ArrowRight />
+              </button>
+            ) : (
+              can("skip") && (
+                <>
+                  <button onClick={() => advance(true)}>
+                    <ChevronsRight />
+                    Run to next decision
+                  </button>
+                  <button className="primary" onClick={() => advance()}>
+                    Next week
+                    <ArrowRight />
+                  </button>
+                </>
+              )
             )}
           </nav>
         </>
@@ -422,7 +453,9 @@ function App() {
                 <X />
               </button>
             </div>
-            {p === "Files" ? (
+            {p === "Director’s desk" ? (
+              <DirectorDesk g={g} />
+            ) : p === "Files" ? (
               <Files g={g} />
             ) : p === "Finance" ? (
               <Finance g={g} edit={edit} />
@@ -443,7 +476,7 @@ function App() {
                 />
                 <Person g={g} id={selected} />
               </>
-            ) : p === "Director" ? (
+            ) : p === "Event Director" ? (
               <Characters g={g} />
             ) : p === "Create colleague" && can("customStaff") ? (
               <Characters staff g={g} />

@@ -124,7 +124,7 @@ export function Team({ g }: { g: Game }) {
   );
 }
 const steps = [
-  "Organiser",
+  "You’re the Event Director",
   "Show identity",
   "Show type",
   "Venue & dates",
@@ -212,7 +212,7 @@ export function Setup({ g }: { g: Game }) {
           <b>{g.player}</b>
           <p>{g.company}</p>
           <div className="barcode" />
-          <small>VISITOR · {g.year}</small>
+          <small>EVENT DIRECTOR · {g.year}</small>
         </div>
         <div className="row">
           <Ticket size={18} />
@@ -238,13 +238,13 @@ export function Setup({ g }: { g: Game }) {
           <>
             {g.edition === 1 && (
               <>
-                <h3>Launch</h3>
+                <h3>Launch your first show</h3>
                 <p>
                   {
                     [
                       "Start with " +
                         gb(g.cash) +
-                        " and 52 weeks to fill a hall.",
+                        " and 52 weeks to fill a hall. Your team will bring decisions to your desk.",
                       "Inherit 22 unhappy exhibitors and £125,000 in bills.",
                       "Experiment with unlimited credit.",
                     ][g.mode]
@@ -254,7 +254,7 @@ export function Setup({ g }: { g: Game }) {
             )}
             {field("company", "Company name")}
             {field("player", "Your name")}
-            <button onClick={() => ui({ panel: "Director" })}>
+            <button onClick={() => ui({ panel: "Event Director" })}>
               Customise character
             </button>
             <h3>Company logo</h3>

@@ -47,6 +47,11 @@ try {
     assert.equal(await p.locator(".vp-card").count(), 3);
     await click("Continue");
     await click("Book venue");
+    await p.getByText("What should we tackle first?").waitFor();
+    await shot("decision");
+    await click("Close");
+    await click("Make a decision");
+    await p.locator(".ruling").first().click();
     await click("Pause");
     await click("Files");
     assert.equal(
@@ -59,6 +64,7 @@ try {
     await click("Finance");
     await click("Close");
     await click("Next week");
+    await p.getByText("A promise from Sales").waitFor();
     await p.reload();
     await p
       .getByText(/Week 51/)
@@ -72,6 +78,9 @@ try {
       await p.close();
       continue;
     }
+    await p.getByText("A promise from Sales").waitFor();
+    await p.locator(".ruling").last().click();
+    await click("Pause");
     await p.locator(".roster button").nth(1).click();
     await click("Recognise good work");
     await click("Close");
@@ -79,15 +88,22 @@ try {
     await p.getByText("Buy · £320").click();
     await click("Close");
     await click("Fast");
-    await p.waitForTimeout(1400);
+    await p.waitForTimeout(800);
+    await shot("walking");
+    await p.waitForTimeout(500);
     await click("Pause");
     await shot("planning");
-    for (
-      let i = 0;
-      i < 55 && (await p.getByText("Run to next decision").count());
-      i++
-    )
-      await click("Run to next decision");
+    for (let i = 0; i < 55; i++) {
+      if (await p.locator(".ruling").count()) {
+        await p.locator(".ruling").first().click();
+        continue;
+      }
+      if (await p.getByText("Run to next decision").count()) {
+        await click("Run to next decision");
+        continue;
+      }
+      break;
+    }
     await p.getByText("Planning complete.").waitFor();
     assert.equal(await p.getByText("Next edition", { exact: true }).count(), 0);
     assert.deepEqual(errors, []);

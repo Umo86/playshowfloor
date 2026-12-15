@@ -1001,3 +1001,56 @@ summary {
     font-size: 9px;
   }
 }
+
+.director-meta {
+  margin: 18px 0;
+  background: var(--brand);
+  color: var(--on);
+  padding: 14px 16px;
+  border-radius: 10px;
+  border-left: 7px solid var(--accent);
+}
+.director-meta small {
+  margin-top: 5px;
+}
+.ruling {
+  border: 1px solid #94afa3;
+  background: #fffdf5;
+  line-height: 1.35;
+}
+.ruling:hover,
+.ruling:focus-visible {
+  border-color: #166c59;
+  background: #e5f0de;
+}
+.ruling small {
+  font-weight: 500;
+  color: #39584e;
+}
+.ruling svg {
+  flex-shrink: 0;
+}
+.inbox {
+  max-width: 280px;
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .inbox {
+    max-width: 220px;
+  }
+  .inbox .primary {
+    padding: 8px;
+  }
+  .ruling {
+    padding: 10px;
+  }
+  .director-meta {
+    margin: 10px 0;
+  }
+  .roster button:first-child small {
+    max-width: 92px;
+  }
+  .intro p {
+    font-size: 16px;
+  }
+}

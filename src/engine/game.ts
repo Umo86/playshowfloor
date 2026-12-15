@@ -1,3 +1,4 @@
+import { boostWeeks, kickoff } from "../data/briefings.ts";
 import {
   budgets,
   channels,
@@ -66,6 +67,12 @@ export type Stand = {
 export function initial(seed = 1742) {
   return {
     brief: -1,
+    rulings: [] as {
+      week: number;
+      choice: number;
+      title: string;
+      label: string;
+    }[],
     bio: "",
     pronouns: "",
     version: 2,
@@ -396,7 +403,11 @@ export function weekly(g: Game) {
   });
   let sqm = sold(g);
   const leader = g.avatar.slice(9, 11);
+  const priority = g.rulings.find((r) => r.week === 52);
   const lift =
+    (priority && w > 52 - boostWeeks
+      ? 1 + (kickoff.choices[priority.choice]?.sales ?? 0) / 100
+      : 1) *
     (leader.includes(3) ? 1.03 : 1) *
     (leader.includes(4) ? 1.02 : 1) *
     Math.pow(
@@ -581,8 +592,19 @@ export function decode(raw: string): Game {
     };
     if (g.avatar?.length === 11) g.avatar.push(0);
   }
+  if (g?.version === 2 && g.rulings === undefined) g.rulings = [];
   if (
     g?.version !== 2 ||
+    !Array.isArray(g.rulings) ||
+    g.rulings.length > 52 ||
+    g.rulings.some(
+      (r: Game["rulings"][number]) =>
+        !r ||
+        !Number.isInteger(r.week) ||
+        !Number.isInteger(r.choice) ||
+        typeof r.label !== "string" ||
+        typeof r.title !== "string",
+    ) ||
     !Array.isArray(g.team) ||
     !venues[g.venue] ||
     !types[g.type] ||
