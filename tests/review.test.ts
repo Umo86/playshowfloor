@@ -4,7 +4,14 @@ import { frameClock } from "../src/engine/office.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { can, saveSlots } from "../src/data/entitlements.ts";
-import { initial, decode, encode, sign } from "../src/engine/game.ts";
+import {
+  initial,
+  decode,
+  encode,
+  sign,
+  staffName,
+} from "../src/engine/game.ts";
+import { names } from "../src/data/people.ts";
 import { week } from "../src/engine/planning.ts";
 import { venues } from "../src/data/venues.ts";
 test("zero-key review has free speeds, no upgrade and one manual slot", () => {
@@ -12,6 +19,19 @@ test("zero-key review has free speeds, no upgrade and one manual slot", () => {
   assert.ok(!can("customStaff") && can("furtherEditions"));
   assert.deepEqual(saveSlots(5), [1]);
   assert.equal(venues.filter((v) => v.tier === "Starter").length, 3);
+});
+test("built-in staff keep distinct roster labels and custom names survive reload", () => {
+  // The office shows just the first name, including for later recruits.
+  assert.equal(
+    new Set(names.map((name) => name.split(" ")[0])).size,
+    names.length,
+  );
+  const g = initial();
+  g.team[1].customName = "Robin Evans";
+  const saved = decode(encode(g));
+  assert.equal(staffName(saved.team[0]), names[0]);
+  assert.equal(staffName(saved.team[1]), "Robin Evans");
+  assert.equal(staffName({ ...saved.team[2], id: names.length + 2 }), names[2]);
 });
 test("legacy saves keep the original venue after the starter additions", () => {
   const g = initial();

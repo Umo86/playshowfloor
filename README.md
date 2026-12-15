@@ -79,7 +79,7 @@ Run `node scripts/layout.mjs` after the offline build to exercise desktop and to
 
 ## Office controls
 
-Choose **Play free** and follow the five steps. Ask Jules for advice at each step. Try her suggested peak week or department budgets and undo her suggestions before booking. Select **Customise character** to rotate your 3D avatar, pick your look and choose two traits. Select your director in the office to change your avatar later. The default 5,000 sqm hire yields 2,400 sqm of stand space. The rest covers circulation and services. Hire includes build-up, open and breakdown days.
+Choose **Play free** and follow the five steps. Ask Julie for advice at each step. Try her suggested peak week or department budgets and undo her suggestions before booking. Select **Customise character** to rotate your 3D avatar, pick your look and choose two traits. Select your director in the office to change your avatar later. The default 5,000 sqm hire yields 2,400 sqm of stand space. The rest covers circulation and services. Hire includes build-up, open and breakdown days.
 
 A working week lasts 40 seconds. Pause, play, accelerate or skip a week. The weekly report pauses automatically. Select a colleague in the room or use the roster to check needs, coach them or adjust assignments. Open Finance to adjust allocations and check the cash forecast. The inbox explains the business figures. The review shows the director and two team members at a time, with other staff available from the roster.
 

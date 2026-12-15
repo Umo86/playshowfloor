@@ -594,7 +594,7 @@ select {
   border-radius: 0 6px 6px 0;
   overflow-wrap: anywhere;
 }
-.producer .jules {
+.producer .julie {
   flex: none;
   width: 75px;
   margin-top: 3px;
@@ -618,7 +618,7 @@ select {
   margin: 4px 0 6px;
   letter-spacing: -0.005em;
 }
-.producer .askJules {
+.producer .askJulie {
   color: #2338b3;
   font-size: 13px;
   background: transparent;
@@ -627,7 +627,7 @@ select {
   text-align: left;
   min-height: 22px;
 }
-.producer .askJules:hover {
+.producer .askJulie:hover {
   text-decoration: underline;
 }
 .producer i {
@@ -647,15 +647,15 @@ select {
 .adviceAction:hover {
   background: var(--ink);
 }
-.julesHead,
-.julesEyes {
+.julieHead,
+.julieEyes {
   transform-origin: center;
   transform-box: fill-box;
 }
-.julesHead {
+.julieHead {
   animation: nod 6s ease-in-out infinite;
 }
-.julesEyes {
+.julieEyes {
   animation: blink 5s ease-in-out infinite;
 }
 @keyframes nod {
@@ -915,7 +915,7 @@ select {
     padding: 11px 10px 10px 6px;
     margin-bottom: 12px;
   }
-  .producer .jules {
+  .producer .julie {
     width: 53px;
   }
   .producer p {
@@ -924,7 +924,7 @@ select {
   .producer b span {
     font-size: 10px;
   }
-  .producer .askJules {
+  .producer .askJulie {
     font-size: 12px;
     min-height: 29px;
   }
@@ -1019,8 +1019,8 @@ select {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .julesHead,
-  .julesEyes {
+  .julieHead,
+  .julieEyes {
     animation: none;
   }
 }

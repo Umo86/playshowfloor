@@ -518,7 +518,7 @@ function App() {
             ) : p === "Candidate" ? (
               <>
                 <Preview a={avatar(selected)} dep={selected % 4} />
-                <h3>{names[selected]}</h3>
+                <h3>{names[selected % names.length]}</h3>
               </>
             ) : p === "Person" ? (
               <>

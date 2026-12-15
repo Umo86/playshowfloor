@@ -152,7 +152,7 @@ export function Setup({ g }: { g: Game }) {
     edit(
       [
         {
-          player: names[k % 100],
+          player: names[k % names.length],
           company: ["Yard & Co", "Pavilion Works", "Big Door Events"][k % 3],
           avatar: can("organiser")
             ? g.avatar.map((_, i) => (k + i) % 2)

@@ -8,13 +8,13 @@ import { edit } from "./store";
 
 const cost = (amount: number) =>
   "£" + Math.round(amount).toLocaleString("en-GB");
-export function Jules() {
+export function Julie() {
   return (
     <svg
-      className="jules"
+      className="julie"
       viewBox="0 0 100 100"
       role="img"
-      aria-label="Jules, your show producer"
+      aria-label="Julie, your show producer"
     >
       <circle cx="50" cy="50" r="48" fill="#ffbf3c" />
       <path
@@ -29,7 +29,7 @@ export function Jules() {
         stroke="#fff4d9"
         strokeWidth="5"
       />
-      <g className="julesHead">
+      <g className="julieHead">
         <path
           d="M26 39Q36 22 68 30Q82 39 75 60Q72 75 55 76Q28 77 26 54Z"
           fill="#df8b58"
@@ -45,7 +45,7 @@ export function Jules() {
         <g fill="none" stroke="#332322" strokeWidth="2.5" strokeLinecap="round">
           <path d="M36 45q5-4 10-1M63 43q4-2 8 1" />
         </g>
-        <g className="julesEyes" fill="#262126">
+        <g className="julieEyes" fill="#262126">
           <ellipse cx="43" cy="52" rx="2.5" ry="3.75" />
           <ellipse cx="66" cy="51" rx="2.5" ry="3.75" />
         </g>
@@ -105,7 +105,7 @@ export function Producer({ g }: { g: Game }) {
   const data = [
     {
       line:
-        "I’m Jules, your producer. We have " +
+        "I’m Julie, your producer. We have " +
         cost(g.cash) +
         " and " +
         g.planningWeeks +
@@ -177,14 +177,14 @@ export function Producer({ g }: { g: Game }) {
   }
   return (
     <div className="producer">
-      <Jules />
+      <Julie />
       <div>
         <b>
-          Jules <span>Show producer</span>
+          Julie <span>Show producer</span>
         </b>
         <p>{data.line}</p>
         <button
-          className="askJules"
+          className="askJulie"
           aria-expanded={open}
           aria-controls="producerAdvice"
           onClick={() => ask(!open)}
