@@ -1,0 +1,93 @@
+import { create } from "zustand";
+import { review } from "./data/entitlements";
+import { editions } from "./data/editions";
+import { persist, retrieve, lifecycle, native, edition } from "./platform";
+import { initial, decode, encode, type Game } from "./engine/game";
+import { makeLogo } from "./Brand";
+export { edition };
+export const pro = false;
+export function fresh() {
+  const g = initial(crypto.getRandomValues(new Uint32Array(1))[0]);
+  g.cash = review.startingCash;
+  g.opening = g.cash;
+  g.low = native;
+  g.logo = makeLogo(0, 0, 0, g.brand);
+  g.companyLogo = makeLogo(1, 1, 0, ["#ec714d", "#ffdc76"]);
+  return g;
+}
+export const useGame = create(() => ({
+  g: fresh(),
+  panel: "",
+  home: true,
+  ready: false,
+  speed: 0,
+  selected: -1,
+  notice: "",
+}));
+export const ui = useGame.setState;
+export function notify(notice: string) {
+  ui({ notice });
+  setTimeout(() => {
+    if (useGame.getState().notice === notice) ui({ notice: "" });
+  }, 3500);
+}
+export function save(g: Game, slot = 0) {
+  return persist(slot, encode(g)).catch(() =>
+    notify("Save failed. Export a copy from Files."),
+  );
+}
+export function update(fn: (g: Game) => void) {
+  const g = structuredClone(useGame.getState().g);
+  fn(g);
+  g.stamp = Date.now();
+  ui({ g });
+  void save(g);
+}
+export const edit = (p: Partial<Game>) => update((g) => Object.assign(g, p));
+export const panel = (panel: string) => ui({ panel });
+export const read = async (slot = 0) => {
+  const s = await retrieve(slot);
+  return s ? decode(s) : null;
+};
+export function restore(g: Game, resume = false) {
+  g.stamp = Date.now();
+  ui({
+    g,
+    ready: true,
+    home: false,
+    panel: "",
+    speed: 0,
+    selected: -1,
+  });
+  void save(g);
+}
+read()
+  .then((g) => (g ? restore(g, true) : ui({ ready: true })))
+  .catch(() => {
+    ui({ ready: true });
+    notify("Could not load autosave.");
+  });
+export function setSpeed(speed: number) {
+  const value = Math.min(review.fast, speed);
+  ui({ speed: value });
+  update((g) => (g.running = value > 0));
+}
+lifecycle(
+  () => {
+    const { g, ready, home } = useGame.getState();
+    ui({ speed: 0 });
+    if (ready && !home) void save(g);
+  },
+  () => {
+    const s = useGame.getState();
+    if (s.panel) {
+      panel("");
+      return true;
+    }
+    if (!s.home && s.g.phase === "setup" && s.g.step > 0) {
+      edit({ step: s.g.step - 1 });
+      return true;
+    }
+    return false;
+  },
+);

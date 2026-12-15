@@ -1,0 +1,45 @@
+{
+  "name": "show-floor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "offline": "npm run build && node scripts/pack.mjs",
+    "test:browser": "node scripts/review.mjs",
+    "mobile:sync": "node scripts/names.mjs && npm run build && cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios",
+    "mobile:copy": "cap copy",
+    "build": "tsc && vite build",
+    "test": "tsx --test tests/*.test.ts",
+    "balance": "tsx tests/balance.ts && tsx tests/full.ts"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/share": "^8.0.3",
+    "@react-three/fiber": "^9.3.0",
+    "idb-keyval": "^6.2.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "three": "^0.180.0",
+    "zustand": "^5.0.6"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.180.0",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.6.0",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.0"
+  }
+}

@@ -1,0 +1,45 @@
+# playshowfloor
+
+**Show Floor** is an exhibition management game. This is the Phase 3 office review. Create an organiser and a branded show, choose a venue, set budgets and watch a small team plan the event. The planning prototype currently settles directly into a report after week one. The live hall, accounts and purchases are outside this review.
+
+![Office preview](docs/office.png)
+
+## Run locally
+
+Use Node 24 and npm. No keys, login or network services are needed to play.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local address printed by Vite. For production run `npm run build`. The resulting static site is in `dist`. Run `npm run offline` to make a self-contained `outputs/Office Review.html`. Open it in Chrome or Edge.
+
+## Test
+
+- `npm test` runs the formula, seeded replay, save migration, access, office and prototype regression tests.
+- `npm run balance` runs 300 seasons per strategy. The first table isolates the supplied equations. The extended tables exercise the earlier simulation prototype and include additional costs, team and event effects.
+- With Chrome installed, run `npm run offline` followed by `npm run test:browser`. The script checks the office at 1366px and 375px and writes captures under work.
+
+## Office controls
+
+Choose **Play free** and follow the five steps. Select **Customise character** for a live preview. The default 5,000 sqm hire yields 2,400 sqm of stand space. The rest covers circulation and services. Hire includes build-up, open and breakdown days.
+
+A working week lasts 40 seconds. Pause, play, accelerate or skip a week. The weekly report pauses automatically. Select a colleague in the room or use the roster to check needs, coach them or adjust assignments. Open Finance to adjust allocations and check the cash forecast. The inbox explains the business figures. The review shows the director and two team members at a time, with other staff available from the roster.
+
+Files has autosave, one manual slot, JSON import/export, low detail, sound and units. Saves stay on the current device. Browser storage is specific to the origin or local file. Export before moving files or clearing browser data. Mobile builds also write an app-private copy. Save format 2 migrates earlier format 1 data. Keep a backup of any prototype save that used content outside this review.
+
+## Edit the game
+
+- Change the display title in `app.json`. The mobile sync script updates native display names.
+- Edit `src/data/entitlements.ts` for the current Free feature split and allowed show and venue indices. Components query `can(feature)`. This review has no purchase state or unlock switches in browser storage. Dormant prototype modules are retained for comparison. Their old timing, commercial rules and tests do not define access in the review.
+- Edit `src/data/venues.ts` for verified sizes, hall counts, source links and check dates. Keep hire rates fictional. The five ratings describe transport, hotels, prestige, loading access and local audience. Use an original sketch in VenuePicker.tsx. Preserve existing indices or supply a save migration.
+- Append typed entries in `src/data/cards.ts`. Set phase, inclusive remaining-week or day bounds, optional condition and two or three choices. A numeric condition addresses an operations channel. Set cash, turnout, morale and score effects. The prototype card engine lives in `src/engine/live.ts` and is disconnected from the office checkpoint.
+- Edit `src/data/config.ts` for balance, `src/engine/formulas.ts` for isolated business equations and `src/engine/game.ts` for the weekly model. The engine contains no scene or React dependencies. Rerun the test and balance commands after changing the model.
+- See `src/models.ts`, `src/World.tsx` and `src/engine/office.ts` for character construction, animation and navigation. `node scripts/icons.mjs` regenerates native artwork with Chrome installed.
+
+## Mobile
+
+React, TypeScript, Zustand, Tailwind, Three.js and React Three Fiber share one game across web and Capacitor 8. Run `npm run mobile:sync` after web changes. Use `npm run android` with Android Studio and the SDK or `npm run ios` with Xcode on macOS. Set the signing team and confirm the provisional identifier before distributing. On Unix the Gradle wrapper may need execute permission. See [environment setup](https://capacitorjs.com/docs/v8/getting-started/environment-setup) and the [Filesystem plugin guidance](https://capacitorjs.com/docs/v8/apis/filesystem).
+
+No credentials are needed for this checkpoint. The example environment file contains only disabled settings and future variable names. No server code or checkout is active. See DECISIONS.md and CREDITS.md.

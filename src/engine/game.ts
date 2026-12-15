@@ -1,0 +1,614 @@
+import {
+  budgets,
+  channels,
+  dateFactor,
+  roles,
+  rules,
+  sizes,
+  types,
+} from "../data/config.ts";
+import { tick } from "./office.ts";
+import { offers } from "../data/editions.ts";
+import { layoutBonus } from "./plan.ts";
+import { names, thoughts } from "../data/people.ts";
+import { venues } from "../data/venues.ts";
+import {
+  capacity,
+  chance,
+  clamp,
+  marketing,
+  operations,
+  random,
+  results,
+  salary,
+} from "./formulas.ts";
+export type Phase =
+  "setup" | "plan" | "build" | "open" | "close" | "results" | "lost";
+export function candidate(
+  id: number,
+  dep: number,
+  skill = 35 + ((id * 31) % 58),
+) {
+  return {
+    customName: "",
+    look: [] as number[],
+    bio: "",
+    pronouns: "",
+    id,
+    dep,
+    skill,
+    role: id % roles[dep].length,
+    pay: salary(skill, dep === 2),
+    traits: [id % 8, (id + 3) % 8],
+    needs: [78, 68, 65, 72, 63],
+    morale: 68,
+    energy: 78,
+    focus: 0,
+    wait: 0,
+    over: 0,
+    off: false,
+    bonds: {} as Record<number, number>,
+    note: "Ready for the first briefing.",
+    busy: 0,
+  };
+}
+export type Staff = ReturnType<typeof candidate>;
+export const staffName = (s: Staff) =>
+  s.customName || names[s.id % names.length];
+export type Item = { x: number; z: number; k: number; r: number; id: number };
+export type Stand = {
+  id: number;
+  size: number;
+  value: number;
+  shell: boolean;
+  paid: boolean;
+};
+export function initial(seed = 1742) {
+  return {
+    brief: -1,
+    bio: "",
+    pronouns: "",
+    version: 2,
+    elapsed: 0,
+    running: false,
+    stamp: 0,
+    deals: [] as number[],
+    lastDeal: 0,
+    seed,
+    phase: "setup" as Phase,
+    step: 0,
+    mode: 0,
+    year: 2027,
+    edition: 1,
+    company: "Good Company Events",
+    player: "Alex Reed",
+    name: "Build North",
+    strap: "Better places, together.",
+    brand: ["#09675c", "#ffaf50"],
+    logo: "",
+    companyLogo: "",
+    avatar: [0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0],
+    type: 0,
+    venue: 0,
+    date: 34,
+    days: 2,
+    gross: 5000,
+    price: 350,
+    ticket: 12,
+    feet: false,
+    low: false,
+    sound: false,
+    tutorial: true,
+    team: [0, 0, 0, 1, 1, 2, 2].map((d, i) => candidate(i, d, 60)),
+    budgets: [...budgets],
+    weights: channels.map((a) => a.map(() => 10)),
+    spent: [0, 0, 0],
+    office: [] as number[],
+    week: 52,
+    day: 1,
+    period: 0,
+    rep: rules.rep,
+    cash: rules.cash,
+    opening: rules.cash,
+    loan: false,
+    red: 0,
+    history: [] as number[],
+    cost: 0,
+    received: 0,
+    paidHire: 0,
+    effective: 0,
+    regs: 0,
+    stands: [] as Stand[],
+    feed: [] as string[],
+    bonus: 0,
+    reach: 0,
+    card: -1,
+    seen: [] as number[],
+    items: [] as Item[],
+    manual: false,
+    push: 0,
+    awards: [] as string[],
+    incidents: [] as number[],
+    clock: 0,
+    resolved: 0,
+    offset: 0,
+    archives: [] as string[],
+  };
+}
+export type Game = ReturnType<typeof initial>;
+export const hire = (g: Game) => venues[g.venue].rate * g.gross * (4 + g.days);
+export const sold = (g: Game) => g.stands.reduce((a, s) => a + s.size, 0);
+export const revenue = (g: Game) => g.stands.reduce((a, s) => a + s.value, 0);
+export const payroll = (g: Game) =>
+  g.team.reduce((a, s) => a + (s.wait ? 0 : s.pay / 52), 0);
+export function money(g: Game, value: number) {
+  g.cash += value;
+  if (value < 0) g.cost -= value;
+  else g.received += value;
+}
+export function log(g: Game, s: string) {
+  g.feed.unshift(s);
+  g.feed.length = Math.min(14, g.feed.length);
+}
+export function sign(g: Game) {
+  while (sold(g) > capacity(g.gross)) g.stands.pop();
+  g.running = true;
+  g.opening = g.cash;
+  g.phase = "plan";
+  g.step = 0;
+  g.paidHire = hire(g) * 0.25;
+  money(g, -g.paidHire);
+  if (g.mode === 1 && g.edition === 1) {
+    g.bonus = -18;
+    money(g, -125000);
+    for (let i = 0; i < 22; i++)
+      g.stands.push({
+        id: i,
+        value: 12 * g.price * 0.75,
+        size: 12,
+        shell: true,
+        paid: false,
+      });
+  }
+  money(g, revenue(g) * 0.25);
+  g.history = [g.cash];
+  log(g, "Venue booked. The deposit has left the building.");
+}
+export const average = (a: number[]) =>
+  a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+export const mood = (s: Staff) => average([...s.needs, s.energy, s.morale]);
+export const moodName = (s: Staff) =>
+  s.wait
+    ? "Joining soon"
+    : s.off
+      ? "Resting"
+      : mood(s) > 80
+        ? "Inspired"
+        : mood(s) > 70
+          ? "In the zone"
+          : mood(s) > 50
+            ? "Steady"
+            : mood(s) > 35
+              ? "Frazzled"
+              : "Fed up";
+export const power = (s: Staff) =>
+  s.wait || s.off
+    ? 0
+    : s.skill *
+      (1 + clamp((mood(s) - 66) / 180, -0.15, 0.15)) *
+      (s.over > 0 ? 1.18 : 1) *
+      (s.traits.includes(4) ? (s.dep === 0 ? 1.02 : 0.94) : 1) *
+      (1 + clamp(average(Object.values(s.bonds)) / 1000, -0.06, 0.06));
+export const sum = (g: Game, d: number) =>
+  g.team.filter((s) => s.dep === d).reduce((a, s) => a + power(s), 0);
+export function share(g: Game, d: number, i: number) {
+  return g.weights[d][i] / Math.max(0.001, average(g.weights[d]));
+}
+export function mix(g: Game, d: number) {
+  return average(
+    g.weights[d].map(
+      (_, i) =>
+        Math.sqrt(share(g, d, i)) *
+        (d === 0 ? 1 + 0.25 * Math.sin(((i + g.type) * Math.PI) / 3) : 1),
+    ),
+  );
+}
+export const turnout = (g: Game) => {
+  let [a, b, , , c] = venues[g.venue].ratings;
+  return (
+    dateFactor(g.date) *
+    (1 + (a + b + c - 9) * 0.02) *
+    clamp(1 + g.reach / 100, 0.35, 1.5) *
+    (types[g.type].public ? Math.exp((12 - g.ticket) * 0.038) : 1)
+  );
+};
+export function report(g: Game) {
+  const t = types[g.type],
+    sqm = sold(g),
+    income = revenue(g),
+    cap = capacity(g.gross),
+    visitors = Math.round(g.regs * 0.45 * turnout(g));
+  const active = (d: number, f: number) =>
+    g.team.filter((s) => s.dep === d && s.focus === f && power(s) > 0).length;
+  const op = operations(
+    sqm,
+    g.budgets[1] *
+      (1 + 0.035 * active(2, 2)) *
+      (1 + (venues[g.venue].ratings[3] - 3) * 0.03),
+    sum(g, 2) + sum(g, 3) * 0.25,
+    income,
+  );
+  const r = results(
+    income,
+    visitors,
+    cap,
+    sqm,
+    t.wanted,
+    op.quality,
+    g.price,
+    t.reference,
+    g.rep,
+  );
+  const score = clamp(
+    r.exhibitorScore * (1 + layoutBonus(g)) +
+      g.bonus -
+      (g.avatar.slice(9, 11).includes(0) ? 1 : 0) +
+      2 * active(2, 1) -
+      (g.push === 2 ? 5 : 0) -
+      g.team.filter((s) => s.dep === 0 && s.traits.includes(0)).length * 2,
+  );
+  const extras = Math.round(
+      sqm * rules.extras * (0.65 + Math.min(1, op.quality) * 0.35),
+    ),
+    tickets = visitors * (t.public ? g.ticket : 1.25),
+    sponsor =
+      r.sponsorship *
+      (1 +
+        g.team.filter((s) => s.dep === 0 && s.focus === 2 && power(s) > 0)
+          .length *
+          0.16);
+  const production =
+    sqm * rules.delivery[g.type] + (t.public ? visitors * rules.ticketCost : 0);
+  const other = extras + tickets + sponsor,
+    charges =
+      production +
+      op.emergencyCost +
+      op.refunds +
+      (g.loan ? rules.interest : 0);
+  return {
+    production,
+    visitors,
+    sqm,
+    income,
+    score,
+    op,
+    extras,
+    tickets,
+    sponsor,
+    other,
+    charges,
+    rebook: clamp(
+      (score - 40) / 70 + g.push * 0.04 + 0.025 * active(0, 1),
+      0,
+      0.75,
+    ),
+    visitorScore: clamp(
+      45 -
+        (g.deals.includes(0) ? 1 : 0) +
+        op.quality * 40 +
+        g.bonus * 0.6 +
+        g.reach * 0.25,
+    ),
+    rep: (g.rep + score) / 2,
+    profit: g.received - g.cost,
+  };
+}
+export function forecast(g: Game) {
+  const weeks = g.week,
+    r = report(g),
+    t = types[g.type],
+    future = Math.min(
+      capacity(g.gross) - r.sqm,
+      ((weeks * sum(g, 0)) / 60) *
+        12 *
+        0.048 *
+        19 *
+        (t.reference / g.price) ** 2 *
+        (0.75 + 0.008 * g.rep),
+    );
+  const committed =
+    hire(g) -
+    g.paidHire +
+    g.budgets.reduce((a, b, i) => a + b - g.spent[i], 0) +
+    weeks * (payroll(g) + rules.overheads);
+  const income =
+    r.income +
+    future *
+      g.price *
+      (g.avatar.slice(9, 11).includes(2) ||
+      g.team.some((s) => s.traits.includes(2) && !s.wait)
+        ? 1
+        : 1.08);
+  const visitors =
+    marketing(
+      g.effective,
+      g.budgets[0] - g.spent[0],
+      sum(g, 1),
+      g.budgets[0],
+      g.rep,
+      t.audience,
+    ).visitors * turnout(g);
+  return {
+    committed,
+    profit:
+      g.deals.reduce((v, i) => v + offers[i].fee, 0) +
+      income * 1.12 +
+      (future + r.sqm) * rules.extras +
+      visitors * (t.public ? g.ticket : 1.25) -
+      g.cost -
+      committed -
+      r.charges -
+      future * rules.delivery[g.type] -
+      (t.public ? (visitors - r.visitors) * rules.ticketCost : 0),
+  };
+}
+export function weekly(g: Game) {
+  tick(g, rules.seconds);
+  const w = g.week,
+    t = types[g.type],
+    rng = random(g.seed + w * 9901),
+    cap = capacity(g.gross),
+    v = venues[g.venue];
+  const before = g.stands.length;
+  if (w === 26 || w === 6) {
+    const bill = hire(g) * (w === 26 ? 0.25 : 0.5);
+    money(g, -bill);
+    g.paidHire += bill;
+    log(g, "Venue instalment paid • £" + bill.toLocaleString("en-GB"));
+  }
+  if (w === 12) {
+    money(g, revenue(g) * 0.75);
+    g.stands.forEach((s) => (s.paid = true));
+    log(g, "Exhibitor balances collected. Accounts can breathe.");
+  }
+  money(g, -payroll(g) - rules.overheads);
+  g.budgets.forEach((b, i) => {
+    const spend = (b - g.spent[i]) / (i === 0 && w > 20 ? w + 12 : w);
+    g.spent[i] += spend;
+    money(g, -spend);
+    if (i === 0) {
+      const m = marketing(
+        g.effective,
+        spend *
+          mix(g, 0) *
+          (1 -
+            0.04 *
+              g.team.filter((s) => s.dep === 1 && s.focus === 1 && power(s) > 0)
+                .length),
+        sum(g, 1),
+        b,
+        g.rep,
+        t.audience,
+      );
+      g.effective = m.effective;
+      g.regs = m.registrations;
+    }
+  });
+  let sqm = sold(g);
+  const leader = g.avatar.slice(9, 11);
+  const lift =
+    (leader.includes(3) ? 1.03 : 1) *
+    (leader.includes(4) ? 1.02 : 1) *
+    Math.pow(
+      3 / Math.max(3, g.team.filter((s) => s.dep === 0 && !s.wait).length),
+      0.72,
+    ) *
+    (1 + 0.15 * Math.min(1, (g.budgets[2] / 60000) * mix(g, 2))) *
+    (1 + (v.ratings[2] - 3) * 0.05) *
+    dateFactor(g.date) *
+    (1 +
+      0.04 *
+        g.team.filter((s) => s.dep === 1 && s.focus === 1 && power(s) > 0)
+          .length);
+  for (const s of g.team.filter((s) => s.dep === 0)) {
+    const p =
+      power(s) *
+      (s.traits.includes(0) ? 1.08 : leader.includes(0) ? 1.01 : 1) *
+      (s.traits.includes(3) ? 1.04 : 1) *
+      (s.focus === 0 ? 1 : 0.88);
+    for (let i = 0; i < 12; i++) {
+      if (
+        rng() >=
+        chance(
+          p,
+          t.reference,
+          g.price,
+          g.rep,
+          g.regs,
+          cap,
+          t.wanted,
+          w,
+          g.stands.length,
+          t.pool,
+        ) *
+          lift
+      )
+        continue;
+      const size = sizes[Math.floor(rng() * 6)];
+      if (sqm + size > cap) continue;
+      const shell = rng() < 0.62,
+        value = Math.round(size * g.price * (shell ? 1.035 : 0.945));
+      let id = g.offset++;
+      while (g.stands.some((a) => a.id === id)) id = g.offset++;
+      g.stands.push({ id, size, value, shell, paid: w <= 12 });
+      sqm += size;
+      money(g, value * (w <= 12 ? 1 : 0.25));
+    }
+  }
+  log(
+    g,
+    "Week " +
+      w +
+      " • " +
+      (g.stands.length - before) +
+      " stands signed, " +
+      Math.round(g.regs).toLocaleString("en-GB") +
+      " registered.",
+  );
+  for (const s of [...g.team]) {
+    if (s.wait) {
+      s.wait--;
+      continue;
+    }
+    const rest = s.off,
+      over = s.over > 0,
+      perks = g.office;
+    s.needs = s.needs.map((n, i) =>
+      clamp(
+        0.72 * n +
+          0.28 *
+            (61 +
+              22 * rng() +
+              (perks.includes([4, 1, 2, 5, 3][i]) ? 14 : 0) +
+              (perks.includes(6) ? 3 : 0) +
+              (i === 3 && perks.includes(0) ? 7 : 0)) -
+          (over ? 8 : 0) +
+          (rest ? 10 : 0),
+      ),
+    );
+    s.energy = clamp(
+      s.energy +
+        (g.avatar.slice(9, 11).includes(5) ? 0.5 : 0) +
+        (s.traits.includes(5) && !over ? 1 : 0) +
+        (rest ? 27 : over ? -12 : s.energy < 75 ? 4 : -1),
+    );
+    s.morale = clamp(
+      s.morale +
+        (g.avatar[9] === 7 || g.avatar[10] === 7 ? 1 : 0) +
+        (rest ? 12 : over ? -7 : s.morale < 65 ? 2 : -0.5),
+    );
+    s.off = false;
+    s.over = Math.max(0, s.over - 1);
+    s.note = thoughts[Math.floor(rng() * thoughts.length)];
+    const peer = g.team[Math.floor(rng() * g.team.length)];
+    if (peer && peer !== s) {
+      const old = s.bonds[peer.id] || 0,
+        delta =
+          (s.id + peer.id) % 5 === 0
+            ? -7
+            : 4 +
+              (s.traits.includes(7) || g.avatar.slice(9, 11).includes(7)
+                ? 3
+                : 0);
+      s.bonds[peer.id] = peer.bonds[s.id] = clamp(old + delta, -70, 70);
+      if (old <= 25 && old + delta > 25)
+        log(
+          g,
+          staffName(s) +
+            " and " +
+            staffName(peer) +
+            " now trust each other with the master plan.",
+        );
+    }
+    if (s.energy < 23) {
+      s.off = true;
+      log(g, staffName(s) + " is off sick after too many late nights.");
+    }
+    if (s.morale < 15) {
+      g.team.splice(g.team.indexOf(s), 1);
+      log(g, staffName(s) + " resigned after sustained overwork.");
+    }
+  }
+
+  g.history.push(g.cash);
+  g.red = g.cash < rules.limit && g.mode !== 2 ? g.red + 1 : 0;
+  g.clock = 0;
+  if (!--g.week) g.phase = "build";
+  if (g.red >= 4) g.phase = "lost";
+  roundState(g);
+}
+export function settle(g: Game) {
+  const r = report(g);
+  money(g, r.other);
+  money(g, -r.charges);
+  if (g.loan) g.cash -= rules.loan;
+  g.phase = "results";
+  roundState(g);
+}
+export function roundState(g: Game) {
+  const fixed = (v: number) => Math.round(v * 1e6) / 1e6;
+  for (const k of [
+    "cash",
+    "opening",
+    "cost",
+    "received",
+    "paidHire",
+    "effective",
+    "regs",
+    "rep",
+    "bonus",
+    "reach",
+  ] as const)
+    g[k] = fixed(g[k]);
+  g.spent = g.spent.map(fixed);
+  for (const s of g.team) {
+    s.needs = s.needs.map(fixed);
+    s.morale = fixed(s.morale);
+    s.energy = fixed(s.energy);
+  }
+  if (g.history.length)
+    g.history[g.history.length - 1] = fixed(g.history.at(-1)!);
+}
+export function encode(g: Game) {
+  return JSON.stringify(g);
+}
+export function decode(raw: string): Game {
+  let g = JSON.parse(raw);
+  if (g?.version === 1 && Array.isArray(g.team)) {
+    const base = initial(g.seed);
+    g = {
+      ...base,
+      ...g,
+      version: 2,
+      venue: g.venue === 0 ? 0 : g.venue + 2,
+      team: g.team.map((s: Staff) => ({
+        ...candidate(s.id, s.dep, s.skill),
+        ...s,
+      })),
+      clock: g.clock ?? 0,
+      elapsed: 0,
+      running: false,
+    };
+    if (g.avatar?.length === 11) g.avatar.push(0);
+  }
+  if (
+    g?.version !== 2 ||
+    !Array.isArray(g.team) ||
+    !venues[g.venue] ||
+    !types[g.type] ||
+    !Array.isArray(g.stands) ||
+    !Array.isArray(g.weights) ||
+    !Number.isFinite(g.cash) ||
+    !["plan", "setup", "open", "close", "build", "lost", "results"].includes(
+      g.phase,
+    )
+  )
+    throw Error("This is not a valid game save.");
+  if (
+    !Array.isArray(g.deals) ||
+    !Number.isFinite(g.elapsed) ||
+    g.elapsed < 0 ||
+    g.elapsed >= (["plan", "lost"].includes(g.phase) ? 25200 : 720) ||
+    !Array.isArray(g.avatar) ||
+    g.avatar.length !== 12 ||
+    g.team.some(
+      (s: Staff) => !Array.isArray(s.look) || !Array.isArray(s.needs),
+    ) ||
+    [g.logo, g.companyLogo].some(
+      (u) =>
+        typeof u !== "string" || (u && !u.startsWith("data:image/png;base64,")),
+    )
+  )
+    throw Error("Incompatible save");
+  return g;
+}
