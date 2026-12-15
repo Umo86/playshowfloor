@@ -6,7 +6,9 @@ import {
   operations,
   results,
 } from "../src/engine/formulas.ts";
-import { sizes, types, rules } from "../src/data/config.ts";
+import { initial, candidate } from "../src/engine/game.ts";
+import { runningCosts, total } from "../src/engine/accounts.ts";
+import { sizes, types } from "../src/data/config.ts";
 export function baseline(
   seed: number,
   price = 350,
@@ -57,6 +59,11 @@ export function baseline(
       350,
       30,
     );
+  const company = initial(seed);
+  company.team = [
+    ...company.team.filter((s) => s.dep !== 0),
+    ...Array.from({ length: sales }, (_, i) => candidate(i, 0, 60)),
+  ];
   return {
     sold,
     visitors,
@@ -64,9 +71,7 @@ export function baseline(
       income +
       r.sponsorship -
       135000 -
-      32000 * (sales + 2) -
-      72000 -
-      rules.overheads * 52 -
+      total(runningCosts(company)) * 52 -
       budget -
       145000 -
       o.refunds -

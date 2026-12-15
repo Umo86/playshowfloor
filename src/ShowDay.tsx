@@ -13,7 +13,7 @@ export function Rota({ g }: { g: Game }) {
     <>
       {g.team.map((s) => (
         <div className="line row" key={s.id}>
-          <Portrait id={s.id} look={s.look} />
+          <Portrait id={s.id} look={s.look} photo={s.face} />
           <div>
             <b>
               {staffName(s)} · {departments[s.dep]}

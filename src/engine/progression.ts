@@ -81,7 +81,11 @@ export function nextEdition(g: Game, release = false): Game {
   const last = record(g);
   const retained = g.stands
     .slice(0, release ? 0 : renewals(g))
-    .map((s) => ({ ...s, paid: false }));
+    .map(({ earlyDiscount = 0, ...s }) => ({
+      ...s,
+      value: s.value + earlyDiscount,
+      paid: false,
+    }));
   const booked = new Set(retained.map((s) => s.id));
   const floor = [...arrange(g), ...g.reservePlots];
   const items = floor
@@ -105,6 +109,7 @@ export function nextEdition(g: Game, release = false): Game {
     bio: g.bio,
     pronouns: g.pronouns,
     avatar: g.avatar,
+    face: g.face,
     companyLogo: g.companyLogo,
     name: g.name,
     strap: g.strap,

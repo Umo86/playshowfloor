@@ -30,6 +30,10 @@ export function openDatabase(dir = process.env.SHOWFLOOR_DATA || ".showfloor") {
         CHECK(status IN ('pending','approved','declined')),
       reviewed_by INTEGER REFERENCES players(id) ON DELETE SET NULL, reviewed INTEGER
     );
+    CREATE TABLE IF NOT EXISTS character_faces (
+      character INTEGER PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
+      image BLOB NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS by_owner ON characters(owner);
     CREATE INDEX IF NOT EXISTS by_review ON characters(status);
   `);

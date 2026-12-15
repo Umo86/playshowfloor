@@ -1,3 +1,4 @@
+import { businessBrief, applyBusiness } from "./business.ts";
 import { conductCase, handleCase } from "./hr.ts";
 import { holidayWeek } from "./calendar.ts";
 import { seasonBrief } from "../data/briefings.ts";
@@ -16,6 +17,8 @@ import { type Game, log, money, roundState, sold } from "./game.ts";
 import { clamp, capacity } from "./formulas.ts";
 export function briefing(g: Game): Briefing | undefined {
   if (g.replacement || resolved(g)) return;
+  const business = businessBrief(g);
+  if (business) return business;
   if (["build", "open", "close", "post"].includes(g.phase)) return siteIssue(g);
   if (g.phase !== "plan") return;
   if (g.planningWeeks === 26 && g.week === 26) return seasonBrief(g);
@@ -66,7 +69,9 @@ export function rule(g: Game, index: number) {
   const b = briefing(g),
     c = b?.choices[index];
   if (!b || !c) return false;
-  money(g, c.cash);
+  if (b.source) applyBusiness(g, index, c.cash);
+  else money(g, c.cash);
+  if (g.phase === "build" && g.day === 1) g.business.freight = 0;
   g.reach += c.visitors;
   if (g.phase === "post" && g.period === 3 && index === 2) g.push = 2;
   else g.bonus += c.score;
@@ -91,6 +96,7 @@ export function rule(g: Game, index: number) {
     choice: index,
     title: b.title,
     label: c.label,
+    outcome: c.outcome,
   });
   log(g, stage(g) + " · " + b.title + " — " + c.label);
   roundState(g);

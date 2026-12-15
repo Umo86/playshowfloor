@@ -1632,3 +1632,89 @@ nav .buildShow:hover {
     bottom: 155px;
   }
 }
+
+.costSheet {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.costSheet h3 {
+  margin: 0;
+}
+.costSheet table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+}
+.costSheet :is(td, th) {
+  text-align: right;
+  padding: 6px 0 6px 8px;
+  border-bottom: 1px solid #82878730;
+}
+.costSheet :is(td, th):first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.costSheet summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 6px;
+}
+.costSheet th {
+  color: #285349;
+}
+.costSheet tfoot th {
+  border: none;
+}
+
+.callDetail {
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 9px 12px;
+  margin: 8px 0;
+  background: #d9efdf;
+  color: #144735;
+  border-left: 3px solid #188662;
+  font-weight: 650;
+}
+.cashAfter {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.earlyOffer {
+  padding: 12px 14px;
+  background: #edf3e8;
+  margin-top: 8px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.earlyOffer p {
+  margin: 5px 0 10px;
+  line-height: 1.4;
+}
+.earlyOffer button {
+  background: #174934;
+  color: #fffcf1;
+}
+.tip.pulseNote {
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  white-space: normal;
+  gap: 5px;
+  line-height: 1.35;
+}
+.tip.pulseNote span {
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .tip.pulseNote {
+    display: flex;
+    align-items: center;
+  }
+  .tip.pulseNote b {
+    flex: none;
+  }
+}

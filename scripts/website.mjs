@@ -85,7 +85,11 @@ try {
     .locator("input[type=file]")
     .setInputFiles({ name: "test.png", mimeType: "image/png", buffer });
   await p.locator(".photo img").waitFor();
-  await p.getByRole("checkbox").check();
+  await p
+    .getByRole("checkbox", { name: /use my colleague’s cropped face/i })
+    .check();
+  await p.getByLabel("Zoom").fill("1.4");
+  await p.locator("input[type=checkbox][required]").check();
   await shot(p, "submit");
   await button(p, "Submit for review");
   await p.locator(".nominee .pending").waitFor();
@@ -120,6 +124,7 @@ try {
   await p.locator(".recruit").getByText("Alex Walker").waitFor();
   await p.locator(".recruit button").click();
   await p.locator(".recruit").getByText("Hired", { exact: true }).waitFor();
+  await p.locator('.recruit image[href$="/face"]').waitFor();
   await shot(p, "hired");
   for (let i = 0; i < 4; i++) await button(p, "Continue");
   await button(p, "Book venue");
@@ -136,6 +141,9 @@ try {
     .getByText(/Logistics/)
     .first()
     .waitFor();
+  await p.locator(".avatarModel canvas").last().waitFor();
+  await p.waitForTimeout(1400);
+  await shot(p, "staffFace");
   await p.goto(base + "/#account");
   await button(p, "Sign out");
   await p.goto(base + "/play/");
@@ -153,6 +161,11 @@ try {
   p.once("dialog", (d) => d.accept());
   await button(p, "Withdraw");
   await p.getByText(/No submissions yet/).waitFor();
+  await p.goto(base + "/play/");
+  await p.getByText("What should we tackle first?").waitFor();
+  await button(p, "Close");
+  await p.getByRole("button", { name: /Alex Walker/ }).waitFor();
+  assert.equal(await p.locator('.roster image[href$="/face"]').count(), 0);
   assert.deepEqual(errors, []);
   console.log("Approved hiring, persistence, sign in and withdrawal OK");
 } catch (error) {

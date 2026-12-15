@@ -3,14 +3,14 @@ import { TitleScreen } from "./TitleScreen";
 import { Goal, Career } from "./Career";
 import { seasonName } from "./engine/calendar";
 import { Builder } from "./Builder";
-import { liveSales } from "./engine/tycoon";
+
 import { Visitor } from "./Crowd";
 import { ShowDay, Rota } from "./ShowDay";
 import { DirectorDesk } from "./Director";
 import { briefing } from "./engine/director";
 import { can, saveSlots, review } from "./data/entitlements";
-import { week, lead } from "./engine/planning";
-import { tick } from "./engine/office";
+import { week, lead, playTime } from "./engine/planning";
+
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -27,9 +27,9 @@ import {
   ChevronsRight,
   Plus,
 } from "./Icons";
-import { title, rules } from "./data/config";
+import { title, rules, roles } from "./data/config";
 import { venues } from "./data/venues";
-import { names } from "./data/people";
+import { shortlist } from "./Personality";
 import { capacity } from "./engine/formulas";
 import {
   type Game,
@@ -212,6 +212,10 @@ function advance(run = false) {
 }
 function App() {
   const { g, ready, home, panel: p, selected, speed, notice } = useGame();
+  const applicant =
+    p === "Candidate"
+      ? roles.flatMap((_, i) => shortlist(g, i)).find((s) => s.id === selected)
+      : undefined;
   const pending = !!briefing(g);
   const [design, setDesign] = useState(false);
   useEffect(() => {
@@ -238,11 +242,14 @@ function App() {
       const now = useGame.getState().g.clock + speed;
       if (now >= review.seconds) {
         advance();
-        if (!design) ui({ speed: 0 });
+        if (
+          useGame.getState().g.cash < 0 ||
+          useGame.getState().g.phase !== "plan"
+        )
+          ui({ speed: 0 });
       } else
         update((s) => {
-          tick(s, speed);
-          liveSales(s);
+          playTime(s, speed);
         });
     }, 1000);
     return () => clearInterval(t);
@@ -407,7 +414,7 @@ function App() {
               aria-label="Your character"
               onClick={() => ui({ panel: "Event Director", selected: -2 })}
             >
-              <Portrait id={-2} look={g.avatar} />
+              <Portrait id={-2} look={g.avatar} photo={g.face} />
               <span>
                 You
                 <small>
@@ -426,7 +433,7 @@ function App() {
                 key={s.id}
                 onClick={() => ui({ panel: "Person", selected: s.id })}
               >
-                <Portrait id={s.id} look={s.look} />
+                <Portrait id={s.id} look={s.look} photo={s.face} />
                 <span>
                   {staffName(s).split(" ")[0]}
                   <small>
@@ -543,10 +550,14 @@ function App() {
               <Files g={g} />
             ) : p === "Finance" ? (
               <Finance g={g} edit={edit} />
-            ) : p === "Candidate" ? (
+            ) : p === "Candidate" && applicant ? (
               <>
-                <Preview a={avatar(selected)} dep={selected % 4} />
-                <h3>{names[selected % names.length]}</h3>
+                <Preview a={avatar(selected)} dep={applicant.dep} />
+                <h3>{staffName(applicant)}</h3>
+                <p>
+                  {roles[applicant.dep][applicant.role]} · {gb(applicant.pay)}
+                  /yr · {gb(applicant.pay / 52)}/wk
+                </p>
               </>
             ) : p === "Person" ? (
               <>
@@ -557,6 +568,7 @@ function App() {
                       : avatar(selected)
                   }
                   dep={g.team.find((s) => s.id === selected)?.dep}
+                  photo={g.team.find((s) => s.id === selected)?.face}
                 />
                 <Person g={g} id={selected} />
               </>

@@ -1,3 +1,4 @@
+import { PersonalFace } from "./FaceEditor";
 import { ProfileReadout } from "./Personality";
 import { can } from "./data/entitlements";
 import React, { useState } from "react";
@@ -5,7 +6,7 @@ import { avatarFields } from "./StaffUI";
 import { Preview } from "./World";
 import { avatar } from "./models";
 import { candidate, type Game } from "./engine/game";
-import { salary } from "./engine/formulas";
+import { annualPay } from "./engine/accounts";
 import { Portrait } from "./Pat";
 import { Dices, RotateCw } from "./Icons";
 import { webgl } from "./World";
@@ -23,6 +24,7 @@ const notes = [
   "Forms friendships more quickly.",
 ];
 export function Characters({ g, staff = false }: { g: Game; staff?: boolean }) {
+  const [photo, setPhoto] = useState(staff ? "" : g.face);
   const [a, set] = useState(staff ? avatar(g.team.length) : g.avatar);
   const [name, N] = useState(staff ? "" : g.player),
     [bio, B] = useState(staff ? "" : g.bio),
@@ -100,26 +102,27 @@ export function Characters({ g, staff = false }: { g: Game; staff?: boolean }) {
     if (staff) {
       const id = Math.max(99, ...g.team.map((s) => s.id)) + 1;
       const s = {
-        ...candidate(id, d, skill),
+        ...candidate(id, d, skill, role),
         role,
         customName: name.trim(),
         bio,
         pronouns,
         look: a,
+        face: photo,
         traits: [first, second],
         wait: g.phase === "setup" ? 0 : 3,
       };
       update((state) => state.team.push(s));
       panel(g.phase === "setup" ? "" : "Team");
     } else {
-      edit({ player: name.trim(), bio, pronouns, avatar: a });
+      edit({ player: name.trim(), bio, pronouns, avatar: a, face: photo });
       panel("");
     }
   }
   if (!can(staff ? "customStaff" : "organiser"))
     return (
       <>
-        <Preview a={g.avatar} />
+        <Preview a={g.avatar} photo={g.face} />
         <p>Choose your organiser.</p>
         <div className="row">
           {["Alex", "Sam", "Jo", "Rae", "Lee", "Robin"].map((n, i) => (
@@ -141,9 +144,9 @@ export function Characters({ g, staff = false }: { g: Game; staff?: boolean }) {
       <div className="lookStage">
         <div className="modelFrame">
           {webgl ? (
-            <Preview a={a} dep={staff ? d : -1} angle={angle} />
+            <Preview a={a} photo={photo} dep={staff ? d : -1} angle={angle} />
           ) : (
-            <Portrait id={-2} look={a} />
+            <Portrait id={-2} look={a} photo={photo} />
           )}
           {webgl && (
             <button
@@ -217,7 +220,7 @@ export function Characters({ g, staff = false }: { g: Game; staff?: boolean }) {
               </label>
             </div>
             <label>
-              Skill {skill} · {gb(salary(skill, d === 2))} per year
+              Skill {skill} · {gb(annualPay(d, role, skill))} per year
               <input
                 style={{ width: "100%" }}
                 type="range"
@@ -235,7 +238,12 @@ export function Characters({ g, staff = false }: { g: Game; staff?: boolean }) {
             </p>
           </>
         )}
-        <div className="fields">{fields([1, 2, 3, 4, 6, 7, 0, 11, 5, 8])}</div>
+        <PersonalFace value={photo} onChange={setPhoto} />
+        <div className="fields">
+          {fields(
+            photo ? [1, 2, 0, 11, 5, 8] : [1, 2, 3, 4, 6, 7, 0, 11, 5, 8],
+          )}
+        </div>
         {!staff && g.phase !== "setup" && !g.replacement && (
           <ProfileReadout person={g.director} />
         )}

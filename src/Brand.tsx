@@ -3,9 +3,13 @@ import React, { useRef, useState } from "react";
 type MarkProps = { logo: string; size?: number };
 
 export function Mark({ logo, size = 64 }: MarkProps) {
+  const fallback = React.useMemo(
+    () => (logo ? "" : makeLogo(0, 0, 0, ["#3045ba", "#ffb82b"])),
+    [logo],
+  );
   return (
     <img
-      src={logo}
+      src={logo || fallback}
       alt="Show logo"
       width={size}
       height={size}

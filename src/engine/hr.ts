@@ -70,7 +70,9 @@ export function conductCase(g: Game): Briefing | undefined {
     hr: id,
     department,
     text:
-      incident +
+      (person?.customName
+        ? name + " has asked for support after repeated deadline clashes."
+        : incident) +
       " HR has spoken to everyone involved. " +
       (warned
         ? "There’s already a written warning on file. The board needs a decision."
@@ -79,6 +81,11 @@ export function conductCase(g: Game): Briefing | undefined {
   };
 }
 
+export function removeStaff(g: Game, id: number) {
+  g.team = g.team.filter((s) => s.id !== id);
+  for (const colleague of g.team) delete colleague.bonds[id];
+  g.dismissed.push(id);
+}
 export function handleCase(g: Game, id: number, choice: number) {
   const person = g.team.find((s) => s.id === id);
   const target = id === -1 ? g.director : person;
@@ -95,9 +102,7 @@ export function handleCase(g: Game, id: number, choice: number) {
       person.note =
         "Written warning on file. The next incident goes to a hearing.";
   } else if (person) {
-    g.team = g.team.filter((s) => s !== person);
-    for (const colleague of g.team) delete colleague.bonds[id];
-    g.dismissed.push(id);
+    removeStaff(g, id);
     log(
       g,
       staffName(person) +
@@ -116,6 +121,7 @@ export function handleCase(g: Game, id: number, choice: number) {
     g.player = "";
     g.pronouns = "";
     g.bio = "";
+    g.face = "";
     g.avatar = [1, 2, 2, 2, 1, 2, 0, 0, 2, 1, 7, 0];
   }
 }

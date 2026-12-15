@@ -1,3 +1,4 @@
+import { CostSheet } from "./Finance";
 import { SeasonReview } from "./Career";
 import React from "react";
 import type { Game } from "./engine/game";
@@ -50,7 +51,7 @@ function insights(g: Game, r: ReturnType<typeof report>, net: number) {
   improve.push(
     r.score < 60
       ? `Exhibitor satisfaction landed at ${Math.round(r.score)}. Visitor density and stand value are the two levers to revisit.`
-      : `Exhibitor satisfaction reached ${Math.round(r.score)}; a higher visitor-to-stand ratio could lift rebooking further.`,
+      : `Service contributed ${Math.round(r.service)} points. Visitor numbers, pricing and operational delivery account for up to 80 more.`,
   );
   improve.push(
     r.op.quality < 0.75
@@ -146,6 +147,17 @@ function downloadSummary(
 export function Results({ g }: { g: Game }) {
   const r = report(g);
   const net = g.received - g.cost;
+  const sponsor =
+    g.business.sponsorResult === "Fee refunded" ? 0 : g.business.sponsor;
+  const remainingIncome =
+    g.received -
+    r.income -
+    r.other -
+    g.floorIncome -
+    g.seasonBonus -
+    sponsor -
+    g.business.fees -
+    g.deals.reduce((v, i) => v + offers[i].fee, 0);
   const grade = gradeFor(r.score, r.visitorScore, net);
   const progress = insights(g, r, net);
   const earned = achievements(g);
@@ -181,11 +193,12 @@ export function Results({ g }: { g: Game }) {
                     {r.stage ?? "Week " + r.week} · {r.title}
                   </b>
                   <br />
-                  {r.label}
+                  {r.label} {r.outcome && <small>{r.outcome}</small>}
                 </p>
               ))}
             </details>
           )}
+          <CostSheet g={g} closed />
           {isLost ? (
             <p>
               Closing costs {gbp(g.cost)} · Income {gbp(g.received)}
@@ -236,7 +249,7 @@ export function Results({ g }: { g: Game }) {
                   </div>
                   <div className="r-ledger-row">
                     <span>Sponsorship</span>
-                    <b>{gbp(r.sponsor)}</b>
+                    <b>{gbp(r.sponsor + sponsor)}</b>
                   </div>
                   <div className="r-ledger-row">
                     <span>Tickets / conference</span>
@@ -252,6 +265,18 @@ export function Results({ g }: { g: Game }) {
                       <b>
                         {gbp(g.deals.reduce((v, i) => v + offers[i].fee, 0))}
                       </b>
+                    </div>
+                  )}
+                  {g.business.fees > 0 && (
+                    <div className="r-ledger-row">
+                      <span>Cancellation fees</span>
+                      <b>{gbp(g.business.fees)}</b>
+                    </div>
+                  )}
+                  {Math.abs(remainingIncome) > 0.5 && (
+                    <div className="r-ledger-row">
+                      <span>Other agreements</span>
+                      <b>{gbp(remainingIncome)}</b>
                     </div>
                   )}
                   <div className="r-ledger-row r-total">

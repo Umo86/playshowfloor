@@ -88,7 +88,40 @@ const wood = "#d8975f",
   dark = "#233d42",
   white = "#fffdf1",
   teal = "#293d9c";
-export function person(a: number[], dep = -1, selected = false, sad = false) {
+// Front hemisphere with planar UVs keeps the features in proportion as the
+// figurine turns. Its back and rim stay solid, even in profile.
+const enamel = new T.SphereGeometry(0.5, 48, 32, 0, Math.PI);
+const pos = enamel.attributes.position;
+for (let i = 0; i < pos.count; i++)
+  enamel.attributes.uv.setXY(i, 0.5 + pos.getX(i), 0.5 + pos.getY(i));
+function cameo(texture: T.Texture, locks: string) {
+  const { orb, build } = kit();
+  orb(0, 0.01, -0.055, 1, 1.07, 0.75, locks);
+  orb(0, 0, 0.09, 1.045, 1.1, 0.57, "#fff5da");
+  const node = build();
+  const print = new T.Mesh(
+    enamel,
+    new T.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.78,
+      emissiveMap: texture,
+      emissive: "#ffffff",
+      emissiveIntensity: 0.29,
+    }),
+  );
+  print.position.z = 0.168;
+  print.name = "facePrint";
+  print.scale.set(0.986, 1.035, 0.54);
+  node.add(print);
+  return node;
+}
+export function person(
+  a: number[],
+  dep = -1,
+  selected = false,
+  sad = false,
+  photo?: T.Texture,
+) {
   const { box, orb, cyl, build } = kit(),
     face = skin[a[1]],
     locks = hair[a[2]],
@@ -96,6 +129,7 @@ export function person(a: number[], dep = -1, selected = false, sad = false) {
     w = [0.54, 0.66, 0.48][a[0]],
     chair = a[11] === 2;
   const legs = [kit(), kit()];
+  const arms: T.Group[] = [];
   for (const i of [-1, 1]) {
     const leg = legs[i < 0 ? 0 : 1];
     leg.box(
@@ -119,8 +153,20 @@ export function person(a: number[], dep = -1, selected = false, sad = false) {
       0.4,
       dep === 2 ? "#422f29" : "#293238",
     );
-    box(i * w * 0.57, 0.79, 0, 0.18, 0.44, 0.26, top, 0, i * 0.15);
-    orb(i * w * 0.62, 0.56, 0.035, 0.21, 0.24, 0.24, face);
+    const arm = kit();
+    arm.orb(0, -0.115, 0, 0.214, 0.392, 0.294, top);
+    arm.cyl(0, -0.216, 0, 0.198, 0.09, 0.25, dep === 2 ? white : top);
+    arm.orb(0, -0.345, 0.03, 0.169, 0.265, 0.185, face);
+    arm.orb(0, -0.446, 0.073, 0.197, 0.202, 0.206, face);
+    if (i > 0 && dep === 0) {
+      arm.box(0, -0.354, 0.172, 0.17, 0.292, 0.052, dark, 0, 0, -0.1);
+      arm.box(0, -0.34, 0.202, 0.125, 0.214, 0.02, "#7a9fa8", 0, 0, -0.1);
+    }
+    const joint = arm.build();
+    joint.name = i < 0 ? "leftArm" : "rightArm";
+    joint.position.set(i * w * 0.54, 0.974, 0.016);
+    joint.rotation.z = i * 0.115;
+    arms.push(joint);
     if (chair) {
       cyl(i * 0.46, 0.36, 0, 0.69, 0.11, 0.69, dark, 0, 1.57);
       cyl(i * 0.49, 0.36, 0, 0.46, 0.075, 0.46, teal, 0, 1.57);
@@ -129,6 +175,11 @@ export function person(a: number[], dep = -1, selected = false, sad = false) {
   if (chair) box(0, 0.55, -0.22, 0.88, 0.7, 0.14, dark);
   if (a[11] === 1) box(-0.42, 0.34, 0.19, 0.065, 0.67, 0.07, dark);
   box(0, 0.78, 0, w, 0.64, 0.4, top);
+  orb(0, 1.03, 0, w * 1.01, 0.2, 0.39, top);
+  for (const i of [-1, 1]) {
+    box(i * 0.123, 1.004, 0.205, 0.156, 0.09, 0.022, cream, 0, i * 0.46);
+    box(i * w * 0.29, 0.638, 0.204, 0.12, 0.03, 0.02, dep === 2 ? dark : cream);
+  }
   if (dep === 2)
     for (const y of [0.63, 0.85]) box(0, y, 0, w + 0.02, 0.087, 0.416, white);
   for (const i of [-1, 1])
@@ -145,61 +196,91 @@ export function person(a: number[], dep = -1, selected = false, sad = false) {
     );
   box(0, 0.77, 0.23, 0.18, 0.19, 0.035, white);
   box(0, 0.81, 0.25, 0.14, 0.04, 0.02, teal);
-  orb(0, 1.44, 0, 0.88, 0.86, 0.78, face);
-  box(0, 1.4, 0.045, 0.75, 0.65, 0.68, face);
-  for (const i of [-1, 1]) {
-    orb(i * 0.4, 1.4, 0.02, 0.16, 0.2, 0.16, face);
-    orb(i * 0.165, 1.46, 0.393, 0.064, 0.096, 0.038, "#221e21");
-    orb(i * 0.21, 1.36, 0.39, 0.106, 0.053, 0.018, "#e4876d");
-    if (a[6]) {
-      cyl(i * 0.163, 1.46, 0.405, 0.25, 0.018, 0.25, dark, 0, 0, 1.57);
-      cyl(i * 0.163, 1.46, 0.417, 0.19, 0.018, 0.19, face, 0, 0, 1.57);
-      orb(i * 0.163, 1.46, 0.432, 0.061, 0.086, 0.02, dark);
+  const head = new T.Group();
+  head.name = "head";
+  head.position.y = 1.444;
+  head.rotation.x = -0.18;
+  if (photo) head.add(cameo(photo, locks));
+  else {
+    const { orb, box, cyl, build } = kit();
+    orb(0, 1.44, 0, 0.942, 0.9, 0.82, face);
+    orb(0, 1.376, 0.076, 0.908, 0.78, 0.69, face);
+    for (const i of [-1, 1]) {
+      orb(i * 0.4, 1.4, 0.02, 0.16, 0.2, 0.16, face);
+      orb(i * 0.165, 1.46, 0.403, 0.084, 0.123, 0.052, "#221e21");
+      orb(i * 0.21, 1.36, 0.38, 0.126, 0.06, 0.022, "#e4876d");
+      if (a[6]) {
+        cyl(i * 0.163, 1.46, 0.421, 0.25, 0.018, 0.25, dark, 0, 0, 1.57);
+        cyl(i * 0.163, 1.46, 0.432, 0.19, 0.018, 0.19, face, 0, 0, 1.57);
+        orb(i * 0.163, 1.46, 0.455, 0.072, 0.1, 0.02, dark);
+      }
+      orb(
+        i * 0.164 - 0.011,
+        1.483,
+        a[6] ? 0.464 : 0.427,
+        0.024,
+        0.027,
+        0.014,
+        "#fffaee",
+      );
+      orb(
+        i * 0.162,
+        1.555,
+        0.394,
+        0.117,
+        0.029,
+        0.032,
+        locks,
+        0,
+        i * (sad ? 0.23 : -0.06),
+      );
+      if (a[4] === 2)
+        for (let j = 0; j < 3; j++)
+          orb(i * (0.15 + j * 0.04), 1.36, 0.401, 0.02, 0.02, 0.02, locks);
+      box(
+        0.043 * i,
+        1.292,
+        0.412,
+        0.1,
+        0.023,
+        0.02,
+        "#663b31",
+        0,
+        i * (sad ? -0.3 : a[4] === 1 ? 0 : 0.32),
+      );
     }
-    if (a[4] === 2)
-      for (let j = 0; j < 3; j++)
-        orb(i * (0.15 + j * 0.04), 1.36, 0.401, 0.02, 0.02, 0.02, locks);
-    box(
-      0.043 * i,
-      1.292,
-      0.39,
-      0.1,
-      0.023,
-      0.02,
-      "#663b31",
-      0,
-      i * (sad ? -0.3 : a[4] === 1 ? 0 : 0.32),
-    );
+    if (a[6]) box(0, 1.47, 0.444, 0.1, 0.03, 0.023, dark);
+    if (a[3] !== 3 || a[7]) {
+      const h = a[7] === 1 ? top : locks;
+      orb(0, 1.77, -0.07, 0.98, 0.56, 0.9, h);
+      orb(0, 1.53, -0.21, 0.954, 0.746, 0.647, h);
+      if (a[3] === 1) orb(0.08, 1.99, -0.16, 0.46, 0.43, 0.44, h);
+      if (a[3] === 2)
+        for (let i = 0; i < 10; i++)
+          orb(
+            Math.cos(i * 0.63) * 0.36,
+            1.77,
+            Math.sin(i * 0.63) * 0.32,
+            0.32,
+            0.34,
+            0.34,
+            h,
+          );
+      else orb(-0.125, 1.768, 0.295, 0.68, 0.246, 0.3, h, 0, 0.18);
+      if (a[7] === 1) {
+        for (const i of [-1, 1]) orb(i * 0.379, 1.42, 0, 0.22, 0.76, 0.76, top);
+        orb(0, 1.13, -0.06, 0.96, 0.32, 0.76, top);
+      }
+      if (a[7] > 1) {
+        cyl(0, 1.82, 0, 0.98, 0.2, 0.98, top);
+        if (a[7] === 2) box(0, 1.78, 0.4, 0.8, 0.07, 0.47, top);
+        else orb(0, 2, 0, 0.68, 0.36, 0.68, top);
+      }
+    }
+    const sculpt = build();
+    sculpt.position.y = -1.44;
+    head.add(sculpt);
   }
-  if (a[6]) box(0, 1.47, 0.423, 0.1, 0.03, 0.023, dark);
-  if (a[3] !== 3 || a[7]) {
-    const h = a[7] === 1 ? top : locks;
-    orb(0, 1.69, -0.02, 0.98, 0.56, 0.9, h);
-    box(0, 1.53, -0.19, 0.87, 0.56, 0.54, h);
-    if (a[3] === 1) orb(0.08, 1.99, -0.16, 0.46, 0.43, 0.44, h);
-    if (a[3] === 2)
-      for (let i = 0; i < 10; i++)
-        orb(
-          Math.cos(i * 0.63) * 0.36,
-          1.77,
-          Math.sin(i * 0.63) * 0.32,
-          0.32,
-          0.34,
-          0.34,
-          h,
-        );
-    else orb(-0.125, 1.729, 0.29, 0.68, 0.246, 0.3, h, 0, 0.18);
-    if (a[7] === 1) {
-      for (const i of [-1, 1]) orb(i * 0.379, 1.42, 0, 0.22, 0.76, 0.76, top);
-      orb(0, 1.13, -0.06, 0.96, 0.32, 0.76, top);
-    }
-    if (a[7] > 1) {
-      cyl(0, 1.82, 0, 0.98, 0.2, 0.98, top);
-      if (a[7] === 2) box(0, 1.78, 0.4, 0.8, 0.07, 0.47, top);
-      else orb(0, 2, 0, 0.68, 0.36, 0.68, top);
-    }
-  }
-  if (dep === 0) box(0.34, 0.69, 0.19, 0.17, 0.3, 0.052, dark);
   if (dep === 1) {
     box(0, 0.7, 0.34, 0.72, 0.44, 0.056, "#648d9a");
     for (let i = 0; i < 3; i++)
@@ -214,6 +295,7 @@ export function person(a: number[], dep = -1, selected = false, sad = false) {
       );
   }
   const group = build();
+  group.add(head, ...arms);
   legs.forEach((kit, i) => {
     const leg = kit.build();
     leg.position.y = 0.52;

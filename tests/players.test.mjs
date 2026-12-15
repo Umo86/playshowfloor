@@ -187,16 +187,51 @@ test("Colleague consent, photo privacy, independent review, gameplay listing and
     "title",
   ]);
   assert.deepEqual(list[0].skills, body.skills);
+  assert.equal((await send(url + "/face", { cookie: other })).status, 404);
   await send(url, { cookie, method: "DELETE", body: {} });
   assert.deepEqual(await (await send("roster", { cookie: other })).json(), []);
+  const chosen = await (
+    await send("characters", { cookie, body: { ...body, shareFace: true } })
+  ).json();
+  const face = "characters/" + chosen.id + "/face";
+  assert.equal((await send(face, { cookie: other })).status, 404);
+  await send("review/" + chosen.id, { cookie: other, body: decision });
+  assert.equal((await send(face)).status, 401);
+  const active = await (await send("roster", { cookie: other })).json();
+  assert.equal(active[0].hasFace, true);
+  const crop = await send(face, { cookie: other });
+  assert.equal(crop.status, 200);
+  const metadata = await sharp(
+    Buffer.from(await crop.arrayBuffer()),
+  ).metadata();
+  assert.equal(metadata.width, 256);
+  assert.equal(metadata.height, 256);
+  assert.equal(metadata.exif, undefined);
+  assert.equal(
+    (await send("characters/" + chosen.id + "/photo", { cookie })).status,
+    404,
+  );
+  await send("characters/" + chosen.id, { cookie, method: "DELETE", body: {} });
+  assert.equal((await send(face, { cookie: other })).status, 404);
+  assert.equal(
+    db.prepare("SELECT count(*) AS n FROM character_faces").get().n,
+    0,
+  );
   const self = await (
-    await send("characters", { cookie, body: { ...body, subject: "self" } })
+    await send("characters", {
+      cookie,
+      body: { ...body, subject: "self", shareFace: true },
+    })
   ).json();
   await send("review/" + self.id, {
     cookie: other,
     body: { status: "declined" },
   });
   assert.deepEqual(await (await send("roster", { cookie: other })).json(), []);
+  assert.equal(
+    db.prepare("SELECT count(*) AS n FROM character_faces").get().n,
+    0,
+  );
   assert.equal(
     (await send("characters/" + self.id + "/photo", { cookie })).status,
     404,

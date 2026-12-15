@@ -123,7 +123,6 @@ export const costs = [1800, 1200, 4300, 320, 900, 1700, 8500];
 export const sizes = [9, 12, 18, 18, 24, 36];
 export const rules = {
   cash: 500000,
-  overheads: 3000,
   loan: 100000,
   interest: 25000,
   limit: -50000,

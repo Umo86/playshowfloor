@@ -3,6 +3,7 @@ import { review } from "./data/entitlements";
 import { editions } from "./data/editions";
 import { persist, retrieve, lifecycle, native, edition } from "./platform";
 import { initial, decode, encode, type Game } from "./engine/game";
+import { gamePlayer, request, type Recruit } from "./players";
 import { makeLogo } from "./Brand";
 export { edition };
 export const pro = false;
@@ -47,7 +48,20 @@ export const edit = (p: Partial<Game>) => update((g) => Object.assign(g, p));
 export const panel = (panel: string) => ui({ panel });
 export const read = async (slot = 0) => {
   const s = await retrieve(slot);
-  return s ? decode(s) : null;
+  if (!s) return null;
+  const g = decode(s);
+  const shared = g.team.filter((m) => m.face.startsWith("/api/characters/"));
+  // Saves hold references only. Retain the hire after a photo is withdrawn.
+  if (shared.length && (await gamePlayer)) {
+    const roster = await request<Recruit[]>("roster").catch(() => null);
+    if (roster) {
+      const allowed = new Set(
+        roster.filter((m) => m.hasFace).map((m) => 1000000 + m.id),
+      );
+      for (const m of shared) if (!allowed.has(m.id)) m.face = "";
+    }
+  }
+  return g;
 };
 export function restore(g: Game, resume = false) {
   g.stamp = Date.now();

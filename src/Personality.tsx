@@ -222,7 +222,8 @@ export function AvatarStart({ g }: { g: Game }) {
           onChange={(e) => edit({ player: e.target.value })}
         />
         <button onClick={() => ui({ panel: "Event Director" })}>
-          Customise character
+          {g.face && <Portrait id={-2} look={g.avatar} photo={g.face} />}
+          {g.face ? "Edit face & character" : "Customise character"}
         </button>
       </div>
       <ProfileEditor
@@ -242,9 +243,9 @@ export function DirectorPass({ g }: { g: Game }) {
         </div>
         <div className="passPicture">
           {webgl ? (
-            <Preview a={g.avatar} />
+            <Preview a={g.avatar} photo={g.face} />
           ) : (
-            <Portrait id={-2} look={g.avatar} />
+            <Portrait id={-2} look={g.avatar} photo={g.face} />
           )}
         </div>
         <h2>{g.player.trim() || "Your name"}</h2>
@@ -260,7 +261,9 @@ export function DirectorPass({ g }: { g: Game }) {
 export function shortlist(g: Game, dep: number) {
   const pool = [
     ...starterTeam(),
-    ...Array.from({ length: 23 }, (_, i) => candidate(7 + 4 * i + dep, dep)),
+    ...Array.from({ length: 23 }, (_, i) =>
+      candidate(7 + 4 * i + dep, dep, undefined, i % roles[dep].length),
+    ),
   ];
   return pool.filter(
     (s) =>
@@ -305,11 +308,12 @@ export function TeamPicker({ g }: { g: Game }) {
         data-picked={inTeam}
       >
         <div className="pickLine">
-          <Portrait id={s.id} look={s.look} />
+          <Portrait id={s.id} look={s.look} photo={s.face} />
           <div>
             <b>{name}</b>
             <small>
-              {s.communityTitle || roles[s.dep][s.role]} · {gb(s.pay / 52)}/wk
+              {s.communityTitle || roles[s.dep][s.role]} · {gb(s.pay)}/yr ·{" "}
+              {gb(s.pay / 52)}/wk
             </small>
             <small className="roleRating">
               Skill {skillFor(s)} · {specialities[s.traits[0]]} ·{" "}
@@ -355,7 +359,7 @@ export function TeamPicker({ g }: { g: Game }) {
     <div className="pickTeam">
       <div className="pickTotal">
         <b>{g.team.length} selected</b>
-        <strong>{gb(payroll(g))} / week</strong>
+        <strong>{gb(payroll(g))}/wk incl. you</strong>
       </div>
       <div className="departments">
         {departments.slice(0, 3).map((label, i) => (

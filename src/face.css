@@ -1,0 +1,68 @@
+.faceUpload {
+  margin: 10px 0;
+}
+.faceUpload > div:first-child {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.faceUpload input[hidden] {
+  display: none;
+}
+.faceUpload button {
+  font-size: 12px;
+}
+.faceUpload > small,
+.faceCrop small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 4px 0;
+}
+.faceCrop {
+  display: grid;
+  grid-template-columns: minmax(64px, 30%) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  background: #e6efe9;
+  color: #182b24;
+  border-radius: 14px;
+  margin: 10px 0;
+}
+.faceCrop canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 4px solid #fff8ea;
+  box-shadow: 0 6px 10px #10281e22;
+}
+.faceCrop b {
+  font-size: 14px;
+}
+.faceCrop label {
+  display: grid !important;
+  align-items: center;
+  grid-template-columns: 50px minmax(0, 1fr);
+  font-size: 12px !important;
+  margin: 0;
+  gap: 2px;
+}
+.faceCrop label input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  height: 28px;
+  accent-color: #176545;
+  box-shadow: none;
+  background: none;
+  border: none;
+}
+.faceCrop small {
+  color: #385747;
+}
+.faceCrop canvas,
+.portrait image {
+  filter: saturate(1.08) contrast(1.04);
+}

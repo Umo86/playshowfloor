@@ -139,6 +139,16 @@ export function siteIssue(g: Game): Briefing {
     ...choices: Briefing["choices"]
   ) => ({ department: 2, title, text, choices });
   if (g.phase === "build") {
+    const late = g.business.freight;
+    if (g.day === 1 && late)
+      return ops(
+        "The delayed freight has arrived",
+        late +
+          " loads moved to this morning are blocking the loading dock. Two stand builders are already waiting for their materials.",
+        option("Book a second forklift crew", -1850 - 120 * late, 0, 1, 1),
+        option("Ask the crew to work late", 0, 0, -3, -1, 0, -9),
+        option("Move smaller stands to tomorrow", 0, 0, 0, -4),
+      );
     if (g.day === 1)
       return ops(
         "The loading dock is double-booked",
@@ -146,15 +156,19 @@ export function siteIssue(g: Game): Briefing {
         option("Book a second dock for the build", -1800, 0, 2, 2),
         option("Stagger deliveries into the evening", 0, 0, -2, 0, 0, -9),
       );
+    const dock = g.rulings.find((r) => r.stage === "Build-up · Day 1 of 3");
     if (g.day === 2)
       return ops(
         "A sick call before the shift",
         name +
           " is off sick. The contractors need someone to sign off the stands. " +
-          (g.rulings.find((r) => r.stage === "Build-up · Day 1 of 3")
-            ?.choice === 1
-            ? "Last night’s deliveries ran late and the crew is tired."
-            : "The spare dock is keeping deliveries moving."),
+          (dock?.choice === 2
+            ? "The smaller stands still need building."
+            : dock?.choice === 1
+              ? "Last night’s deliveries ran late and the crew is tired."
+              : dock?.title === "The delayed freight has arrived"
+                ? "The extra forklift crew cleared yesterday’s backlog."
+                : "The spare dock is keeping deliveries moving."),
         option("Hire an experienced supervisor", -1250, 0, 2, 2),
         option("Cover it yourself and postpone the tour", 0, -2, 0, -1),
         option("Split the checks across the crew", 0, 0, -3, 0, 0, -8),

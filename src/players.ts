@@ -11,6 +11,7 @@ export interface Recruit {
   department: number;
   skills: string[];
   avatar: number;
+  hasFace?: boolean;
 }
 export interface Nomination extends Recruit {
   subject: "self" | "colleague";

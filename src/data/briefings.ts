@@ -12,6 +12,8 @@ export type Briefing = {
   text: string;
   department: number;
   hr?: number;
+  source?: string;
+  detail?: string;
   choices: Option[];
 };
 export function option(

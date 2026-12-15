@@ -1,17 +1,44 @@
 import { holidayWeek } from "./calendar.ts";
-import { income, fillPlot } from "./tycoon.ts";
+import { incoming, interruption, interruptAt, withhold } from "./business.ts";
+import { tick } from "./office.ts";
+import { resolved } from "./show.ts";
+import { rules } from "../data/config.ts";
+import { income, fillPlot, liveSales } from "./tycoon.ts";
 import { beginSite } from "./show.ts";
 import { briefing } from "./director.ts";
 import { weekly, type Game, log } from "./game.ts";
 import { firms } from "../data/people.ts";
+export function playTime(g: Game, seconds: number) {
+  if (g.phase !== "plan" || g.replacement || briefing(g)) return;
+  const call = !resolved(g) && interruption(g);
+  const at = interruptAt(g);
+  const end = Math.min(rules.seconds, g.clock + seconds);
+  if (call && g.clock < at && end >= at) {
+    tick(g, at - g.clock);
+    // A skip must process exactly the same live buyers before a call.
+    let before;
+    do {
+      before = g.leads;
+      liveSales(g);
+    } while (before !== g.leads);
+    incoming(g, call);
+    if (g.business.call) return;
+  }
+  tick(g, end - g.clock);
+  liveSales(g);
+}
 export function week(g: Game, run = false) {
   if (g.phase !== "plan" || g.replacement || briefing(g)) return;
   do {
+    playTime(g, rules.seconds);
+    if (briefing(g)) return;
     income(g);
+    if (g.week === 12) withhold(g);
     weekly(g);
     fillPlot(g);
     g.elapsed = 0;
     if ((g as Game).phase === "lost") return;
+    if (g.week === 11 && g.business.invoice >= 0) incoming(g, "invoice");
     if (!g.week) {
       beginSite(g);
       g.running = false;

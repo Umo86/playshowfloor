@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { types, dateInfo, rules } from "./data/config";
+import { types, dateInfo } from "./data/config";
 import { venues } from "./data/venues";
 import { calendarDate, calendarWeeks } from "./engine/calendar";
-import { hire, payroll, type Game } from "./engine/game";
+import { runningCosts, total } from "./engine/accounts";
+import { hire, type Game } from "./engine/game";
 import { capacity } from "./engine/formulas";
 import { edit } from "./store";
 
@@ -156,7 +157,7 @@ export function Producer({ g }: { g: Game }) {
         : "After the deposit we’ll have " +
           cost(after) +
           ". Wages and overheads will cost " +
-          cost(payroll(g) + rules.overheads) +
+          cost(total(runningCosts(g))) +
           " a week.",
       q: "How should I split the budget?",
       answer:

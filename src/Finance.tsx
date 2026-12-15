@@ -1,16 +1,22 @@
+import {
+  runningCosts,
+  remainingCosts,
+  total,
+  lines,
+  costLabels,
+  directorPay,
+  deskCapacity,
+} from "./engine/accounts";
+import { update } from "./store";
+import { cashOutlook, collectEarly, earlyOffer } from "./engine/cashflow";
+import { followUp } from "./engine/business";
 import React from "react";
 import { channels, types } from "./data/config.ts";
-import {
-  forecast,
-  hire,
-  maxRate,
-  payroll,
-  report,
-  type Game,
-} from "./engine/game.ts";
+import { forecast, hire, maxRate, report, type Game } from "./engine/game.ts";
 
 type Props = { g: Game; edit: (p: Partial<Game>) => void };
-const money = (n: number) => "£" + Math.round(n).toLocaleString("en-GB");
+const money = (n: number) =>
+  (n < 0 ? "−£" : "£") + Math.round(Math.abs(n)).toLocaleString("en-GB");
 const panel: React.CSSProperties = {
   borderTop: "1px solid #d9d6cb",
   paddingTop: 10,
@@ -245,7 +251,8 @@ export function Finance({ g, edit }: Props) {
   const fc = forecast(g);
   const result = report(g);
   const venueRemaining = Math.max(0, hire(g) - g.paidHire);
-  const wages = payroll(g) * Math.max(0, g.week);
+  const due = remainingCosts(g);
+  const wages = due.staff + due.directorSalary;
   const unspent = g.budgets.reduce(
     (sum, value, i) => sum + Math.max(0, value - g.spent[i]),
     0,
@@ -273,6 +280,13 @@ export function Finance({ g, edit }: Props) {
           </h3>
         </div>
       </div>
+      {followUp(g).map((t) => (
+        <div className="callDetail" key={t}>
+          {t}
+        </div>
+      ))}
+      <CostSheet g={g} />
+      <CashPlan g={g} />
       <div style={panel}>
         <div className="split">
           <h3 style={{ margin: "0 0 4px" }}>Cash flow</h3>
@@ -343,5 +357,116 @@ export function Finance({ g, edit }: Props) {
         <Budgets g={g} edit={edit} />
       </div>
     </main>
+  );
+}
+
+export function CostSheet({
+  g,
+  closed = false,
+}: {
+  g: Game;
+  closed?: boolean;
+}) {
+  const now = runningCosts(g),
+    due = remainingCosts(g),
+    paid = g.paidCosts;
+  const active = g.team.filter((s) => !s.wait).length + 1;
+  const desks = deskCapacity(g);
+  return (
+    <section style={panel} className="costSheet">
+      <div className="split">
+        <h3>Running costs</h3>
+        <b>{closed ? money(total(paid)) : money(total(now)) + "/wk"}</b>
+      </div>
+      {!closed && (
+        <p style={muted}>
+          {active} on payroll including you · {desks} desks
+          {active > desks ? " + " + (active - desks) + " overflow" : ""} ·{" "}
+          {money(total(due))} still due
+        </p>
+      )}
+      <details open={!closed}>
+        <summary>Paid this edition · {money(total(paid))}</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>Business costs</th>
+              {!closed && <th>Weekly</th>}
+              <th>Paid</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((k) => (
+              <tr key={k}>
+                <td>{costLabels[k]}</td>
+                {!closed && <td>{money(now[k])}</td>}
+                <td>{money(paid[k])}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th>Total</th>
+              {!closed && <th>{money(total(now))}</th>}
+              <th>{money(total(paid))}</th>
+            </tr>
+          </tfoot>
+        </table>
+        <p style={muted}>
+          Your director salary is {money(directorPay)}/year. The forecast
+          includes new hires from their start date. Each overflow desk costs £95
+          a week. Commission and sales travel come out of the Sales budget.
+        </p>
+      </details>
+    </section>
+  );
+}
+
+function CashPlan({ g }: { g: Game }) {
+  const { low, lowWeek, next, bill, regular } = cashOutlook(g);
+  const offer = earlyOffer(g);
+  return (
+    <section style={panel}>
+      <h3 style={{ margin: "0 0 8px" }}>Cash before opening</h3>
+      <div className="split">
+        <span>Lowest balance</span>
+        <b style={{ color: low < 0 ? "#9c3316" : "#186451" }}>
+          {money(low)} · {lowWeek ? "Week " + lowWeek : "Today"}
+        </b>
+      </div>
+      {next > 0 && (
+        <div className="split">
+          <span>Venue payment</span>
+          <b>
+            {money(bill)} · Week {next}
+          </b>
+        </div>
+      )}
+      {regular > 0 && (
+        <div className="split">
+          <span>Invoices due in</span>
+          <b>{money(regular)} · Week 12</b>
+        </div>
+      )}
+      <p style={muted}>
+        Assumes no new sales. Includes signed balances, café income, staff,
+        office costs, department budgets and hall payments. Weeks count down to
+        opening.
+      </p>
+      {offer && (
+        <div className="earlyOffer">
+          <b>Offer 2% off for early payment</b>
+          <p>
+            Collect {offer.rows.length} outstanding{" "}
+            {offer.rows.length === 1 ? "balance" : "balances"} today. Give up{" "}
+            {money(offer.discount)} in stand income. You can do this once per
+            edition.
+          </p>
+          <button onClick={() => update(collectEarly)}>
+            Collect {money(offer.receipt)} now
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

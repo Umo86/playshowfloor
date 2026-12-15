@@ -53,7 +53,7 @@ export function ink(bg: string) {
 export function Team({ g }: { g: Game }) {
   return (
     <div>
-      <h3>Team · {gb(payroll(g))} a week</h3>
+      <h3>Salaries · {gb(payroll(g))}/week including you</h3>
       <ProfileReadout person={g.director} />
       {onWebsite && <Community g={g} />}
       {can("customStaff") && (
@@ -68,7 +68,7 @@ export function Team({ g }: { g: Game }) {
         <div className="split line" key={s.id}>
           <div>
             <div className="row">
-              <Portrait id={s.id} look={s.look} />
+              <Portrait id={s.id} look={s.look} photo={s.face} />
               <b>{staffName(s)}</b> · Skill {skillFor(s)}
               {s.warned
                 ? " · Warning"
@@ -77,7 +77,8 @@ export function Team({ g }: { g: Game }) {
                   : ""}
             </div>
             <small>
-              {s.communityTitle || roles[s.dep][s.role]} · {gb(s.pay)}{" "}
+              {s.communityTitle || roles[s.dep][s.role]} · {gb(s.pay)}/yr ·{" "}
+              {gb(s.pay / 52)}/wk{" "}
               {s.wait ? " · joins in " + s.wait + " weeks" : ""}
             </small>
           </div>
@@ -100,7 +101,7 @@ export function Team({ g }: { g: Game }) {
                     <button
                       onClick={() => ui({ panel: "Candidate", selected: s.id })}
                     >
-                      <Portrait id={s.id} look={s.look} />
+                      <Portrait id={s.id} look={s.look} photo={s.face} />
                       {staffName(s)} · {skillFor(s)}
                     </button>
                     <button
@@ -113,7 +114,7 @@ export function Team({ g }: { g: Game }) {
                         })
                       }
                     >
-                      Hire · {gb(s.pay)}
+                      Hire · {gb(s.pay)}/yr
                     </button>
                   </div>
                   {list[s.role]} · {riskLabel(s.profile)} HR risk
@@ -225,7 +226,7 @@ export function Setup({ g }: { g: Game }) {
             </div>
             <div className="badge">
               <div style={{ background: g.brand[1] }} />
-              <Portrait id={-2} look={g.avatar} />
+              <Portrait id={-2} look={g.avatar} photo={g.face} />
               <h3>{g.name}</h3>
               <b>{g.player}</b>
               <p>{g.company}</p>

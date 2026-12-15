@@ -54,16 +54,65 @@ function Light({ low, autumn = false }: { low: boolean; autumn?: boolean }) {
     </>
   );
 }
+function useFigurine(
+  a: number[],
+  dep: number | undefined,
+  photo?: string,
+  selected = false,
+  sad = false,
+) {
+  const [image, loaded] = React.useState<{ src: string; map: T.Texture }>();
+  React.useEffect(() => {
+    if (!photo) return;
+    let live = true;
+    const tex = new T.TextureLoader().load(
+      photo,
+      (map) => {
+        if (!live) return;
+        map.colorSpace = T.SRGBColorSpace;
+        loaded({ src: photo, map });
+      },
+      undefined,
+      () => {
+        if (live) loaded(undefined);
+      },
+    );
+    return () => {
+      live = false;
+      tex.dispose();
+    };
+  }, [photo]);
+  const map = image?.src === photo ? image?.map : undefined;
+  const model = useMemo(
+    () => person(a, dep, selected, sad, map),
+    [a.join(), dep, selected, sad, map],
+  );
+  React.useEffect(
+    () => () =>
+      model.traverse((o) => {
+        if (o instanceof T.InstancedMesh) o.dispose();
+        if (o instanceof T.Mesh && o.name === "facePrint") o.material.dispose();
+        if (o instanceof T.Mesh && o.geometry instanceof T.RingGeometry) {
+          o.geometry.dispose();
+          o.material.dispose();
+        }
+      }),
+    [model],
+  );
+  return model;
+}
 export function Preview({
+  photo,
   a,
   dep = -1,
   angle = 0.27,
 }: {
   a: number[];
+  photo?: string;
   dep?: number;
   angle?: number;
 }) {
-  const model = useMemo(() => person(a, dep), [a.join(), dep]);
+  const model = useFigurine(a, dep, photo);
   return webgl ? (
     <div className="avatarModel" style={{ height: 164 }}>
       <Canvas orthographic resize={{ offsetSize: true }} frameloop="demand">
@@ -78,6 +127,11 @@ export function Preview({
 const stations: Point[] = [
   [-2.5, 0],
   [0, 0],
+  [-2.25, -2.5],
+  [0.5, -2.5],
+  [-2.25, 2.5],
+  [0.5, 2.5],
+  [3.85, -2.54],
 ];
 const stops: Point[][] = [
   [
@@ -102,9 +156,10 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
     selected = useGame((x) => x.selected === id),
     a = s ? (s.look.length ? s.look : avatar(id)) : g.avatar,
     sad = !!s && ["Fed up", "Frazzled"].includes(moodName(s));
-  const obj = useMemo(
-    () => person(a, s?.dep, selected, sad),
-    [id, a.join(), selected, sad, s?.dep],
+  const obj = useFigurine(a, s?.dep, s ? s.face : g.face, selected, sad);
+  const [head, left, right] = useMemo(
+    () => ["head", "leftArm", "rightArm"].map((n) => obj.getObjectByName(n)!),
+    [obj],
   );
   const ref = useRef<T.Group>(null),
     time = useRef(0);
@@ -123,10 +178,14 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
     : i < 0
       ? [1.5, 3.5]
       : stations[i];
+  const atDesk = i >= 2;
   const task = s ? activity(s, g.week) : 2;
   const route = useMemo(
-    () => path([x, z], s ? stops[i][task] : [-1.5, 3.5], g.office),
-    [task, x, z, g.office.join()],
+    () =>
+      atDesk
+        ? [[x, z] as Point]
+        : path([x, z], s ? stops[i][task] : [-1.5, 3.5], g.office),
+    [task, i, x, z, g.office.join()],
   );
   useFrame((_, dt) => {
     const r = ref.current;
@@ -151,14 +210,15 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
       k = home ? 0 : state.clock;
     const distance = (route.length - 1) * 0.5;
     const duration = Math.max(2, distance / 1.12);
-    const depart = [7, 2, 5][i + 1],
+    const depart = [7, 2, 5][i + 1] ?? 0,
       back = 35 - depart / 2;
-    const d = home
-      ? 0
-      : Math.max(
-          0,
-          Math.min(1, (k - depart) / duration, (back - k) / duration),
-        );
+    const d =
+      home || atDesk
+        ? 0
+        : Math.max(
+            0,
+            Math.min(1, (k - depart) / duration, (back - k) / duration),
+          );
     const f = d * (route.length - 1),
       l = Math.floor(f),
       a = route[l],
@@ -168,6 +228,23 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
       moving && !chair
         ? Math.sin(distance * d * 10) * Math.min(1, d * 10, (1 - d) * 10)
         : 0;
+    const wave =
+      !moving && selected && t % 5 < 1.5
+        ? Math.sin(((t % 5) * Math.PI) / 1.5)
+        : 0;
+    const idle = Math.sin(t * 2.5 + i * 1.7);
+    left.rotation.x = chair ? -0.4 : -step * 0.49 - 0.16;
+    right.rotation.x = chair ? -0.4 : step * 0.49 - 0.21;
+    right.rotation.z = 0.12 + wave * (2.14 + 0.21 * Math.sin(t * 17));
+    if (atDesk && !wave) {
+      const type = Math.sin(11 * t + i) * 0.093;
+      right.rotation.x = -0.98 + type;
+      left.rotation.x = -0.83 - type;
+    }
+    head.position.y = 1.444 + idle * 0.009 + Math.abs(step) * 0.007;
+    head.rotation.x = -0.23 + idle * 0.029 + (sad ? 0.15 : 0);
+    head.rotation.y = Math.sin(t * 1.4 + i) * 0.105;
+    head.rotation.z = step * 0.035 + wave * 0.12;
     feet[0].rotation.x = step * 0.43;
     feet[1].rotation.x = -step * 0.43;
     r.position.set(
@@ -177,7 +254,10 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
     );
     const target = moving
       ? Math.atan2(b[0] - a[0], b[1] - a[1]) + (k > 20 ? Math.PI : 0)
-      : 0.32 + 0.19 * Math.sin(t * 0.87 + i);
+      : (atDesk && !selected
+          ? [0, 0, -0.28, -0.27, 2.96, 3.16, -0.68][i]
+          : 0.32) +
+        0.19 * Math.sin(t * 0.87 + i);
     const diff = target - state.heading;
     state.heading +=
       Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-10 * delta));
@@ -200,7 +280,9 @@ function Actor({ i, g, home }: { i: number; g: Game; home: boolean }) {
 }
 function Room({ g, home }: { g: Game; home: boolean }) {
   const chosen = useGame((s) => s.selected);
-  const present = g.team.filter((s) => !s.wait && !s.off);
+  const present = g.team
+    .filter((s) => !s.wait && !s.off)
+    .sort((a, b) => Number(!!b.face) - Number(!!a.face));
   const focus = present.find((s) => s.id === chosen);
   const mainSales = present.find((s) => s.dep !== 2) ?? present[0];
   const first = focus && focus.dep !== 2 ? focus : mainSales;
@@ -209,7 +291,14 @@ function Room({ g, home }: { g: Game; home: boolean }) {
       ? focus
       : present.find((s) => s !== first && s.dep === 2)) ??
     present.find((s) => s !== first);
-  const local = { ...g, team: [first, second].filter((x) => x !== undefined) };
+  const local = {
+    ...g,
+    team: [
+      first,
+      second,
+      ...present.filter((s) => s !== first && s !== second),
+    ].filter((x) => x !== undefined),
+  };
   const room = useMemo(() => office(g.office, home), [g.office.join(), home]);
   return (
     <>
@@ -218,7 +307,7 @@ function Room({ g, home }: { g: Game; home: boolean }) {
       <primitive object={room} />
       <Actor i={-1} g={g} home={home} />
       {local.team
-        .slice(0, 2)
+        .slice(0, home ? 2 : g.low ? 4 : stations.length)
         .map(
           (s, i) =>
             !s.wait &&

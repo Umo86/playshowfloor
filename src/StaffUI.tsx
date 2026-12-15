@@ -1,4 +1,5 @@
 import React from "react";
+import { annualPay, runningCosts, total } from "./engine/accounts";
 import { ProfileReadout } from "./Personality";
 import { skillFor } from "./engine/personality";
 import {
@@ -136,6 +137,9 @@ export function Person({ g, id }: { g: Game; id: number }) {
             {s.communityTitle || roles[s.dep]?.[s.role]} · Skill {skillFor(s)}
           </small>
           <h2 style={{ margin: "3px 0" }}>{staffLabel(s)}</h2>
+          <small>
+            {cash(s.pay)}/yr · {cash(s.pay / 52)}/week
+          </small>
         </div>
         <button onClick={() => panel("")}>Close</button>
       </div>
@@ -299,6 +303,7 @@ export function Person({ g, id }: { g: Game; id: number }) {
                 x.dep = +e.target.value;
                 x.focus = 0;
                 x.role = 0;
+                x.pay = Math.max(x.pay, annualPay(x.dep, 0, x.skill));
               }, "Reassigned")
             }
           >
@@ -314,6 +319,7 @@ export function Person({ g, id }: { g: Game; id: number }) {
             ))}
           </select>
           <button
+            disabled={!!g.business.call && g.business.target === s.id}
             onClick={() => {
               if (confirm("Pay four weeks of notice and let them go?")) {
                 update((a) => {
@@ -350,8 +356,8 @@ export function Furnish({ g }: { g: Game }) {
     <section style={{ maxWidth: 540, width: "100%" }}>
       <h2>Office shop</h2>
       <p style={quiet}>
-        A better working day starts with a decent place to put the plans. Each
-        improvement is a one-off purchase.
+        Running costs are {cash(total(runningCosts(g)))}/week. Furniture is a
+        one-off purchase. A larger studio changes the rent and bills.
       </p>
       <div style={{ display: "grid", gap: 8 }}>
         {furniture.map((item, index) => {
@@ -368,12 +374,20 @@ export function Furnish({ g }: { g: Game }) {
                 <small>
                   {count ? `Owned · ${count}` : "Not yet installed"}
                   {index === 0
-                    ? " · adds desk space"
-                    : index === 1
-                      ? " · makes coffee breaks possible"
-                      : index === 2
-                        ? " · a quiet spot for meetings"
-                        : ""}
+                    ? " · 2 seats, saving up to £190/week on overflow desks"
+                    : index === 6 && !count
+                      ? " · 6 more desks · business costs " +
+                        cash(
+                          total(
+                            runningCosts({ ...g, office: [...g.office, 6] }),
+                          ),
+                        ) +
+                        "/wk"
+                      : index === 1
+                        ? " · makes coffee breaks possible"
+                        : index === 2
+                          ? " · a quiet spot for meetings"
+                          : ""}
                 </small>
               </div>
               <button

@@ -26,8 +26,18 @@ import {
   energyEffect,
   strain,
 } from "./personality.ts";
+import {
+  annualPay,
+  directorPay,
+  emptyCosts,
+  validCosts,
+  runningCosts,
+  remainingCosts,
+  accumulate,
+  total,
+} from "./accounts.ts";
 import { tick } from "./office.ts";
-import { offers } from "../data/editions.ts";
+
 import { layoutBonus } from "./plan.ts";
 import { names, thoughts } from "../data/people.ts";
 import { venues } from "../data/venues.ts";
@@ -47,10 +57,12 @@ export function candidate(
   id: number,
   dep: number,
   skill = 35 + ((id * 31) % 58),
+  role = id % roles[dep].length,
 ) {
   return {
     ...workStyle(id),
     customName: "",
+    face: "",
     communityTitle: "",
     look: [] as number[],
     bio: "",
@@ -58,8 +70,8 @@ export function candidate(
     id,
     dep,
     skill,
-    role: id % roles[dep].length,
-    pay: salary(skill, dep === 2),
+    role,
+    pay: annualPay(dep, role, skill),
     traits: [id % 8, (id + 3) % 8],
     needs: [78, 68, 65, 72, 63],
     morale: 68,
@@ -92,12 +104,37 @@ export type Stand = {
   value: number;
   shell: boolean;
   paid: boolean;
+  earlyDiscount?: number;
 };
 export const directorLook = [0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0];
 export const starterTeam = () =>
   [0, 0, 0, 1, 1, 2, 2].map((d, i) => candidate(i, d, 60));
+export function businessState() {
+  return {
+    call: "" as
+      | ""
+      | "withdrawal"
+      | "dismissal"
+      | "retention"
+      | "sponsor"
+      | "invoice"
+      | "freight"
+      | "print",
+    target: -1,
+    invoice: -1,
+    due: 0,
+    earlyDiscount: 0,
+    retained: -1,
+    sponsor: 0,
+    sponsorResult: "",
+    freight: 0,
+    fees: 0,
+  };
+}
 export function initial(seed = 1742) {
   return {
+    business: businessState(),
+    paidCosts: emptyCosts(),
     director: workStyle(),
     dismissed: [] as number[],
     replacement: false,
@@ -109,6 +146,7 @@ export function initial(seed = 1742) {
       staffId?: number;
       title: string;
       label: string;
+      outcome?: string;
     }[],
     bio: "",
     pronouns: "",
@@ -139,6 +177,7 @@ export function initial(seed = 1742) {
     logo: "",
     companyLogo: "",
     avatar: [...directorLook],
+    face: "",
     type: 0,
     venue: 0,
     date: 16,
@@ -197,8 +236,7 @@ export type Game = ReturnType<typeof initial>;
 export const hire = (g: Game) => venues[g.venue].rate * g.gross * (4 + g.days);
 export const sold = (g: Game) => g.stands.reduce((a, s) => a + s.size, 0);
 export const revenue = (g: Game) => g.stands.reduce((a, s) => a + s.value, 0);
-export const payroll = (g: Game) =>
-  g.team.reduce((a, s) => a + (s.wait ? 0 : s.pay / 52), 0);
+export const payroll = (g: Game) => runningCosts(g).staff + directorPay / 52;
 export function money(g: Game, value: number) {
   g.cash += value;
   if (value < 0) g.cost -= value;
@@ -308,11 +346,15 @@ export function report(g: Game) {
     t.reference,
     g.rep,
   );
+  // A quick string of positive calls cannot mask an under-staffed build.
+  // Up to 80 points come from price, attendance and operations. Service
+  // starts at 10 and has diminishing returns over the course of the show.
+  const service = 10 + 10 * Math.tanh(g.bonus / 23);
   const score = !sqm
     ? 0
     : clamp(
-        r.exhibitorScore * (1 + layoutBonus(g)) +
-          g.bonus -
+        0.8 * r.exhibitorScore * (1 + layoutBonus(g)) +
+          service -
           (g.avatar.slice(9, 11).includes(0) ? 1 : 0) +
           2 * active(2, 1) -
           (g.push === 2 ? 5 : 0) -
@@ -342,6 +384,7 @@ export function report(g: Game) {
     sqm,
     income,
     score,
+    service,
     op,
     extras,
     tickets,
@@ -356,9 +399,9 @@ export function report(g: Game) {
     visitorScore: clamp(
       45 -
         (g.deals.includes(0) ? 1 : 0) +
-        op.quality * 40 +
-        g.bonus * 0.6 +
-        g.reach * 0.25,
+        Math.min(1, op.quality) * 40 +
+        (service - 10) +
+        Math.min(18, g.reach) * 0.22,
     ),
     rep: (g.rep + score) / 2,
     profit: g.received - g.cost,
@@ -392,7 +435,7 @@ export function forecast(g: Game) {
     hire(g) -
     g.paidHire +
     g.budgets.reduce((a, b, i) => a + b - g.spent[i], 0) +
-    weeks * (payroll(g) + rules.overheads);
+    total(remainingCosts(g));
   const income =
     r.income +
     future *
@@ -414,8 +457,8 @@ export function forecast(g: Game) {
   return {
     committed,
     profit:
-      g.floorIncome +
-      g.deals.reduce((v, i) => v + offers[i].fee, 0) +
+      g.received -
+      g.stands.reduce((v, s) => v + s.value * (s.paid ? 1 : 0.25), 0) +
       income * 1.12 +
       (future + r.sqm) * rules.extras +
       visitors * (t.public ? g.ticket : 1.25) -
@@ -462,6 +505,10 @@ export function bookListing(g: Game, limit = maxRate(g)) {
   );
   return true;
 }
+export const budgetPayment = (remaining: number, i: number, w: number) =>
+  remaining / (i === 0 && w > 20 ? w + 12 : w);
+export const venuePayment = (g: Game, w: number) =>
+  hire(g) * (w === midpoint(g) ? 0.25 : w === 6 ? 0.5 : 0);
 export function weekly(g: Game) {
   tick(g, rules.seconds);
   const w = g.week,
@@ -471,24 +518,44 @@ export function weekly(g: Game) {
     v = venues[g.venue];
   const before = g.stands.length;
   if (w === midpoint(g) || w === 6) {
-    const bill = hire(g) * (w === midpoint(g) ? 0.25 : 0.5);
+    const bill = venuePayment(g, w);
     money(g, -bill);
     g.paidHire += bill;
     log(g, "Venue instalment paid • £" + bill.toLocaleString("en-GB"));
   }
   if (w === 12) {
-    money(
+    for (const s of g.stands)
+      if (!s.paid && s.id !== g.business.invoice) {
+        money(g, s.value * 0.75);
+        s.paid = true;
+      }
+    log(
       g,
-      g.stands
-        .filter((s) => !s.paid)
-        .reduce((sum, s) => sum + s.value * 0.75, 0),
+      g.business.invoice >= 0
+        ? "Accounts collected all but one balance."
+        : "Exhibitor balances collected. Accounts can breathe.",
     );
-    g.stands.forEach((s) => (s.paid = true));
-    log(g, "Exhibitor balances collected. Accounts can breathe.");
   }
-  money(g, -payroll(g) - rules.overheads);
+  if (g.business.invoice >= 0 && g.business.due === w) {
+    const s = g.stands.find((s) => s.id === g.business.invoice);
+    if (s && !s.paid) {
+      money(g, s.value * 0.75);
+      s.paid = true;
+      log(
+        g,
+        "Payment plan settled · £" +
+          Math.round(s.value * 0.75).toLocaleString("en-GB") +
+          " received.",
+      );
+    }
+    g.business.invoice = -1;
+    g.business.due = 0;
+  }
+  const costs = runningCosts(g);
+  money(g, -total(costs));
+  accumulate(g.paidCosts, costs);
   g.budgets.forEach((b, i) => {
-    const spend = (b - g.spent[i]) / (i === 0 && w > 20 ? w + 12 : w);
+    const spend = budgetPayment(b - g.spent[i], i, w);
     g.spent[i] += spend;
     money(g, -spend);
     if (i === 0) {
@@ -730,9 +797,15 @@ export function roundState(g: Game) {
 export function encode(g: Game) {
   return JSON.stringify(g);
 }
+const validFace = (v: unknown) =>
+  typeof v === "string" &&
+  (!v ||
+    (v.length <= 160000 &&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v)));
 export function decode(raw: string): Game {
   let g = JSON.parse(raw);
   const legacy = g?.season === undefined;
+  const oldRates = !g?.paidCosts;
   const legacyProfiles = g?.director === undefined;
   if (g?.version === 1 && Array.isArray(g.team)) {
     const base = initial(g.seed);
@@ -762,6 +835,18 @@ export function decode(raw: string): Game {
       if (Array.isArray(g.team))
         g.team = g.team.map((s: Staff) => ({ ...workStyle(), ...s }));
     }
+    if (oldRates && Array.isArray(g.team)) {
+      g.paidCosts = emptyCosts();
+      for (const s of g.team as Staff[])
+        if (roles[s.dep]?.[s.role]) {
+          const raises = Math.max(0, s.pay - salary(s.skill, s.dep === 2));
+          s.pay = Math.max(s.pay, annualPay(s.dep, s.role, s.skill) + raises);
+        }
+    }
+    g.face ??= "";
+    if (Array.isArray(g.team))
+      for (const person of g.team) if (person) person.face ??= "";
+    g.business = { ...businessState(), ...g.business };
     g.dismissed ??= [];
     g.replacement ??= false;
     g.planningWeeks ??= 52;
@@ -798,9 +883,34 @@ export function decode(raw: string): Game {
         !Number.isInteger(r.week) ||
         (r.stage !== undefined && typeof r.stage !== "string") ||
         !Number.isInteger(r.choice) ||
+        (r.outcome !== undefined && typeof r.outcome !== "string") ||
         typeof r.label !== "string" ||
         typeof r.title !== "string",
     ) ||
+    ![
+      "",
+      "withdrawal",
+      "dismissal",
+      "retention",
+      "sponsor",
+      "invoice",
+      "freight",
+      "print",
+    ].includes(g.business?.call) ||
+    ![
+      g.business.target,
+      g.business.invoice,
+      g.business.due,
+      g.business.retained,
+    ].every(Number.isSafeInteger) ||
+    ![
+      g.business.earlyDiscount,
+      g.business.sponsor,
+      g.business.freight,
+      g.business.fees,
+    ].every(Number.isFinite) ||
+    typeof g.business.sponsorResult !== "string" ||
+    !validCosts(g.paidCosts) ||
     !validStyle(g.director) ||
     typeof g.replacement !== "boolean" ||
     (g.replacement && g.phase !== "plan") ||
@@ -812,6 +922,18 @@ export function decode(raw: string): Game {
     !venues[g.venue] ||
     !types[g.type] ||
     !Array.isArray(g.stands) ||
+    g.stands.some(
+      (s: Stand) =>
+        !s ||
+        !Number.isSafeInteger(s.id) ||
+        s.id < 0 ||
+        !Number.isFinite(s.value) ||
+        s.value < 0 ||
+        !Number.isFinite(s.size) ||
+        s.size <= 0 ||
+        (s.earlyDiscount !== undefined &&
+          (!Number.isFinite(s.earlyDiscount) || s.earlyDiscount < 0)),
+    ) ||
     !Array.isArray(g.weights) ||
     typeof g.customPlan !== "boolean" ||
     !Number.isSafeInteger(g.nextPlot) ||
@@ -851,11 +973,24 @@ export function decode(raw: string): Game {
     !Number.isFinite(g.elapsed) ||
     g.elapsed < 0 ||
     g.elapsed >= (["plan", "lost"].includes(g.phase) ? 25200 : 720) ||
+    !validFace(g.face) ||
     !Array.isArray(g.avatar) ||
     g.avatar.length !== 12 ||
     g.team.some(
       (s: Staff) =>
-        !validStyle(s) || !Array.isArray(s.look) || !Array.isArray(s.needs),
+        (!validFace(s.face) &&
+          !(
+            s.id > 1000000 &&
+            s.face === "/api/characters/" + (s.id - 1000000) + "/face"
+          )) ||
+        !Number.isFinite(s.pay) ||
+        s.pay < 0 ||
+        !roles[s.dep]?.[s.role] ||
+        !Number.isSafeInteger(s.wait) ||
+        s.wait < 0 ||
+        !validStyle(s) ||
+        !Array.isArray(s.look) ||
+        !Array.isArray(s.needs),
     ) ||
     [g.logo, g.companyLogo].some(
       (u) =>

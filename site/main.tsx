@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Expo } from "../src/Expo";
 import { Wordmark } from "../src/Wordmark";
+import { FaceCrop } from "../src/FaceEditor";
 import { Portrait } from "../src/Portrait";
 import { ArrowRight, Users, Ticket, Building2, LayoutGrid } from "../src/Icons";
 import { departments } from "../src/data/config";
@@ -224,6 +225,8 @@ function Submit({
     [title, setTitle] = useState("");
   const [portrait, pick] = useState(1),
     [department, assign] = useState(0);
+  const [shareFace, share] = useState(false),
+    [crop, setCrop] = useState("");
   const [photo, preview] = useState(""),
     [error, say] = useState(""),
     [busy, wait] = useState(false);
@@ -238,6 +241,8 @@ function Submit({
   function addPhoto(file?: File) {
     upload.current?.abort();
     preview("");
+    share(false);
+    setCrop("");
     say("");
     agree(false);
     if (!file) return;
@@ -270,7 +275,8 @@ function Submit({
         avatar: portrait,
         subject: who,
         permission: consent,
-        photo,
+        photo: shareFace ? crop : photo,
+        shareFace,
       });
       submitted();
     } catch (e) {
@@ -292,7 +298,7 @@ function Submit({
           hiring list. The show team reviews every entry.
         </p>
         <div className="candidate">
-          <Portrait id={portrait} />
+          <Portrait id={portrait} photo={shareFace ? crop : ""} />
           <div>
             <small>{departments[department]}</small>
             <h2>{name || "Character name"}</h2>
@@ -371,7 +377,7 @@ function Submit({
           <small>Separate up to six skills with commas.</small>
         </label>
         <fieldset>
-          <legend>In-game portrait</legend>
+          <legend>Character style</legend>
           <div className="faces">
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <button
@@ -408,10 +414,35 @@ function Submit({
             />
           </div>
           <small>
-            JPG, PNG or WebP up to 5 MB and 25 megapixels. Only you and
-            reviewers can see this photo. It’s removed after review.
+            JPG, PNG or WebP up to 5 MB and 25 megapixels. Review photos are
+            deleted after review. Only you and reviewers can see them.
           </small>
         </label>
+        {photo && (
+          <>
+            <label className="consent">
+              <input
+                type="checkbox"
+                checked={shareFace}
+                onChange={(e) => {
+                  share(e.target.checked);
+                  setCrop("");
+                  agree(false);
+                }}
+              />
+              <span>
+                {who === "self"
+                  ? "Use my cropped face on the animated character"
+                  : "I have permission to use my colleague’s cropped face on the animated character"}
+                . If approved, signed-in players can see the crop until
+                withdrawal.
+              </span>
+            </label>
+            {shareFace && (
+              <FaceCrop key={photo} source={photo} onChange={setCrop} />
+            )}
+          </>
+        )}
         <label className="consent">
           <input
             type="checkbox"
@@ -425,7 +456,8 @@ function Submit({
               : "I have my colleague’s permission to share their"}{" "}
             photo for review and publish {who === "self" ? "my" : "their"} name,
             job title, department, skills and portrait in Show Floor. I have
-            permission to use the photo.
+            permission to use the photo.{" "}
+            {shareFace && "This includes the in-game face crop."}
           </span>
         </label>
         <small>
@@ -433,7 +465,10 @@ function Submit({
           in players’ local saves.
         </small>
         {error && <p role="alert">{error}</p>}
-        <button className="button" disabled={busy || !photo || !consent}>
+        <button
+          className="button"
+          disabled={busy || !photo || !consent || (shareFace && !crop)}
+        >
           {busy ? "Submitting…" : "Submit for review"} <ArrowRight />
         </button>
       </form>
@@ -522,7 +557,10 @@ function Dashboard({
               alt={"Review photo for " + r.name}
             />
           ) : (
-            <Portrait id={r.avatar} />
+            <Portrait
+              id={r.avatar}
+              photo={r.hasFace ? "/api/characters/" + r.id + "/face" : ""}
+            />
           )}
           <div>
             <small>
@@ -533,6 +571,7 @@ function Dashboard({
             <h3>{r.name}</h3>
             <b>{r.title}</b>
             <p>{r.skills.join(" · ")}</p>
+            {r.hasFace && <small>In-game face sharing authorised</small>}
             {review && (
               <small>
                 Permission confirmed by submitter. Review their details before

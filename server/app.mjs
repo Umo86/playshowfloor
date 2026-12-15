@@ -195,14 +195,19 @@ export function createApp({
     res.clearCookie(cookie, cookieOptions);
     res.json({ ok: true });
   });
-  const rosterFields = "id,name,title,department,skills,avatar";
+  const rosterFields =
+    "id,name,title,department,skills,avatar,EXISTS(SELECT 1 FROM character_faces f WHERE f.character=characters.id) AS hasFace";
   const reviewFields =
     rosterFields + ",subject,consent,status,photo IS NOT NULL AS hasPhoto";
   function rows(q, ...args) {
     return db
       .prepare(q)
       .all(...args)
-      .map((r) => ({ ...r, skills: JSON.parse(r.skills) }));
+      .map(({ hasFace, ...r }) => ({
+        ...r,
+        ...(hasFace ? { hasFace: true } : {}),
+        skills: JSON.parse(r.skills),
+      }));
   }
   api.get("/roster", logged, (_, res) =>
     res.json(
@@ -249,22 +254,41 @@ export function createApp({
         ...new Set(body.skills.map((v) => text(v, 42, "each skill"))),
       ];
       const photo = await portrait(body.photo);
-      const result = db
-        .prepare(
-          "INSERT INTO characters (owner,subject,name,title,department,skills,avatar,photo,consent) VALUES(?,?,?,?,?,?,?,?,?)",
-        )
-        .run(
-          req.player.id,
-          body.subject,
-          name,
-          title,
-          body.department,
-          JSON.stringify(skills),
-          body.avatar,
-          photo,
-          Date.now(),
-        );
-      res.status(201).json({ id: result.lastInsertRowid, status: "pending" });
+      // Only new, separately authorised crops are eligible for use on a model.
+      const face =
+        body.shareFace === true
+          ? await sharp(photo)
+              .resize(256, 256, { fit: "cover" })
+              .jpeg({ quality: 90 })
+              .toBuffer()
+          : null;
+      db.exec("BEGIN");
+      try {
+        const result = db
+          .prepare(
+            "INSERT INTO characters (owner,subject,name,title,department,skills,avatar,photo,consent) VALUES(?,?,?,?,?,?,?,?,?)",
+          )
+          .run(
+            req.player.id,
+            body.subject,
+            name,
+            title,
+            body.department,
+            JSON.stringify(skills),
+            body.avatar,
+            photo,
+            Date.now(),
+          );
+        if (face)
+          db.prepare(
+            "INSERT INTO character_faces(character,image) VALUES(?,?)",
+          ).run(result.lastInsertRowid, face);
+        db.exec("COMMIT");
+        res.status(201).json({ id: result.lastInsertRowid, status: "pending" });
+      } catch (e) {
+        if (db.isTransaction) db.exec("ROLLBACK");
+        throw e;
+      }
     },
   );
   api.get("/characters/:id/photo", logged, (req, res) => {
@@ -273,6 +297,15 @@ export function createApp({
       .get(req.params.id, req.player.id, req.player.reviewer);
     if (!row?.photo) fail("Photo unavailable.", 404);
     res.type("image/jpeg").send(Buffer.from(row.photo));
+  });
+  api.get("/characters/:id/face", logged, (req, res) => {
+    const row = db
+      .prepare(
+        "SELECT image FROM character_faces JOIN characters ON id=character WHERE id=? AND status='approved'",
+      )
+      .get(req.params.id);
+    if (!row?.image) fail("Portrait unavailable.", 404);
+    res.type("image/jpeg").send(Buffer.from(row.image));
   });
   api.delete("/characters/:id", logged, (req, res) => {
     const result = db
@@ -302,6 +335,10 @@ export function createApp({
       .run(status, req.player.id, Date.now(), req.params.id, req.player.id);
     if (!result.changes)
       fail("No pending nomination from another player was found.", 404);
+    if (status === "declined")
+      db.prepare("DELETE FROM character_faces WHERE character=?").run(
+        req.params.id,
+      );
     res.json({ ok: true });
   });
   api.use((req, res) => res.status(404).json({ error: "Unknown request." }));
@@ -316,17 +353,15 @@ export function createApp({
   app.use((err, req, res, next) => {
     if (res.headersSent) return next(err);
     const status = err.status || 500;
-    res
-      .status(status)
-      .json({
-        error: err.expected
-          ? err.message
-          : status === 413
-            ? "Upload too large. Use a photo up to 5 MB."
-            : status === 400
-              ? "Invalid request."
-              : "The service could not complete that request.",
-      });
+    res.status(status).json({
+      error: err.expected
+        ? err.message
+        : status === 413
+          ? "Upload too large. Use a photo up to 5 MB."
+          : status === 400
+            ? "Invalid request."
+            : "The service could not complete that request.",
+    });
   });
   return app;
 }

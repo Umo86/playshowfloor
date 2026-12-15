@@ -8,7 +8,8 @@ import {
   sold,
   mix,
 } from "./engine/game";
-import { dateInfo, rules, types } from "./data/config";
+import { runningCosts, total } from "./engine/accounts";
+import { dateInfo, types } from "./data/config";
 import { venues } from "./data/venues";
 import { area, gb } from "./Setup";
 import { capacity } from "./engine/formulas";
@@ -70,9 +71,10 @@ export function Explainer({ g }: { g: Game }) {
           {g.loan ? "The loan adds £100,000 until settlement." : ""}
         </p>
         <p>
-          Payroll {gb(payroll(g))} plus {gb(rules.overheads)} overheads each
-          week. Hire paid {gb(g.paidHire)} of {gb(hire(g))}. Deposits cover a
-          quarter of stand value. The rest falls due at week 12.
+          The business costs {gb(total(runningCosts(g)))} per week, including{" "}
+          {gb(payroll(g))} in salaries. Hire paid {gb(g.paidHire)} of{" "}
+          {gb(hire(g))}. Deposits cover a quarter of stand value. The rest falls
+          due at week 12.
         </p>
       </details>
       <details>

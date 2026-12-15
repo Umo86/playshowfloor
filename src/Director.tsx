@@ -1,3 +1,4 @@
+import { followUp } from "./engine/business";
 import { stage } from "./engine/show";
 import React from "react";
 import { briefing, rule, directorSummary } from "./engine/director";
@@ -11,13 +12,17 @@ import type { Option } from "./data/briefings";
 export function effects(a: Option) {
   const signed = (x: number) => (x > 0 ? "+" + x : String(x));
   return [
-    a.cash ? (a.cash > 0 ? "+" : "−") + gb(Math.abs(a.cash)) : "No cost",
+    a.cash
+      ? (a.cash > 0 ? "+" : "−") + gb(Math.abs(a.cash))
+      : a.outcome
+        ? "No cash today"
+        : "No cost",
     a.sales ? "Sales chance +" + a.sales + "%" : "",
     a.visitors ? "Turnout " + signed(a.visitors) + "%" : "",
     a.mood ? "Morale " + signed(a.mood) : "",
     a.energy ? "Energy " + signed(a.energy) : "",
     a.outcome ?? "",
-    a.score ? "Exhibitor score " + signed(a.score) : "",
+    a.score ? "Service " + signed(a.score) : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -25,7 +30,7 @@ export function effects(a: Option) {
 export function DirectorDesk({ g }: { g: Game }) {
   const b = briefing(g);
   const sender =
-    b?.hr !== undefined
+    b?.hr !== undefined || b?.source
       ? undefined
       : g.team.find((s) => s.dep === b?.department && !s.wait && !s.off);
   return (
@@ -39,15 +44,19 @@ export function DirectorDesk({ g }: { g: Game }) {
       {b ? (
         <>
           <div className="row mt-4">
-            {sender && <Portrait id={sender.id} look={sender.look} />}
+            {sender && (
+              <Portrait id={sender.id} look={sender.look} photo={sender.face} />
+            )}
             <b>
               {sender ? staffName(sender) + " · " : ""}
-              {b.hr !== undefined
-                ? "Human Resources"
-                : departments[b.department]}
+              {b.source ??
+                (b.hr !== undefined
+                  ? "Human Resources"
+                  : departments[b.department])}
             </b>
           </div>
           <h2 className="mt-3">{b.title}</h2>
+          {b.detail && <div className="callDetail">{b.detail}</div>}
           <p>{b.text}</p>
           {b.choices.map((c, i) => (
             <button
@@ -65,6 +74,11 @@ export function DirectorDesk({ g }: { g: Game }) {
                 {c.label}
                 <small>
                   {effects(c)}
+                  {b.source && c.cash !== 0 && (
+                    <strong className="cashAfter">
+                      Cash after · {gb(g.cash + c.cash)}
+                    </strong>
+                  )}
                   {g.phase === "post" && g.period === 3 && i === 2
                     ? " · Rebooking +8 pts"
                     : ""}
@@ -78,7 +92,14 @@ export function DirectorDesk({ g }: { g: Game }) {
           </small>
         </>
       ) : (
-        <p>{directorSummary(g)}</p>
+        <>
+          <p>{directorSummary(g)}</p>
+          {followUp(g).map((t) => (
+            <div className="callDetail" key={t}>
+              {t}
+            </div>
+          ))}
+        </>
       )}
       {g.rulings.length > 0 && (
         <details open={!b}>
@@ -89,6 +110,7 @@ export function DirectorDesk({ g }: { g: Game }) {
                 {r.stage ?? "Week " + r.week} · {r.title}
               </small>
               {r.label}
+              {r.outcome && <small>{r.outcome}</small>}
             </div>
           ))}
         </details>
