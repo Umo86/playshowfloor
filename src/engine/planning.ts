@@ -1,3 +1,4 @@
+import { income, fillPlot } from "./tycoon.ts";
 import { beginSite } from "./show.ts";
 import { briefing } from "./director.ts";
 import { weekly, type Game, log } from "./game.ts";
@@ -5,7 +6,9 @@ import { firms } from "../data/people.ts";
 export function week(g: Game, run = false) {
   if (g.phase !== "plan" || briefing(g)) return;
   do {
+    income(g);
     weekly(g);
+    fillPlot(g);
     g.elapsed = 0;
     if ((g as Game).phase === "lost") return;
     if (!g.week) {

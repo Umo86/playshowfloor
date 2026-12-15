@@ -48,7 +48,7 @@ export function ShowDay({ g }: { g: Game }) {
   const crew = g.team.filter((s) => !s.wait && !s.off);
   return (
     <>
-      {g.phase !== "post" && <Hall live g={g} />}
+      {g.phase !== "post" && <Hall key={stage(g)} live g={g} />}
       <div className="siteStrip">
         <div className="row">
           {stages.map((name, i) => (

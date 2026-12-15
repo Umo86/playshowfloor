@@ -263,6 +263,12 @@ export function Results({ g }: { g: Game }) {
             <div className="r-finance">
               <div className="r-ledger">
                 <h3>Income</h3>
+                {g.floorIncome > 0 && (
+                  <div className="r-ledger-row">
+                    <span>Café, fit-outs and growth awards</span>
+                    <b>{gbp(g.floorIncome)}</b>
+                  </div>
+                )}
                 <div className="r-ledger-row">
                   <span>Stand sales</span>
                   <b>{gbp(r.income)}</b>
@@ -292,6 +298,12 @@ export function Results({ g }: { g: Game }) {
               </div>
               <div className="r-ledger">
                 <h3>Costs and result</h3>
+                {g.floorCost > 0 && (
+                  <div className="r-ledger-row">
+                    <span>Hall packages and upgrades</span>
+                    <b>{gbp(g.floorCost)}</b>
+                  </div>
+                )}
                 <div className="r-ledger-row">
                   <span>Total costs</span>
                   <b>{gbp(g.cost)}</b>

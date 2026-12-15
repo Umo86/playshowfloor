@@ -1,3 +1,5 @@
+import { Worksite } from "./Worksite";
+import { workPlan, cycle, prioritize, type Plan } from "./engine/floor";
 import React, { useMemo, useState, useRef, useEffect } from "react";
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
 import * as T from "three";
@@ -18,23 +20,101 @@ import { type Game, type Item, money } from "./engine/game";
 import { Crowd } from "./Crowd";
 import { kit } from "./models";
 import { webgl } from "./World";
-import { ui, update, notify } from "./store";
+import { ui, update, notify, useGame } from "./store";
 import { Mark } from "./Brand";
 import { gb, area, ink } from "./Setup";
-function Controls({ n }: { n: number }) {
+type Lens = "overview" | "follow" | "free";
+function Controls({
+  n,
+  plan,
+  live,
+  lens,
+  onFree,
+  rate,
+  clock,
+  onTick,
+}: {
+  n: number;
+  plan: Plan;
+  live: boolean;
+  lens: Lens;
+  onFree: () => void;
+  rate: number;
+  clock: React.MutableRefObject<number>;
+  onTick: (second: number) => void;
+}) {
+  const controls = useRef<OrbitControls | null>(null);
+  const settings = useRef({ lens, onFree });
+  settings.current = { lens, onFree };
+  const last = useRef(-1);
+  const aim = useMemo(() => new T.Vector3(), []);
+  const snap = useRef(true);
+  useFrame((_, dt) => {
+    const o = controls.current;
+    if (!o || !live) return;
+    if (!document.hidden && !useGame.getState().panel)
+      clock.current += Math.min(0.1, dt) * rate;
+    if (plan.jobs.length) {
+      clock.current = Math.min(clock.current, plan.duration);
+      const second = Math.floor(clock.current);
+      if (last.current !== second) {
+        last.current = second;
+        onTick(second);
+      }
+    }
+    if (lens === "free") return;
+    const close = lens === "follow";
+    const off = (n - 1) / 2;
+    const job =
+      plan.jobs[
+        Math.min(
+          plan.jobs.length - 1,
+          Math.floor(clock.current / cycle) * plan.crews,
+        )
+      ];
+    const centre = 4 * Math.round(off / 4);
+    aim.set(
+      close ? (job?.x ?? centre) - off : 0,
+      close ? 0.22 : 0,
+      close ? (job?.z ?? centre) - off : 0,
+    );
+    const alpha =
+      snap.current ||
+      !rate ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 1
+        : 1 - Math.exp(-dt * 6);
+    snap.current = false;
+    const c = camera as T.OrthographicCamera;
+    aim.sub(o.target).multiplyScalar(alpha);
+    o.target.add(aim);
+    c.position.add(aim);
+    const overview = Math.min(size.width, size.height * 0.86) / (n * 1.48);
+    const zoom = close
+      ? Math.min(size.width / 4.65, size.height / 5.8)
+      : overview;
+    c.zoom += (zoom - c.zoom) * alpha;
+    c.updateProjectionMatrix();
+    o.update();
+  }, -1);
   const { camera, gl, size } = useThree();
   useEffect(() => {
     const c = camera as T.OrthographicCamera;
-    c.position.set(n * 0.57, n * 1.24, n);
+    c.position.set(n * 0.57, n * 1.07, n);
     c.zoom = Math.min(size.width, size.height * 0.86) / (n * 1.48);
     c.updateProjectionMatrix();
     const o = new OrbitControls(c, gl.domElement);
     o.maxPolarAngle = 1.45;
     o.minZoom = c.zoom * 0.5;
-    o.maxZoom = c.zoom * 6;
+    o.maxZoom = Math.max(c.zoom * 8, 260);
+    controls.current = o;
+    snap.current = true;
+    const manual = () => settings.current.onFree();
+    o.addEventListener("start", manual);
     o.listenToKeyEvents(window);
     o.update();
     function keys(e: KeyboardEvent) {
+      if (["+", "-", "q", "e"].includes(e.key)) manual();
       if (e.key === "+" || e.key === "-") {
         c.zoom *= e.key === "+" ? 1.15 : 0.87;
         c.updateProjectionMatrix();
@@ -49,12 +129,79 @@ function Controls({ n }: { n: number }) {
     }
     window.addEventListener("keydown", keys);
     return () => {
+      controls.current = null;
+      o.removeEventListener("start", manual);
       o.stopListenToKeyEvents();
       o.dispose();
       window.removeEventListener("keydown", keys);
     };
   }, [camera, n, size, gl]);
   return null;
+}
+function NewBookings({ model, items }: { model: T.Group; items: Item[] }) {
+  const previous = useRef(items);
+  const time = useRef(2);
+  const rising = useRef<{ m: T.InstancedMesh; i: number; base: T.Matrix4 }[]>(
+    [],
+  );
+  const ring = useRef<T.Mesh>(null);
+  const matrix = useMemo(() => new T.Matrix4(), []);
+  React.useLayoutEffect(() => {
+    const old = previous.current;
+    previous.current = items;
+    const changed = items.filter(
+      (a) => !old.some((b) => b.id === a.id && b.level === a.level),
+    );
+    if (
+      !changed.length ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    rising.current = [];
+    time.current = 0;
+    for (const m of model.children) {
+      if (!(m instanceof T.InstancedMesh)) continue;
+      for (let i = 0; i < m.count; i++) {
+        m.getMatrixAt(i, matrix);
+        const [x, y, z] = matrix.elements.slice(12);
+        if (
+          y > 0 &&
+          changed.some(
+            (a) => Math.abs(x - a.x) < 0.49 && Math.abs(z - a.z) < 0.49,
+          )
+        )
+          rising.current.push({ m, i, base: matrix.clone() });
+      }
+    }
+    const a = changed.at(-1)!;
+    ring.current?.position.set(a.x, 0.084, a.z);
+  }, [items, model]);
+  useFrame((_, dt) => {
+    if (time.current >= 1) return;
+    const t = (time.current = Math.min(
+      1,
+      time.current + Math.min(0.065, dt) * 1.5,
+    ));
+    const height =
+      (1 - t) ** 3 * 0.88 + 0.12 * Math.sin(t * Math.PI * 3) * (1 - t);
+    for (const { m, i, base } of rising.current) {
+      matrix.copy(base);
+      matrix.elements[13] += height;
+      m.setMatrixAt(i, matrix);
+      m.instanceMatrix.needsUpdate = true;
+    }
+    if (ring.current) {
+      ring.current.visible = t < 1;
+      ring.current.scale.setScalar(0.54 + t * 0.85);
+      (ring.current.material as T.MeshBasicMaterial).opacity = 1 - t;
+    }
+  });
+  return (
+    <mesh ref={ring} visible={false} rotation-x={-Math.PI / 2}>
+      <ringGeometry args={[0.91, 1, 48]} />
+      <meshBasicMaterial color="#d7ff4e" transparent depthWrite={false} />
+    </mesh>
+  );
 }
 function Board({ g, a }: { g: Game; a: Item }) {
   const tex = useMemo(() => {
@@ -77,6 +224,7 @@ function Board({ g, a }: { g: Game; a: Item }) {
     im.src = g.logo;
     return t;
   }, [g.logo, g.name, g.brand.join()]);
+  useEffect(() => () => tex.dispose(), [tex]);
   return (
     <mesh
       position={[a.x, a.k === 9 ? 1.2 : 0.69, a.z + 0.04]}
@@ -110,11 +258,30 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
               .setHSL(0.58 * (1 - heat(items, i, j)), 0.75, 0.63)
               .getStyle()
           : k
-            ? "#708c92"
+            ? "#65788c"
             : (i + j) % 2
-              ? "#cad3cf"
-              : "#dce0d7",
+              ? "#c6d2dc"
+              : "#d7e0e7",
       );
+    }
+    if (i % 4 === 2) {
+      for (const side of [false, true]) {
+        const x = side ? i : -0.53,
+          z = side ? -0.53 : i;
+        b(x, 0.72, z, 0.19, 1.44, 0.19, "#455a71");
+        b(x, 1.46, z, 0.28, 0.12, 0.28, "#728aa3");
+        b(x, 0.23, z, 0.23, 0.32, 0.23, "#f7bf41");
+        b(x, 1.14, z, side ? 3.9 : 0.14, 0.105, side ? 0.14 : 3.9, "#394557");
+        b(
+          x + (side ? 0 : 0.09),
+          1.15,
+          z + (side ? 0.09 : 0),
+          side ? 2.7 : 0.025,
+          0.05,
+          side ? 0.025 : 2.7,
+          "#fff4bf",
+        );
+      }
     }
     if (i % 4 === 0) {
       b(i, 0.035, -0.29, 0.9, 0.025, 0.14, "#f8c853");
@@ -146,28 +313,76 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
       b(x + dx * co + dz * s, y, z + dz * co - dx * s, w, h, d, col, angle);
     }
     part(0, 0.024, 0, 0.95, 0.05, 0.95, tone);
+    if (a.level) {
+      const accent = ["#d3f56a", "#6de7ec", "#ffd462"][a.level - 1];
+      for (const d of [-1, 1]) {
+        part(0.46 * d, 0.067, 0, 0.04, 0.056, 0.96, accent);
+        part(0, 0.067, 0.46 * d, 0.96, 0.056, 0.04, accent);
+      }
+      for (let i = 0; i < a.level; i++)
+        part(-0.32 + i * 0.17, 0.115, 0.394, 0.125, 0.1, 0.12, accent);
+      if (a.k === 10) {
+        for (const d of [-1, 1])
+          part(0.33 * d, 0.46, -0.28, 0.08, 0.86, 0.08, "#14243c");
+        part(0, 0.92, -0.28, 0.91, 0.22, 0.12, accent);
+        for (let j = 0; j < a.level; j++)
+          part(-0.22 + j * 0.22, 0.93, -0.21, 0.13, 0.11, 0.018, "#293b4f");
+      }
+    }
+    if (k < 2 && a.id === -500) {
+      part(0, 0.07, 0, 0.84, 0.038, 0.84, "#253752");
+      part(0, 0.094, 0, 0.56, 0.012, 0.101, "#d3f875");
+      part(0, 0.094, 0, 0.101, 0.012, 0.56, "#d3f875");
+      continue;
+    }
     if (k < 2) {
       const brand = ["#fa8856", "#217786", "#efbe41", "#db5142", "#4d80b1"][
         Math.abs(a.id) % 5
       ];
       part(0, 0.34, -0.39, 0.89, 0.61, 0.06, "#fffcf1");
       part(0, 0.48, -0.346, 0.67, 0.22, 0.035, brand);
+      for (let i = 0; i < 3; i++)
+        part(
+          -0.16 + i * 0.13,
+          0.47,
+          -0.322,
+          0.075,
+          0.06 + 0.035 * i,
+          0.012,
+          "#fff",
+        );
+      part(0.27, 0.064, 0.12, 0.26, 0.018, 0.31, "#20384b");
       if (k === 0) part(-0.42, 0.34, 0, 0.05, 0.61, 0.85, "#fdf5e9");
       else {
         part(0.34, 0.41, -0.27, 0.13, 0.78, 0.12, brand);
         part(-0.34, 0.41, -0.27, 0.13, 0.78, 0.12, brand);
       }
-      part(0, 0.72, -0.39, 0.96, 0.17, 0.1, tone);
+      part(0, 0.72, -0.39, 0.96, 0.17, 0.1, brand);
+      part(0, 0.725, -0.331, 0.56, 0.033, 0.018, "#fffcf1");
       part(-0.14, 0.18, 0.17, 0.47, 0.26, 0.23, "#fff6dc");
       part(-0.14, 0.32, 0.17, 0.5, 0.044, 0.25, brand);
       cyl(x + 0.21, 0.17, z + 0.13, 0.16, 0.24, 0.16, "#374e52");
-    } else if (k === 6) plant(x, 0.03, z, 0.65);
-    else if (k === 9) {
+    } else if (k === 6) {
+      plant(x, 0.03, z, 0.65);
+      if (a.level && a.level >= 2) plant(x - 0.28, 0.03, z + 0.21, 0.48);
+      if (a.level === 3) plant(x + 0.25, 0.03, z - 0.28, 0.5);
+    } else if (k === 9) {
       for (const d of [-1.22, 1.22])
         part(d, 0.62, 0, 0.11, 1.21, 0.11, g.brand[1]);
     } else if (k === 2) {
       part(0, 0.47, -0.38, 0.99, 0.84, 0.1, "#203e45");
-      part(0, 0.51, -0.31, 0.86, 0.53, 0.04, "#fbf1ca");
+      part(0, 0.51, -0.31, 0.86, 0.53, 0.04, "#29385e");
+      for (let i = 0; i < 5; i++)
+        part(
+          -0.24 + i * 0.12,
+          0.46,
+          -0.282,
+          0.067,
+          0.08 + 0.2 * Math.abs(Math.sin(i + (a.level || 0))),
+          0.02,
+          "#c8f963",
+        );
+
       for (let i = 0; i < 3; i++)
         for (let j = 0; j < 2; j++)
           part((i - 1) * 0.29, 0.17, j * 0.32, 0.24, 0.22, 0.21, g.brand[1]);
@@ -175,6 +390,19 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
       cyl(x, 0.38, z, 0.1, 0.72, 0.1, "#fff");
       cyl(x, 0.85, z, 0.96, 0.14, 0.96, "#e67048");
       part(0, 0.18, 0, 0.78, 0.29, 0.56, "#ffe4a3");
+      for (let i = 0; i < 5; i++)
+        part((i - 2) * 0.142, 0.19, 0.29, 0.072, 0.245, 0.024, "#df613e");
+      if (a.level)
+        for (let i = 0; i < a.level; i++)
+          cyl(
+            x - 0.22 + 0.22 * i,
+            0.39,
+            z + 0.18,
+            0.105,
+            0.135,
+            0.1,
+            "#fffaf0",
+          );
     } else if (k !== 8) {
       part(0, 0.22, 0, 0.8, 0.36, 0.46, g.brand[1]);
       part(0, 0.43, 0, 0.9, 0.07, 0.54, "#fffbed");
@@ -183,22 +411,36 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
   }
   return build();
 }
-type HallProps = { g: Game; live?: boolean };
-export function Hall({ g, live = false }: HallProps) {
+type HallProps = {
+  g: Game;
+  live?: boolean;
+  zoomed?: boolean;
+  place?: (x: number, z: number) => void;
+};
+export function Hall({ g, live = false, place, zoomed }: HallProps) {
   const n = width(g),
+    all = useMemo(
+      () => arrange(g),
+      [JSON.stringify(g.items), JSON.stringify(g.stands), g.gross],
+    ),
+    plan = useMemo(() => workPlan(g, all), [all, g.phase, g.period, g.day]),
+    clock = useRef(0),
+    [second, onTick] = useState(0),
+    [rate, setRate] = useState(() =>
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1,
+    ),
+    [lens, setLens] = useState<Lens>(live && !place ? "follow" : "overview"),
+    [message, say] = useState(""),
     base = useMemo(() => {
-      const all = arrange(g);
-      if (!live) return all;
-      const fraction =
-        g.phase === "build"
-          ? g.day / 3
-          : g.phase === "close" && g.period === 3
-            ? 0.2
-            : 1;
-      const limit = Math.ceil(g.stands.length * fraction);
-      let count = 0;
-      return all.filter((a) => a.id < 0 || count++ < limit);
-    }, [g.items, g.stands, g.gross, live, g.phase, g.day, g.period]),
+      if (!live || g.phase === "open" || place) return all;
+      const fixed = new Set(
+        all
+          .filter((a) => a.id >= 0)
+          .slice(0, plan.fixed)
+          .map((a) => a.id),
+      );
+      return all.filter((a) => a.id < 0 || fixed.has(a.id));
+    }, [all, plan, live, g.phase]),
     [items, set] = useState(base),
     [undo, U] = useState<Item[][]>([]),
     [redo, R] = useState<Item[][]>([]),
@@ -206,15 +448,26 @@ export function Hall({ g, live = false }: HallProps) {
     [hot, H] = useState(false),
     [sel, S] = useState(-99999),
     [tool, K] = useState(-1);
+  useEffect(() => {
+    if (place) setLens(zoomed ? "follow" : "overview");
+  }, [zoomed, n]);
   const current = live ? base : items,
     chosen = current.find((a) => a.id === sel),
     bad = issues(current, n),
-    map = new Map(current.map((a) => [key(a.x, a.z), a])),
+    map = new Map((live ? all : current).map((a) => [key(a.x, a.z), a])),
     stand = g.stands.find((a) => a.id === sel),
     off = (n - 1) / 2;
   const model = useMemo(
     () => (flat ? null : build(g, current, hot, sel)),
     [current, sel, hot, flat],
+  );
+  useEffect(
+    () => () => {
+      model?.traverse((o) => {
+        if (o instanceof T.InstancedMesh) o.dispose();
+      });
+    },
+    [model],
   );
   const dragging = useRef<number | null>(null);
   function change(next: Item[]) {
@@ -225,7 +478,24 @@ export function Hall({ g, live = false }: HallProps) {
   function cell(x: number, z: number, move?: number) {
     if (x < 0 || z < 0 || x >= n || z >= n) return;
     const target = map.get(key(x, z));
+    if (place) {
+      place(x, z);
+      return;
+    }
     if (live) {
+      if (target && plan.jobs.some((a) => a.id === target.id)) {
+        const sent = prioritize(plan, target.id, clock.current);
+        const index = plan.jobs.indexOf(target);
+        say(
+          sent
+            ? "Next crew assigned · " + firms[target.id % firms.length]
+            : index < Math.floor(clock.current / cycle) * plan.crews
+              ? "Work complete"
+              : "Crew on site",
+        );
+        S(-99999);
+        return;
+      }
       S(target?.id ?? -99999);
       return;
     }
@@ -311,16 +581,48 @@ export function Hall({ g, live = false }: HallProps) {
         ) : (
           <Canvas
             orthographic
+            shadows={g.low ? false : "soft"}
             dpr={g.low ? 1 : [1, 1.5]}
             gl={{ antialias: !g.low }}
           >
-            <Controls n={n} />
-            <hemisphereLight intensity={1.9} />
-            <directionalLight position={[5, 12, 4]} intensity={1.8} />
+            <Controls
+              n={n}
+              plan={plan}
+              live={live}
+              lens={lens}
+              onFree={() => setLens("free")}
+              rate={rate}
+              clock={clock}
+              onTick={onTick}
+            />
+            <hemisphereLight
+              color="#fff8ec"
+              groundColor="#c7d0f2"
+              intensity={1.72}
+            />
+            <directionalLight
+              position={[n * 0.5, n * 1.4, n * 0.74]}
+              intensity={2.08}
+              castShadow={!g.low}
+              shadow-mapSize-width={2048}
+              shadow-mapSize-height={2048}
+              shadow-camera-left={-n * 0.78}
+              shadow-camera-right={n * 0.78}
+              shadow-camera-top={n * 0.78}
+              shadow-camera-bottom={-n * 0.78}
+              shadow-camera-far={n * 3}
+              shadow-normalBias={0.012}
+              shadow-bias={-0.00008}
+            />
+
             <group position={[-off, 0, -off]}>
               {model && <primitive object={model} />}
+              {model && place && <NewBookings model={model} items={all} />}
+              {live && !place && plan.jobs.length > 0 && (
+                <Worksite g={g} items={all} plan={plan} clock={clock} />
+              )}
               {live && g.phase === "open" && g.period > 0 && (
-                <Crowd n={n} g={g} />
+                <Crowd n={n} g={g} clock={clock} />
               )}{" "}
               {current
                 .filter((a) => [9, 4, 7].includes(a.k))
@@ -345,6 +647,66 @@ export function Hall({ g, live = false }: HallProps) {
           </Canvas>
         )}
       </div>
+      {live && !place && !flat && (
+        <div className="floorTools">
+          <div className="row">
+            <button
+              onClick={() => setLens(lens === "follow" ? "overview" : "follow")}
+            >
+              {lens === "follow"
+                ? "Full hall"
+                : plan.jobs.length
+                  ? "Follow crew"
+                  : "Aisle view"}
+            </button>
+            {plan.jobs.length > 0 && second >= plan.duration ? (
+              <button
+                onClick={() => {
+                  clock.current = 0;
+                  onTick(0);
+                  setRate(1);
+                  setLens("follow");
+                  say("");
+                }}
+              >
+                Replay
+              </button>
+            ) : (
+              <button
+                aria-label={rate ? "Pause floor" : "Play floor"}
+                onClick={() => setRate(rate ? 0 : 1)}
+              >
+                {rate ? "Pause" : "Play"}
+              </button>
+            )}
+            <button
+              aria-label="Floor speed"
+              onClick={() => setRate(rate === 1 ? 3 : 1)}
+            >
+              {rate === 3 ? "3×" : "1×"}
+            </button>
+          </div>
+          <small>
+            {plan.jobs.length
+              ? Math.min(
+                  plan.jobs.length,
+                  Math.floor(second / cycle) * plan.crews,
+                ) +
+                " / " +
+                plan.jobs.length +
+                (plan.removing ? " removed" : " assembled")
+              : g.phase === "open"
+                ? "Tap a visitor or stand"
+                : "No stands booked"}
+          </small>
+          {plan.jobs.length > 0 && second < plan.duration && (
+            <>
+              <progress max={plan.duration} value={second} />
+              <small>{message || "Tap a waiting plot to move it up"}</small>
+            </>
+          )}
+        </div>
+      )}
       {!live && (
         <div className="hallbar row">
           <Mark logo={g.logo} size={34} />

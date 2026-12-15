@@ -52,7 +52,8 @@ export function DirectorDesk({ g }: { g: Game }) {
               onClick={() => {
                 update((s) => rule(s, i));
                 ui({ panel: "", speed: 1 });
-                if (g.phase === "plan") notify(c.label + " · " + effects(c));
+                if (g.phase === "plan" && g.week > 1)
+                  notify(c.label + " · " + effects(c));
               }}
             >
               <i aria-hidden="true">{String.fromCharCode(65 + i)}</i>

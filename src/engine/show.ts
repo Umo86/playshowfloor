@@ -47,6 +47,7 @@ function absence(g: Game, reason: string) {
   log(g, staffName(s) + " · " + reason);
 }
 export function beginSite(g: Game) {
+  g.items = g.items.filter((a) => a.id !== -500);
   g.day = 1;
   g.period = 1;
   g.running = false;

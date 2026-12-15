@@ -3,6 +3,7 @@ import { prices } from "../data/hall.ts";
 export const width = (g: Game) =>
   Math.max(
     13,
+    g.wing || 0,
     4 *
       Math.ceil(
         Math.sqrt(

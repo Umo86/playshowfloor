@@ -93,6 +93,31 @@ try {
     await p.waitForTimeout(500);
     await click("Pause");
     await shot("planning");
+    await click("Build show");
+    await p.locator(".hall canvas").waitFor();
+    await p.waitForTimeout(950);
+    if (w === 375) await p.touchscreen.tap(187, 406);
+    else await p.mouse.click(683, 410);
+    await p.getByText("Stand reserved for the next booking").waitFor();
+    await p.locator(".toolshelf button").nth(1).click();
+    await p.locator(".buyPack").click();
+    await p.getByText("Upgrade to level 2").waitFor();
+    await p.locator(".buyPack").click();
+    await p.getByText("Upgrade to level 3").waitFor();
+    await p.locator(".toolshelf button").nth(3).click();
+    await p.locator(".buyPack").click();
+    await p.locator(".toolshelf button").last().click();
+    await p.locator(".buyPack").click();
+    await p.getByText(/Hall extended/).waitFor();
+    await p
+      .locator(".salesLine")
+      .getByText(/[1-9]\d* stand/)
+      .waitFor({ timeout: 15000 });
+    await shot("builder");
+    await click("＋ Zoom in");
+    await click("− Full hall");
+    await click("← Office");
+    await click("Pause");
     for (let i = 0; i < 55; i++) {
       if (await p.locator(".siteStrip").count()) break;
       if (await p.locator(".ruling").count()) {
@@ -114,7 +139,17 @@ try {
       }
       await p.locator(".ruling").first().click();
       await p.locator(".nextStage").waitFor();
-      if ([0, 3, 7, 9].includes(i)) await shot("site" + i);
+      if ([0, 3, 7].includes(i)) {
+        await shot("site" + i);
+        await shot("moving" + i);
+        await click("Pause floor");
+        await click("Full hall");
+        await shot("wide" + i);
+        await click("Play floor");
+        await click("Floor speed");
+        await click(i === 3 ? "Aisle view" : "Follow crew");
+      }
+      if (i === 9) await shot("site9");
       await p.locator(".nextStage").click();
     }
     await p.getByText("Show complete.").waitFor();

@@ -1,9 +1,10 @@
 import React, { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import * as T from "three";
-import { colours, skin, hair } from "./data/config";
+
+import { batch, figureParts } from "./FloorFigures";
+import { route } from "./engine/floor";
 import { names } from "./data/people";
-import { ui, useGame } from "./store";
+import { ui } from "./store";
 import { type Game } from "./engine/game";
 const count = 160;
 const activities = [
@@ -38,97 +39,49 @@ export function Visitor({ id, g }: { id: number; g: Game }) {
     </>
   );
 }
-export function Crowd({ n, g }: { n: number; g: Game }) {
-  const t = useRef(0),
-    low = g.low;
-  const { mesh, parts } = useMemo(() => {
-    const parts = low ? 3 : 6;
-    const mesh = new T.InstancedMesh(
-      new T.BoxGeometry(),
-      new T.MeshLambertMaterial(),
-      count * parts,
-    );
-    mesh.frustumCulled = false;
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    for (let i = 0; i < count; i++)
-      for (let j = 0; j < parts; j++)
-        mesh.setColorAt(
-          i * parts + j,
-          new T.Color(
-            [
-              colours[i % 8],
-              skin[i % 5],
-              hair[(i * 3) % 5],
-              "#213647",
-              "#f9db8e",
-              "#fffcf4",
-            ][j],
-          ),
-        );
-    return { mesh, parts };
-  }, [low]);
-  const obj = useMemo(() => new T.Object3D(), []);
-  useFrame((_, delta) => {
-    const { speed, panel } = useGame.getState();
-    if (
-      !panel &&
-      speed &&
-      g.card < 0 &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      t.current += Math.min(delta, 0.1);
-    const time = t.current;
-    for (let i = 0; i < count; i++) {
-      const k = (i + g.period) % 6,
-        lane = 4 * (1 + (Math.floor(i / 2) % Math.max(1, ((n - 5) / 4) | 0))),
-        walk = k !== 2 && k !== 1;
-      let u = (i * 11.137 + time * (walk ? 0.47 : 0.022)) % (2 * (n - 2)),
-        v = lane + Math.sin(i * 23) * 0.33;
-      const reverse = u > n - 2;
-      u = 1 + (reverse ? 2 * (n - 2) - u : u);
-      let x = i % 2 ? u : v,
-        z = i % 2 ? v : u;
-      if (i < 14) {
-        x = Math.round(n * 0.5) + 0.12;
-        z = n - 1 - i * 0.27;
-      }
-      const h =
-        k === 2
-          ? 0.055
-          : walk
-            ? 0.098 + Math.abs(Math.sin(time * 5 + i)) * 0.015
-            : 0.098;
-      function put(
-        j: number,
-        dx: number,
-        y: number,
-        w: number,
-        b: number,
-        d: number,
-        dz = 0,
-      ) {
-        obj.position.set(x + dx, y, z + dz);
-        obj.scale.set(w, b, d);
-        obj.updateMatrix();
-        mesh.setMatrixAt(i * parts + j, obj.matrix);
-      }
-      put(0, 0, h + 0.065, 0.126, 0.15, 0.095);
-      put(1, 0, h + 0.2, 0.152, 0.145, 0.142);
-      put(2, 0, h + 0.274, 0.16, 0.06, 0.154);
-      if (!low) {
-        put(3, 0, h / 2, 0.093, h, 0.09);
-        put(4, 0.091, h, 0.063, 0.116, 0.095);
-        put(5, 0, h + 0.092, 0.041, 0.05, 0.014, 0.05);
-      }
+
+export function Crowd({
+  n,
+  g,
+  clock,
+}: {
+  n: number;
+  g: Game;
+  clock: React.MutableRefObject<number>;
+}) {
+  const total = g.low ? 88 : count;
+  const figures = useMemo(() => batch(total * figureParts), [total]);
+  React.useEffect(() => () => figures.dispose(), [figures]);
+  useFrame(() => {
+    const time = clock.current;
+    for (let i = 0; i < total; i++) {
+      const a = route(i, n, time);
+      figures.person(
+        i,
+        a.x,
+        a.z,
+        a.angle,
+        a.walk ? Math.sin(time * a.speed * 13 + i) : 0,
+        false,
+        a.walk ? 0 : 0.95 + 0.25 * Math.sin(time * 3 + i),
+      );
     }
-    mesh.instanceMatrix.needsUpdate = true;
+    figures.finish();
   });
   return (
     <primitive
-      object={mesh}
-      onClick={(e: { instanceId: number; stopPropagation: () => void }) => {
+      object={figures.mesh}
+      onClick={(e: {
+        delta: number;
+        instanceId: number;
+        stopPropagation: () => void;
+      }) => {
+        if (e.delta > 5) return;
         e.stopPropagation();
-        ui({ selected: Math.floor(e.instanceId / parts), panel: "Visitor" });
+        ui({
+          selected: Math.floor(e.instanceId / figureParts),
+          panel: "Visitor",
+        });
       }}
     />
   );

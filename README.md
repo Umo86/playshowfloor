@@ -19,7 +19,17 @@ Open the local address printed by Vite. For production run `npm run build`. The 
 
 - `npm test` runs the formula, seeded replay, save migration, access, office and prototype regression tests.
 - `npm run balance` runs 300 seasons per strategy. The first table isolates the supplied equations. The extended tables exercise the earlier simulation prototype and include additional costs, team and event effects.
-- With Chrome installed, run `npm run offline` followed by `npm run test:browser`. The script plays through a full show at 1366px and 375px and writes captures under work.
+- With Chrome installed, run `npm run offline` followed by `npm run test:browser`. Run `node scripts/quick.mjs` to check Quick build separately. The main test plays through a full show at 1366px and 375px and writes captures under work.
+
+## Build while Sales works
+
+Select **Quick build** to start with a booked venue and the default team. For a custom show, use **Play free** and choose **Build show** in the office. Answer the first briefing to start the clock.
+
+- Tap a light tile to reserve a stand or place a facility. **Auto-place** picks an available site. The darker lanes stay clear.
+- Sales fills your reserved plot first and collects a £950 fit-out fee. Your active team also sells other stands each week. The first timed booking comes after six simulation seconds if there is space and a salesperson is available.
+- Buy a sales hub for more booking opportunities, a stage for turnout, a café for weekly income or a garden for exhibitor satisfaction. Upgrade each to level three. All prices use the show's in-game cash.
+- **Expand** adds 1,000 sqm up to the venue limit. The button shows the amount due now. The remaining hire follows the venue instalment dates. Sales milestones pay growth awards.
+- To change the roster or run to the next decision, return to **Office**. The weekly clock continues in the builder until a decision is due.
 
 ## Office controls
 
@@ -37,6 +47,8 @@ During planning, staff may request holidays or need time off. Anyone away has no
 - **Event days** each have a morning and afternoon call. Check the crew rota and visitor count before advancing. Drag to orbit the hall and pinch or scroll to zoom.
 - **Breakdown** covers removal and handover. Keeping staff late affects their energy and the debrief.
 - **Post-show** returns to the office. Decide how the team recovers and how to approach renewals, then open results and review the decision log.
+
+In 3D, watch contractors fit out plots and dismantle them. Select **Full hall** to see all crews or **Follow crew** to track a working plot. Tap a waiting plot to put it first in the next round. Select a visitor for their needs. The animation can be paused, accelerated or replayed without awarding extra sales. Advancing the turn finishes the remaining work immediately. The animation restarts on reload.
 
 The game waits for an answer at each stop. Closing the panel lets you inspect the situation. Select **Decide** to return. The current shift and decisions persist across reloads.
 

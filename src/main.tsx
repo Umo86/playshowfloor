@@ -1,3 +1,6 @@
+import { Builder } from "./Builder";
+import { liveSales } from "./engine/tycoon";
+import { Visitor } from "./Crowd";
 import { ShowDay, Rota } from "./ShowDay";
 import { DirectorDesk } from "./Director";
 import { briefing } from "./engine/director";
@@ -26,7 +29,7 @@ import { names } from "./data/people";
 import { capacity } from "./engine/formulas";
 import {
   type Game,
-  weekly,
+  sign,
   settle,
   sold,
   report,
@@ -192,8 +195,13 @@ function advance(run = false) {
 function App() {
   const { g, ready, home, panel: p, selected, speed, notice } = useGame();
   const pending = !!briefing(g);
+  const [design, setDesign] = useState(false);
   useEffect(() => {
-    if (pending && ready && !home) ui({ speed: 0, panel: "Director’s desk" });
+    if (g.phase !== "plan") setDesign(false);
+  }, [g.phase]);
+  useEffect(() => {
+    if (pending && ready && !home)
+      ui({ speed: 0, notice: "", panel: "Director’s desk" });
   }, [pending, g.phase, g.day, g.period, g.week, ready, home]);
   useEffect(() => {
     if (
@@ -211,11 +219,15 @@ function App() {
       const now = useGame.getState().g.clock + speed;
       if (now >= review.seconds) {
         advance();
-        ui({ speed: 0 });
-      } else update((s) => tick(s, speed));
+        if (!design) ui({ speed: 0 });
+      } else
+        update((s) => {
+          tick(s, speed);
+          if (design) liveSales(s);
+        });
     }, 1000);
     return () => clearInterval(t);
-  }, [p, speed, g.phase, home, g.card, g.incidents.length, pending]);
+  }, [p, speed, g.phase, home, g.card, g.incidents.length, pending, design]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.key === "Escape") panel("");
@@ -281,7 +293,7 @@ function App() {
         } as React.CSSProperties
       }
     >
-      {(home || g.phase === "plan" || g.phase === "post") && (
+      {(home || (g.phase === "plan" && !design) || g.phase === "post") && (
         <World g={g} home={home} />
       )}
       {home ? (
@@ -312,6 +324,15 @@ function App() {
             <button className="primary" onClick={() => ui({ home: false })}>
               Play free <ArrowRight />
             </button>
+            <button
+              onClick={() => {
+                update(sign);
+                setDesign(true);
+                ui({ home: false, speed: 0 });
+              }}
+            >
+              Quick build
+            </button>
             <button onClick={() => panel("Files")}>
               <FolderOpen size={18} /> Files
             </button>
@@ -323,6 +344,13 @@ function App() {
         <Results g={g} />
       ) : g.phase !== "plan" ? (
         <ShowDay g={g} />
+      ) : design ? (
+        <Builder
+          g={g}
+          office={() => setDesign(false)}
+          advance={() => advance()}
+          pending={pending}
+        />
       ) : (
         <>
           <header>
@@ -432,6 +460,16 @@ function App() {
             </button>
           </div>
           <nav>
+            <button
+              className="buildShow"
+              onClick={() => {
+                setDesign(true);
+                if (!pending && !speed) setSpeed(1);
+              }}
+            >
+              <LayoutGrid size={16} />
+              Build show
+            </button>
             <button onClick={() => panel("Office")}>Furnish</button>
             <button onClick={() => panel("Team")}>
               <Users />
@@ -441,7 +479,7 @@ function App() {
               <Landmark />
               Finance
             </button>
-            <button onClick={() => panel("Inbox")}>
+            <button className="soldArea" onClick={() => panel("Inbox")}>
               {area(g, sold(g))} / {area(g, capacity(g.gross))}
             </button>
             {pending ? (
@@ -486,6 +524,8 @@ function App() {
             </div>
             {p === "Director’s desk" ? (
               <DirectorDesk g={g} />
+            ) : p === "Visitor" ? (
+              <Visitor id={selected} g={g} />
             ) : p === "Shift rota" ? (
               <Rota g={g} />
             ) : p === "Files" ? (
@@ -570,7 +610,7 @@ function App() {
         </div>
       )}
 
-      {notice && (
+      {notice && !design && (
         <div className="toast" role="status">
           {notice}
         </div>

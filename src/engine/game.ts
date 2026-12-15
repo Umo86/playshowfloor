@@ -57,7 +57,14 @@ export function candidate(
 export type Staff = ReturnType<typeof candidate>;
 export const staffName = (s: Staff) =>
   s.customName || names[s.id % names.length];
-export type Item = { x: number; z: number; k: number; r: number; id: number };
+export type Item = {
+  x: number;
+  z: number;
+  k: number;
+  r: number;
+  id: number;
+  level?: number;
+};
 export type Stand = {
   id: number;
   size: number;
@@ -142,6 +149,11 @@ export function initial(seed = 1742) {
     clock: 0,
     resolved: 0,
     offset: 0,
+    leads: 0,
+    growth: 0,
+    wing: 0,
+    floorIncome: 0,
+    floorCost: 0,
     archives: [] as string[],
   };
 }
@@ -377,7 +389,12 @@ export function weekly(g: Game) {
     log(g, "Venue instalment paid • £" + bill.toLocaleString("en-GB"));
   }
   if (w === 12) {
-    money(g, revenue(g) * 0.75);
+    money(
+      g,
+      g.stands
+        .filter((s) => !s.paid)
+        .reduce((sum, s) => sum + s.value * 0.75, 0),
+    );
     g.stands.forEach((s) => (s.paid = true));
     log(g, "Exhibitor balances collected. Accounts can breathe.");
   }
@@ -539,6 +556,7 @@ export function weekly(g: Game) {
   g.history.push(g.cash);
   g.red = g.cash < rules.limit && g.mode !== 2 ? g.red + 1 : 0;
   g.clock = 0;
+  g.leads = 0;
   if (!--g.week) g.phase = "build";
   if (g.red >= 4) g.phase = "lost";
   roundState(g);
@@ -597,6 +615,13 @@ export function decode(raw: string): Game {
     };
     if (g.avatar?.length === 11) g.avatar.push(0);
   }
+  if (g?.version === 2) {
+    g.floorIncome ??= 0;
+    g.floorCost ??= 0;
+    g.wing ??= 0;
+    g.leads ??= 0;
+    g.growth ??= 0;
+  }
   if (g?.version === 2 && g.rulings === undefined) g.rulings = [];
   if (
     g?.version !== 2 ||
@@ -616,6 +641,11 @@ export function decode(raw: string): Game {
     !types[g.type] ||
     !Array.isArray(g.stands) ||
     !Array.isArray(g.weights) ||
+    !Number.isFinite(g.floorIncome) ||
+    !Number.isFinite(g.floorCost) ||
+    !Number.isInteger(g.wing) ||
+    g.wing < 0 ||
+    g.wing > 145 ||
     !Number.isFinite(g.cash) ||
     ![
       "plan",

@@ -10,8 +10,8 @@ const free = {
   furtherEditions: false,
   contracts: false,
   unlimitedSaves: false,
-  hall: false,
-  liveShow: false,
+  hall: true,
+  liveShow: true,
 } as const;
 export type Feature = keyof typeof free;
 export const can = (feature: Feature): boolean => free[feature];
