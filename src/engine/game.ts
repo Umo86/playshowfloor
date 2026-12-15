@@ -1,3 +1,4 @@
+import { listed, code, sqm, type Plot } from "./layout.ts";
 import { boostWeeks, kickoff } from "../data/briefings.ts";
 import {
   budgets,
@@ -64,6 +65,7 @@ export type Item = {
   r: number;
   id: number;
   level?: number;
+  plot?: Plot;
 };
 export type Stand = {
   id: number;
@@ -143,6 +145,8 @@ export function initial(seed = 1742) {
     seen: [] as number[],
     items: [] as Item[],
     manual: false,
+    customPlan: false,
+    nextPlot: 1,
     push: 0,
     awards: [] as string[],
     incidents: [] as number[],
@@ -329,13 +333,19 @@ export function forecast(g: Game) {
   const weeks = g.week,
     r = report(g),
     t = types[g.type],
+    offersLeft = g.items.filter(listed),
+    listedArea = offersLeft.reduce((v, a) => v + sqm(a), 0),
+    asking =
+      g.customPlan && listedArea
+        ? offersLeft.reduce((v, a) => v + sqm(a) * a.plot.rate, 0) / listedArea
+        : g.price,
     future = Math.min(
-      capacity(g.gross) - r.sqm,
+      g.customPlan ? listedArea : capacity(g.gross) - r.sqm,
       ((weeks * sum(g, 0)) / 60) *
         12 *
         0.048 *
         19 *
-        (t.reference / g.price) ** 2 *
+        (t.reference / asking) ** 2 *
         (0.75 + 0.008 * g.rep),
     );
   const committed =
@@ -346,8 +356,9 @@ export function forecast(g: Game) {
   const income =
     r.income +
     future *
-      g.price *
-      (g.avatar.slice(9, 11).includes(2) ||
+      asking *
+      (g.customPlan ||
+      g.avatar.slice(9, 11).includes(2) ||
       g.team.some((s) => s.traits.includes(2) && !s.wait)
         ? 1
         : 1.08);
@@ -373,6 +384,38 @@ export function forecast(g: Game) {
       future * rules.delivery[g.type] -
       (t.public ? (visitors - r.visitors) * rules.ticketCost : 0),
   };
+}
+export function bookListing(g: Game) {
+  const a = g.items.find(listed);
+  if (
+    !g.customPlan ||
+    !a ||
+    g.phase !== "plan" ||
+    sold(g) + sqm(a) > capacity(g.gross)
+  )
+    return false;
+  let id = g.offset++;
+  while (g.stands.some((s) => s.id === id)) id = g.offset++;
+  const size = sqm(a),
+    value = Math.round(size * a.plot.rate * 100) / 100,
+    paid = g.week <= 12;
+  a.id = id;
+  g.stands.push({ id, size, value, shell: true, paid });
+  const receipt = value * (paid ? 1 : 0.25);
+  money(g, receipt);
+  money(g, 950);
+  g.floorIncome += 950;
+  log(
+    g,
+    code(a.plot) +
+      " sold · " +
+      size +
+      " m² × £" +
+      a.plot.rate +
+      " · £" +
+      value.toLocaleString("en-GB"),
+  );
+  return true;
 }
 export function weekly(g: Game) {
   tick(g, rules.seconds);
@@ -448,12 +491,14 @@ export function weekly(g: Game) {
       (s.traits.includes(3) ? 1.04 : 1) *
       (s.focus === 0 ? 1 : 0.88);
     for (let i = 0; i < 12; i++) {
+      const offer = g.customPlan ? g.items.find(listed) : undefined;
+      if (g.customPlan && !offer) break;
       if (
         rng() >=
         chance(
           p,
           t.reference,
-          g.price,
+          offer?.plot.rate ?? g.price,
           g.rep,
           g.regs,
           cap,
@@ -465,6 +510,10 @@ export function weekly(g: Game) {
           lift
       )
         continue;
+      if (g.customPlan) {
+        bookListing(g);
+        continue;
+      }
       const size = sizes[Math.floor(rng() * 6)];
       if (sqm + size > cap) continue;
       const shell = rng() < 0.62,
@@ -616,6 +665,8 @@ export function decode(raw: string): Game {
     if (g.avatar?.length === 11) g.avatar.push(0);
   }
   if (g?.version === 2) {
+    g.customPlan ??= false;
+    g.nextPlot ??= 1;
     g.floorIncome ??= 0;
     g.floorCost ??= 0;
     g.wing ??= 0;
@@ -641,6 +692,21 @@ export function decode(raw: string): Game {
     !types[g.type] ||
     !Array.isArray(g.stands) ||
     !Array.isArray(g.weights) ||
+    typeof g.customPlan !== "boolean" ||
+    !Number.isSafeInteger(g.nextPlot) ||
+    g.nextPlot < 1 ||
+    !Array.isArray(g.items) ||
+    g.items.some(
+      (a: Item) =>
+        !a ||
+        (a.plot &&
+          (!Number.isInteger(a.plot.number) ||
+            ![a.plot.w, a.plot.d].every(
+              (v) => Number.isInteger(v) && v >= 2 && v <= 12,
+            ) ||
+            !Number.isFinite(a.plot.rate) ||
+            a.plot.rate <= 0)),
+    ) ||
     !Number.isFinite(g.floorIncome) ||
     !Number.isFinite(g.floorCost) ||
     !Number.isInteger(g.wing) ||

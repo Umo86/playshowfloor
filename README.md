@@ -31,6 +31,16 @@ Select **Quick build** to start with a booked venue and the default team. For a 
 - **Expand** adds 1,000 sqm up to the venue limit. The button shows the amount due now. The remaining hire follows the venue instalment dates. Sales milestones pay growth awards.
 - To change the roster or run to the next decision, return to **Office**. The weekly clock continues in the builder until a decision is due.
 
+## Design a floor plan
+
+Open **Build show → Floor plan** or choose **Quick build** from the title screen. To plan before the first sale, close the opening briefing and open **Floor plan**. Sales pause while the editor is open.
+
+Drag a new stand onto a light block, tap an empty spot or use **Auto-place**. Move a stand by dragging it. Pull the orange corner to resize, or enter width and depth in whole metres from 2 to 12. Set a price per square metre for that stand. You can duplicate stands and apply one price to all unsold stands. The dark corridors must stay clear. Zoom and scroll to reach the rest of the hall.
+
+**Publish** spends £520 in show cash per new stand. Editing a published stand costs nothing. The team then sells only your published stands, including when skipping weeks. A 6 × 5 m stand at £425/m² books for £12,750. The £950 fit-out fee is accounted for separately. Blue stands are locked bookings. Green stands can be edited or removed. Reopen the editor to add more after selling out. Cancelling discards unpublished edits.
+
+Run `node scripts/layout.mjs` after the offline build to exercise desktop and touch gestures, pricing, sales and reloads.
+
 ## Office controls
 
 Choose **Play free** and follow the five steps. Select **Customise character** for a live preview. The default 5,000 sqm hire yields 2,400 sqm of stand space. The rest covers circulation and services. Hire includes build-up, open and breakdown days.

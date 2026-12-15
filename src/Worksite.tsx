@@ -30,10 +30,24 @@ export function Worksite({
   );
   useEffect(() => () => layer.dispose(), [layer]);
   useFrame(() => {
-    const { box, person } = layer;
+    const { box: draw, person: worker } = layer;
     for (let i = 0; i < plan.jobs.length; i++) {
       const a = plan.jobs[i],
         { x, z } = a;
+      const sx = (a.plot?.w ?? 4) / 4,
+        sz = (a.plot?.d ?? 4) / 4;
+      const box: typeof draw = (px, y, pz, w, h, d, ...args) =>
+        draw(
+          x + (px - x) * sx,
+          y,
+          z + (pz - z) * sz,
+          w * sx,
+          h,
+          d * sz,
+          ...args,
+        );
+      const person: typeof worker = (id, px, pz, ...args) =>
+        worker(id, x + (px - x) * sx, z + (pz - z) * sz, ...args);
       const elapsed = clock.current - cycle * Math.floor(i / plan.crews);
       const f = Math.min(
         1,

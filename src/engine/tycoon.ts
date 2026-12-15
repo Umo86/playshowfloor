@@ -1,3 +1,5 @@
+import { listed, overlaps } from "./layout.ts";
+import { bookListing } from "./game.ts";
 import { venues } from "../data/venues.ts";
 import { firms } from "../data/people.ts";
 import { capacity } from "./formulas.ts";
@@ -61,7 +63,7 @@ export function expand(g: Game) {
 }
 export function install(g: Game, k: number, x?: number, z?: number) {
   const p = packages.find((p) => p.k === k);
-  if (!p || g.phase !== "plan") return false;
+  if (!p || (g.customPlan && k === 0) || g.phase !== "plan") return false;
   const current = level(g, k),
     cost = p.cost * (current + 1);
   if (current >= 3 || g.cash < cost) return false;
@@ -75,7 +77,7 @@ export function install(g: Game, k: number, x?: number, z?: number) {
       !Number.isInteger(x) ||
       !Number.isInteger(z) ||
       lane(width(g), x, z) ||
-      items.some((a) => a.x === x && a.z === z)
+      items.some((a) => overlaps(a, { x, z, k, id: -999, r: 0 }))
     )
       return false;
     if (k === 0) {
@@ -100,7 +102,10 @@ export function autoSite(g: Game, k: number) {
     n = width(g);
   for (let z = n - 2; z > 0; z--)
     for (let x = 1; x < n - 1; x++) {
-      if (!lane(n, x, z) && !items.some((a) => a.x === x && a.z === z))
+      if (
+        !lane(n, x, z) &&
+        !items.some((a) => overlaps(a, { x, z, k, id: -999, r: 0 }))
+      )
         return install(g, k, x, z);
     }
   return false;
@@ -110,8 +115,19 @@ export function liveSales(g: Game, clock = g.clock) {
   const team = sellers(g),
     available = capacity(g.gross) - sold(g);
   const slots = [6, 15, 24, 33].slice(0, 1 + level(g, 10));
-  if (!team.length || available < 9 || clock < (slots[g.leads] ?? Infinity))
+  if (
+    !team.length ||
+    (!g.customPlan && available < 9) ||
+    clock < (slots[g.leads] ?? Infinity)
+  )
     return;
+  if (g.customPlan) {
+    if (bookListing(g)) {
+      g.leads++;
+      reward(g);
+    }
+    return;
+  }
   let id = g.offset++;
   while (g.stands.some((a) => a.id === id)) id = g.offset++;
   const rep = team[g.leads % team.length];
@@ -133,7 +149,7 @@ export function liveSales(g: Game, clock = g.clock) {
   reward(g);
 }
 export function fillPlot(g: Game) {
-  if (!g.items.some((a) => a.id === -500)) return;
+  if (g.customPlan || !g.items.some((a) => a.id === -500)) return;
   const placed = arrange(g);
   if (placed.some((a) => a.id === -500)) return;
   g.items = placed;
@@ -142,7 +158,11 @@ export function fillPlot(g: Game) {
   log(g, "Stand fit-out paid · +£950");
 }
 export function income(g: Game) {
-  if (level(g, 10) || g.items.some((a) => a.id === -500)) {
+  if (
+    level(g, 10) ||
+    g.items.some(listed) ||
+    g.items.some((a) => a.id === -500)
+  ) {
     while (g.leads <= level(g, 10)) {
       const n = g.leads;
       liveSales(g, 39);

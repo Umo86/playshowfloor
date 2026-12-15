@@ -1,0 +1,328 @@
+.floorEditor {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #161f30;
+  color: #18223a;
+  padding: calc(var(--top) + 10px) 12px calc(var(--bottom) + 12px);
+  user-select: none;
+}
+.planTitle,
+.mapLegend,
+.planFields,
+.planButtons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.planTitle {
+  color: white;
+  margin-bottom: 12px;
+}
+.planTitle div {
+  flex: 1;
+  min-width: 0;
+}
+.planTitle small {
+  color: #b8c6de;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.planTitle button {
+  background: #2d3c54;
+  border: none;
+  color: white;
+}
+.planTitle .publishPlan,
+.planButtons .dragNew {
+  background: #cff867;
+  color: #142033;
+}
+.workbench {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 12px;
+}
+.drawing {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mapLegend {
+  padding: 8px 12px;
+  background: #25334a;
+  border-radius: 12px 12px 0 0;
+  font-size: 13px;
+  color: #f5f7fe;
+}
+.mapLegend i {
+  display: inline-block;
+  background: #c6f3d9;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.mapLegend span:nth-child(2) i {
+  background: #7696ee;
+}
+.mapLegend span:nth-child(3) {
+  margin-right: auto;
+}
+.mapLegend button {
+  padding: 6px 12px;
+  background: #445776;
+  color: #fff;
+}
+.sheetScroll {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #35485f;
+  display: flex;
+  border-radius: 0 0 12px 12px;
+}
+.planBoard {
+  position: relative;
+  flex: none;
+  margin: auto;
+  cursor: crosshair;
+  overflow: hidden;
+  background-color: #eef2f8;
+  background-image:
+    linear-gradient(90deg, #526581 calc(4 * var(--m)), transparent 0),
+    linear-gradient(#526581 calc(4 * var(--m)), transparent 0),
+    linear-gradient(90deg, #cfd9e7 1px, transparent 1px),
+    linear-gradient(#cfd9e7 1px, transparent 1px);
+  background-size:
+    calc(16 * var(--m)) calc(16 * var(--m)),
+    calc(16 * var(--m)) calc(16 * var(--m)),
+    var(--m) var(--m),
+    var(--m) var(--m);
+}
+.mapPiece,
+.mapGhost {
+  position: absolute;
+  border-radius: 3px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  font: 700 10px/1.2 system-ui;
+  cursor: grab;
+  touch-action: none;
+  transition: none;
+}
+.mapPiece span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mapPiece small {
+  font-size: 10px;
+  pointer-events: none;
+}
+.mapPiece.facility {
+  color: #fff;
+  background: #26354d;
+  border: 1px solid #98adc7;
+}
+.mapPiece.listed {
+  background: #b8f0d1;
+  color: #09573b;
+  border: 1px solid #328b68;
+}
+.mapPiece.booked {
+  background: #496ed0;
+  color: white;
+  border: 1px solid #273f92;
+  cursor: pointer;
+}
+.mapPiece.chosen,
+.mapPiece:hover {
+  outline: 2px solid #ed7227;
+  z-index: 2;
+  transform: none;
+}
+.mapGhost {
+  pointer-events: none;
+  background: #b7f85fc9;
+  outline: 2px solid #417124;
+  z-index: 4;
+}
+.mapGhost.invalid {
+  background: #fd7e78ae;
+  outline-color: #c22c2c;
+}
+.resizeCorner {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 15px;
+  height: 15px;
+  background: #f7772d;
+  border: 2px solid white;
+  border-radius: 4px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.planInspector {
+  background: #f7f9fd;
+  border-radius: 12px;
+  padding: 16px;
+  overflow: auto;
+}
+.planInspector button {
+  font-size: 12px;
+  padding: 9px;
+}
+.planInspector p,
+.planInspector small {
+  font-size: 13px;
+  color: #57667e;
+}
+.planInspector .issue {
+  color: #a6391c;
+}
+.planFields {
+  margin: 16px 0 4px;
+  gap: 6px;
+}
+.planFields label {
+  flex: 1;
+  font-size: 12px;
+}
+.planFields label:last-child {
+  flex: 1.3;
+}
+.planFields input[type="number"] {
+  font-size: 16px;
+  min-width: 0;
+  width: 100%;
+  padding: 7px;
+  margin: 4px 0;
+}
+.quote {
+  padding: 6px 0;
+}
+.quote strong {
+  font-size: 21px;
+}
+.planButtons {
+  margin: 12px 0;
+  gap: 6px;
+}
+.planButtons .dragNew {
+  touch-action: none;
+  cursor: grab;
+  background: #1e3351;
+  color: white;
+}
+.planTotal {
+  border-top: 1px solid #d7dfe9;
+  padding: 14px 0;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .floorEditor {
+    padding: calc(var(--top) + 6px) 6px calc(var(--bottom) + 6px);
+  }
+  .workbench {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1fr) min(42dvh, 285px);
+    gap: 6px;
+  }
+  .planTitle {
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  .planTitle button {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+  .planTitle small {
+    font-size: 10px;
+  }
+  .mapLegend {
+    gap: 6px;
+    font-size: 11px;
+    padding: 5px;
+  }
+  .mapLegend button {
+    padding: 6px 9px;
+  }
+  .planInspector {
+    padding: 10px 12px;
+  }
+  .planFields {
+    margin: 4px 0;
+  }
+  .planButtons {
+    margin: 5px 0;
+  }
+  .quote {
+    padding: 0;
+  }
+  .planInspector small,
+  .planInspector p {
+    font-size: 12px;
+  }
+  .planInspector button {
+    padding: 8px 10px;
+  }
+}
+@media (max-height: 520px) and (min-width: 610px) {
+  .workbench {
+    grid-template-columns: minmax(0, 1fr) 270px;
+    grid-template-rows: 100%;
+  }
+  .planInspector {
+    padding: 9px;
+  }
+}
+.planLauncher {
+  position: absolute;
+  z-index: 2;
+  right: 122px;
+  top: 16px;
+  background: #172236;
+  color: var(--lime);
+  border: none;
+}
+.planLauncher:hover {
+  background: #334660;
+}
+@media (max-width: 1100px) {
+  .planLauncher {
+    top: calc(var(--top) + 166px);
+    left: 10px;
+    right: auto;
+    padding: 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 550px) {
+  .planLauncher {
+    top: calc(var(--top) + 150px);
+  }
+}
+@media (max-height: 550px) {
+  .planLauncher {
+    top: 8px;
+    left: auto;
+    right: 122px;
+  }
+}
+
+.planInspector .rateAll {
+  width: 100%;
+  margin-bottom: 8px;
+  color: #324e84;
+  background: #e7efff;
+  border: 0;
+}

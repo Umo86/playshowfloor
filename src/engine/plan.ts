@@ -28,6 +28,7 @@ export function issues(items: Item[], n: number) {
   const bad = new Map<number, string>(),
     used = new Map<number, Item>();
   for (const a of items) {
+    if (a.plot) continue;
     const k = key(a.x, a.z),
       prev = used.get(k),
       why = lane(n, a.x, a.z);
@@ -52,6 +53,7 @@ export function arrange(g: Game, auto = false) {
   const n = width(g),
     items: Item[] = auto ? [] : g.items.map((a) => ({ ...a })),
     taken = new Set(items.map((a) => key(a.x, a.z)));
+  if (g.customPlan && !auto) return items;
   const cells: { x: number; z: number }[] = [];
   for (let z = 1; z < n; z++)
     for (let x = 1; x < n; x++)

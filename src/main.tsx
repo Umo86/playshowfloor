@@ -223,7 +223,7 @@ function App() {
       } else
         update((s) => {
           tick(s, speed);
-          if (design) liveSales(s);
+          if (design || s.customPlan) liveSales(s);
         });
     }, 1000);
     return () => clearInterval(t);
@@ -234,6 +234,7 @@ function App() {
       if (
         e.code === "Space" &&
         e.target === document.body &&
+        !document.querySelector(".floorEditor") &&
         !useGame.getState().panel &&
         !briefing(useGame.getState().g)
       ) {

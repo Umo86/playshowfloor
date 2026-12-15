@@ -310,7 +310,18 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
       d: number,
       col: string,
     ) {
-      b(x + dx * co + dz * s, y, z + dz * co - dx * s, w, h, d, col, angle);
+      const sx = (a.plot?.w ?? 4) / 4,
+        sz = (a.plot?.d ?? 4) / 4;
+      b(
+        x + (dx * co + dz * s) * sx,
+        y,
+        z + (dz * co - dx * s) * sz,
+        w * sx,
+        h,
+        d * sz,
+        col,
+        angle,
+      );
     }
     part(0, 0.024, 0, 0.95, 0.05, 0.95, tone);
     if (a.level) {
@@ -329,7 +340,7 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
           part(-0.22 + j * 0.22, 0.93, -0.21, 0.13, 0.11, 0.018, "#293b4f");
       }
     }
-    if (k < 2 && a.id === -500) {
+    if (k < 2 && (a.id === -500 || (a.id < 0 && a.plot))) {
       part(0, 0.07, 0, 0.84, 0.038, 0.84, "#253752");
       part(0, 0.094, 0, 0.56, 0.012, 0.101, "#d3f875");
       part(0, 0.094, 0, 0.101, 0.012, 0.56, "#d3f875");
@@ -477,7 +488,13 @@ export function Hall({ g, live = false, place, zoomed }: HallProps) {
   }
   function cell(x: number, z: number, move?: number) {
     if (x < 0 || z < 0 || x >= n || z >= n) return;
-    const target = map.get(key(x, z));
+    const target =
+      all.find(
+        (a) =>
+          a.plot &&
+          Math.abs(x - a.x) < a.plot.w / 8 + 0.5 &&
+          Math.abs(z - a.z) < a.plot.d / 8 + 0.5,
+      ) ?? map.get(key(x, z));
     if (place) {
       place(x, z);
       return;

@@ -1,3 +1,5 @@
+import { FloorEditor } from "./FloorEditor";
+import { listed, overlaps } from "./engine/layout";
 import React, { useState } from "react";
 import { Hall } from "./Hall";
 import { gb, area } from "./Setup";
@@ -30,9 +32,17 @@ export function Builder({
   advance: () => void;
 }) {
   const speed = useGame((s) => s.speed);
+  const [editor, open] = useState(false);
+  const [prior, remember] = useState(0);
+  function launch() {
+    remember(speed);
+    setSpeed(0);
+    open(true);
+  }
   const [tool, choose] = useState(0);
   const [note, say] = useState("");
   const [preview, focus] = useState(false);
+  const unsold = g.items.filter(listed);
   const full = capacity(g.gross) - sold(g) < 9;
   const waiting = tool === 0 && g.items.some((a) => a.id === -500);
   const pack = packages.find((p) => p.k === tool),
@@ -44,10 +54,18 @@ export function Builder({
     sqm = sold(g);
   const price = pack ? pack.cost * (lvl + 1) : extra.deposit;
   function select(k: number) {
+    if (k === 0 && g.customPlan) {
+      launch();
+      return;
+    }
     choose(k);
     say("");
   }
   function purchase(x?: number, z?: number) {
+    if (tool === 0 && g.customPlan) {
+      launch();
+      return;
+    }
     if (waiting) {
       say("Waiting for Sales to fill your stand.");
       return;
@@ -80,7 +98,11 @@ export function Builder({
     } else say("Choose an empty light tile. Keep the darker aisles clear.");
   }
   function tap(x: number, z: number) {
-    const a = arrange(g).find((a) => a.x === x && a.z === z);
+    const a = arrange(g).find((a) => overlaps(a, { x, z, id: -1, k: 0, r: 0 }));
+    if (a && listed(a)) {
+      launch();
+      return;
+    }
     if (a?.level) {
       select(a.k);
       return;
@@ -106,15 +128,34 @@ export function Builder({
       ? "Sales paused"
       : !team.length
         ? "No sales staff available"
-        : cap - sqm < 9
-          ? "Full · Expand the hall"
-          : lead
-            ? "Next booking in " +
-              Math.ceil(Math.max(1, lead - g.clock) / speed) +
-              "s"
-            : "Next sales round in " + Math.ceil((40 - g.clock) / speed) + "s";
+        : g.customPlan && !unsold.length
+          ? "Sold out · Add stands"
+          : !g.customPlan && cap - sqm < 9
+            ? "Full · Expand the hall"
+            : lead
+              ? "Next booking in " +
+                Math.ceil(Math.max(1, lead - g.clock) / speed) +
+                "s"
+              : "Next sales round in " +
+                Math.ceil((40 - g.clock) / speed) +
+                "s";
+  if (editor)
+    return (
+      <FloorEditor
+        g={g}
+        close={(published) => {
+          open(false);
+          setSpeed(pending ? 0 : published ? prior || 1 : prior);
+          if (pending) panel("Director’s desk");
+          say("");
+        }}
+      />
+    );
   return (
     <>
+      <button className="planLauncher" onClick={launch}>
+        Floor plan
+      </button>
       <Hall live g={g} place={tap} zoomed={preview} />
       <button className="mapZoom" onClick={() => focus(!preview)}>
         {preview ? "− Full hall" : "＋ Zoom in"}
@@ -226,52 +267,66 @@ export function Builder({
             <small>{extra.room ? gb(extra.deposit) : "Full"}</small>
           </button>
         </div>
-        <div className="buildDetail">
-          <div>
-            <b>
-              {pack
-                ? tool === 0 && full
-                  ? "Expand to add stands"
-                  : waiting
-                    ? "Waiting for a booking"
-                    : lvl === 3
-                      ? "Fully upgraded"
-                      : lvl
-                        ? "Upgrade to level " + (lvl + 1)
-                        : "Tap a light tile or auto-place"
-                : extra.room
-                  ? "Add " + area(g, 1000)
-                  : venues[g.venue].name + " at capacity"}
-            </b>
-            <small>
-              {pack
-                ? pack.benefit
-                : gb(extra.price) +
-                  " total hire · " +
-                  area(g, 480) +
-                  " to sell"}
-            </small>
+        {tool === 0 && g.customPlan ? (
+          <div className="buildDetail">
+            <div>
+              <b>
+                {unsold.length} available · {g.stands.length} sold
+              </b>
+              <small>Only your published stands are for sale</small>
+            </div>
+            <button className="buyPack" onClick={launch}>
+              Edit plan
+            </button>
           </div>
-          <button
-            className="buyPack"
-            disabled={
-              (tool === 0 && full) ||
-              waiting ||
-              lvl === 3 ||
-              (!pack && !extra.room) ||
-              g.cash < price ||
-              pending
-            }
-            onClick={() => purchase()}
-          >
-            {lvl === 3
-              ? "Max level"
-              : !pack && !extra.room
-                ? "Full"
-                : (pack ? (lvl ? "Upgrade " : "Auto-place ") : "Expand ") +
-                  gb(price)}
-          </button>
-        </div>
+        ) : (
+          <div className="buildDetail">
+            <div>
+              <b>
+                {pack
+                  ? tool === 0 && full
+                    ? "Expand to add stands"
+                    : waiting
+                      ? "Waiting for a booking"
+                      : lvl === 3
+                        ? "Fully upgraded"
+                        : lvl
+                          ? "Upgrade to level " + (lvl + 1)
+                          : "Tap a light tile or auto-place"
+                  : extra.room
+                    ? "Add " + area(g, 1000)
+                    : venues[g.venue].name + " at capacity"}
+              </b>
+              <small>
+                {pack
+                  ? pack.benefit
+                  : gb(extra.price) +
+                    " total hire · " +
+                    area(g, 480) +
+                    " to sell"}
+              </small>
+            </div>
+            <button
+              className="buyPack"
+              disabled={
+                (tool === 0 && full) ||
+                waiting ||
+                lvl === 3 ||
+                (!pack && !extra.room) ||
+                g.cash < price ||
+                pending
+              }
+              onClick={() => purchase()}
+            >
+              {lvl === 3
+                ? "Max level"
+                : !pack && !extra.room
+                  ? "Full"
+                  : (pack ? (lvl ? "Upgrade " : "Auto-place ") : "Expand ") +
+                    gb(price)}
+            </button>
+          </div>
+        )}
         <div className="split">
           <small role="status">
             {note ||
