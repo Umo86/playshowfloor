@@ -14,6 +14,14 @@ export const stages = [
 ];
 export function stage(g: Game) {
   if (g.phase === "plan") return "Week " + g.week;
+  if (g.simple)
+    return g.phase === "build"
+      ? "Build-up"
+      : g.phase === "open"
+        ? "Show days"
+        : g.phase === "close"
+          ? "Breakdown"
+          : "Post-show";
   if (g.phase === "build") return "Build-up · Day " + g.day + " of 3";
   if (g.phase === "open")
     return (
@@ -57,7 +65,9 @@ export function beginSite(g: Game) {
   log(g, "The keys are yours. Three days until doors open.");
 }
 export function staffIssue(g: Game): Briefing | undefined {
-  const sick = g.team.find((s) => s.off && s.away === "Off sick");
+  const sick = g.team.find(
+    (s) => s.off && !s.weeksAway && s.away === "Off sick",
+  );
   if (
     sick &&
     g.week !== holidayWeek(g) &&
@@ -131,7 +141,7 @@ export function staffIssue(g: Game): Briefing | undefined {
 }
 export function siteIssue(g: Game): Briefing {
   const person = tired(g);
-  const absent = g.team.find((s) => s.off);
+  const absent = g.team.find((s) => s.off && !s.weeksAway);
   const name = absent ? staffName(absent) : "Your agency supervisor";
   const ops = (
     title: string,
@@ -302,13 +312,24 @@ export function siteIssue(g: Game): Briefing {
 export function advanceStage(g: Game) {
   if (!["build", "open", "close", "post"].includes(g.phase) || !resolved(g))
     return;
+  if (g.simple) {
+    if (g.phase === "close" || g.phase === "post") {
+      settle(g);
+      return;
+    }
+    g.phase = g.phase === "build" ? "open" : "close";
+    g.day = 1;
+    g.period = 1;
+    log(g, stage(g));
+    return;
+  }
   if (g.phase !== "build" && g.period === 1) g.period = 3;
   else if (g.phase === "post") {
     settle(g);
     return;
   } else {
     for (const s of g.team) {
-      if (s.wait) continue;
+      if (s.wait || s.weeksAway) continue;
       s.energy = clamp(
         s.energy +
           (s.off

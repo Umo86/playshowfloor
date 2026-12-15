@@ -1,0 +1,107 @@
+.bidSheet fieldset {
+  border: 0;
+  padding: 0;
+  margin: 13px 0;
+}
+.bidSheet legend,
+.signedQuotes summary {
+  font-weight: 740;
+  font-size: 15px;
+  letter-spacing: -0.025em;
+  margin-bottom: 5px;
+}
+.bidSheet fieldset > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.bidSheet fieldset button {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-align: left;
+  background: var(--stock);
+  box-shadow: none;
+  padding: 10px 12px;
+  line-height: 1.24;
+  font-size: 14px;
+  min-width: 0;
+}
+.bidSheet button[aria-pressed="true"] {
+  background: #edf1ff;
+  color: #172e98;
+  border: 1px solid var(--cobalt);
+  box-shadow: inset 0 0 0 1px var(--cobalt);
+}
+.bidSheet fieldset strong {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 4px 0;
+}
+.bidSheet fieldset small {
+  display: block;
+  font-weight: 460;
+  color: inherit;
+  font-size: 13px;
+}
+.bidTotal,
+.signedQuotes > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  gap: 6px;
+  padding: 10px 0;
+}
+.bidTotal {
+  position: sticky;
+  bottom: -20px;
+  background: var(--paper);
+  font-size: 14px;
+  box-shadow: 0 28px var(--paper);
+}
+.bidTotal button {
+  color: white;
+  background: var(--cobalt);
+  min-height: 44px;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+.signedQuotes {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.signedQuotes small {
+  display: block;
+  color: var(--muted);
+}
+button.compareBids {
+  background: none;
+  border: 1px solid var(--line);
+  min-height: 40px;
+  color: var(--cobalt);
+  margin: 0 0 2px;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+button.compareBids:hover {
+  border-color: var(--cobalt);
+}
+@media (max-width: 500px) {
+  .bidSheet fieldset button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .bidSheet fieldset small {
+    font-size: 12px;
+  }
+  .bidTotal {
+    font-size: 13px;
+  }
+  .bidTotal button {
+    font-size: 13px;
+    padding: 8px;
+  }
+}

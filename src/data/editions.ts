@@ -7,6 +7,7 @@ export const pace = { day: 3600, weekDays: 7, periods: 5, fast: 60 };
 export const offers = [
   {
     title: "Badge sponsor",
+    partner: "Brassbutton Print",
     fee: 16000,
     cost: 3500,
     minimum: 1000,
@@ -16,6 +17,7 @@ export const offers = [
   },
   {
     title: "Theatre naming rights",
+    partner: "Crownbeck Audio",
     fee: 35000,
     cost: 11000,
     minimum: 6500,
@@ -25,6 +27,7 @@ export const offers = [
   },
   {
     title: "Supplier workshops",
+    partner: "Briarholt Training",
     fee: 23000,
     cost: 8200,
     minimum: 3500,
@@ -34,6 +37,7 @@ export const offers = [
   },
   {
     title: "Premium meeting lounge",
+    partner: "Bellwick House Hotels",
     fee: 28000,
     cost: 14000,
     minimum: 5000,
@@ -43,6 +47,7 @@ export const offers = [
   },
   {
     title: "Digital show guide",
+    partner: "Page & Plover Media",
     fee: 11500,
     cost: 4100,
     minimum: 2000,

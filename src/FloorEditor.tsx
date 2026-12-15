@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { maxRate, type Game, type Item } from "./engine/game";
 import {
   at,
@@ -7,19 +7,113 @@ import {
   check,
   draft,
   fee,
+  fillSpace,
   listed,
+  nextPlotNumber,
   problem,
   publish,
   remaining,
   sqm,
+  standCost,
   type Plot,
 } from "./engine/layout";
 import { width } from "./engine/plan";
 import { codes, catalogue } from "./data/hall";
-import { firms } from "./data/people";
+import { exhibitorName } from "./data/people";
 import { update } from "./store";
 import { gb } from "./Setup";
+import { ArrowLeft, Check, Plus, Undo2 } from "./Icons";
 import "./floor-editor.css";
+
+// Each 16 m bay has a 4 m aisle along its north and west edges. Draw in
+// metres to keep fractional fit-to-screen scales aligned with hit testing.
+const DrawingGrid = React.memo(function DrawingGrid({
+  size,
+  unit,
+}: {
+  size: number;
+  unit: number;
+}) {
+  const bays = Array.from({ length: (size - 4) / 16 }, (_, i) => i);
+  const typeSize = Math.min(2.3, 13 / unit);
+  return (
+    <svg
+      className="planGrid"
+      viewBox={`0 0 ${size} ${size}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern
+          id="planMetre"
+          width="4"
+          height="4"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="4" height="4" fill="#fffaf0" />
+          {unit >= 3.3 && (
+            <path
+              d="M1 0V4M2 0V4M3 0V4M0 1H4M0 2H4M0 3H4"
+              stroke="#e5dfd0"
+              strokeWidth={0.7 / unit}
+            />
+          )}
+          <path
+            d="M0 4V0H4"
+            fill="none"
+            stroke="#bfbbaa"
+            strokeWidth={1.8 / unit}
+          />
+        </pattern>
+        <pattern
+          id="planBay"
+          width="16"
+          height="16"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect x="4" y="4" width="12" height="12" fill="url(#planMetre)" />
+          <path
+            d="M1.48 2H2.52M2 1.48V2.52"
+            stroke="#c4cfda"
+            strokeWidth={1 / unit}
+          />
+        </pattern>
+      </defs>
+      <rect width={size} height={size} fill="url(#planBay)" />
+      {bays.map((i) => {
+        const start = i * 16 + 4;
+        return (
+          <g
+            key={i}
+            fill="#f8f4e7"
+            fontWeight="700"
+            fontSize={typeSize}
+            textAnchor="middle"
+          >
+            <text x={start + 6} y={2 + typeSize * 0.33}>
+              {String(i + 1).padStart(2, "0")}
+            </text>
+            <text x="2" y={start + 6 + typeSize * 0.33}>
+              {String.fromCharCode(65 + i)}
+            </text>
+            <text x={size - 2} y={start + 6 + typeSize * 0.33}>
+              {String.fromCharCode(65 + i)}
+            </text>
+            {i > 0 && (
+              <path
+                d={`M${start - 2} 4V${size - 4} M4 ${start - 2}H${size - 4}`}
+                stroke="#95a7bf"
+                strokeOpacity=".6"
+                strokeWidth={1 / unit}
+                strokeDasharray="1.5 1.5"
+              />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+});
+
 type Drag = {
   a: Item;
   dx: number;
@@ -41,7 +135,9 @@ export function FloorEditor({
   const [defaults, defaultsTo] = useState({ w: 3, d: 4, rate: g.price });
   const [hint, say] = useState("");
   const [ghost, preview] = useState<Item | null>(null);
-  const [u, zoom] = useState(window.innerWidth < 600 ? 7 : 9);
+  const [fit, setFit] = useState(4);
+  const [magnification, zoom] = useState(1);
+  const u = fit * magnification;
   const drag = useRef<Drag | null>(null),
     board = useRef<HTMLDivElement>(null);
   const active = items.find((a) => a.id === selected),
@@ -50,11 +146,52 @@ export function FloorEditor({
   const n = width(g),
     cost = fee(g, items),
     free = remaining(g, items),
-    error = check(g, items);
-  const serial = Math.max(
-    g.nextPlot,
-    ...items.map((a) => (a.plot?.number ?? 0) + 1),
+    error = useMemo(() => check(g, items), [g, items]);
+  const batch = useMemo(
+    () => fillSpace(g, items, settings.rate),
+    [g, items, settings.rate],
   );
+  const metres = n * 4;
+  const entry = items.find((a) => a.id < 0 && a.k === 9);
+  useLayoutEffect(() => {
+    const pane = board.current!.parentElement!;
+    const measure = () => {
+      // Offset dimensions exclude changes in scrollbar size during zoom.
+      const side = Math.min(pane.offsetHeight, pane.offsetWidth);
+      if (side > 0)
+        setFit(
+          Math.min(20, Math.max(1, (side - (side < 500 ? 12 : 34)) / metres)),
+        );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [metres]);
+  function changeZoom(value: number) {
+    const pane = board.current!.parentElement!;
+    const scale = Math.max(1, Math.min(24 / fit, value));
+    const centre = (
+      pos: number | undefined,
+      scroll: number,
+      dimension: number,
+    ) =>
+      pos !== undefined
+        ? pos * 4 + 2
+        : u * metres > dimension
+          ? (scroll + dimension / 2) / u
+          : metres / 2;
+    const x = centre(active?.x, pane.scrollLeft, pane.clientWidth);
+    const y = centre(active?.z, pane.scrollTop, pane.clientHeight);
+    zoom(scale);
+    requestAnimationFrame(() =>
+      pane.scrollTo({
+        left: x * fit * scale - pane.clientWidth / 2,
+        top: y * fit * scale - pane.clientHeight / 2,
+      }),
+    );
+  }
+  const serial = nextPlotNumber(g, items);
   const vacant = items.filter(listed);
   const newStand = (): Item => ({
     id: -1000 - serial,
@@ -152,6 +289,7 @@ export function FloorEditor({
     const { left, top, w, d } = bounds(a);
     return { left: left * u, top: top * u, width: w * u, height: d * u };
   }
+  const placementError = ghost && problem(ghost, items, n);
   function auto() {
     const a = newStand();
     if (problem(at(a, 4, 4), [], n)) {
@@ -187,7 +325,10 @@ export function FloorEditor({
       }}
     >
       <div className="planTitle">
-        <button onClick={() => close(false)}>Cancel</button>
+        <button onClick={() => close(false)}>
+          <ArrowLeft size={16} />
+          Cancel
+        </button>
         <div>
           <b>Floor plan</b>
           <small>{g.name} · Sales paused</small>
@@ -200,7 +341,7 @@ export function FloorEditor({
             close(true);
           }}
         >
-          Publish{cost ? " · " + gb(cost) : ""}
+          <Check size={17} /> Publish{cost ? " · " + gb(cost) : ""}
         </button>
       </div>
       <div className="workbench">
@@ -214,16 +355,32 @@ export function FloorEditor({
               <i />
               Sold {g.stands.length}
             </span>
-            <span>{free.toLocaleString("en-GB")} m² free</span>
+            <span className="facilityKey">
+              <i />
+              Facilities
+            </span>
+            <span className="freeSpace" data-over={free < 0}>
+              {free.toLocaleString("en-GB")} m² free
+            </span>
+            <small>1 m grid · 4 m aisles</small>
             <button
               aria-label="Zoom out"
-              onClick={() => zoom(Math.max(4, u - 2))}
+              disabled={magnification <= 1}
+              onClick={() => changeZoom(magnification / 1.5)}
             >
               −
             </button>
             <button
+              aria-label="Fit hall to screen"
+              title="Fit hall to screen"
+              onClick={() => changeZoom(1)}
+            >
+              Fit
+            </button>
+            <button
               aria-label="Zoom in"
-              onClick={() => zoom(Math.min(21, u + 2))}
+              disabled={u >= 23.99}
+              onClick={() => changeZoom(magnification * 1.5)}
             >
               +
             </button>
@@ -234,8 +391,8 @@ export function FloorEditor({
               className="planBoard"
               style={
                 {
-                  width: n * 4 * u,
-                  height: n * 4 * u,
+                  width: metres * u,
+                  height: metres * u,
                   "--m": u + "px",
                 } as React.CSSProperties
               }
@@ -251,12 +408,37 @@ export function FloorEditor({
                 );
               }}
             >
+              <DrawingGrid size={metres} unit={u} />
+              {entry && (
+                <span
+                  className="entryMark"
+                  aria-hidden="true"
+                  style={{
+                    left:
+                      Math.max(11, Math.min(metres - 11, entry.x * 4 + 2)) * u,
+                  }}
+                >
+                  ↑ Entrance
+                </span>
+              )}
               {items.map((a) => {
                 const label = a.plot
                   ? code(a.plot)
                   : a.id >= 0
                     ? "#" + (a.id + 1)
                     : catalogue[a.k];
+                const facility = a.id < 0 && !a.plot;
+                const size = (a.plot?.w ?? 4) * u;
+                const text = facility
+                  ? codes[a.k]
+                  : size >= label.length * 5 + 2
+                    ? label
+                    : String(a.plot?.number ?? a.id + 1);
+                const font = Math.min(
+                  13,
+                  (size - 2) / (text.length * 0.62),
+                  (a.plot?.d ?? 4) * u * 0.58,
+                );
                 return (
                   <button
                     key={a.id}
@@ -265,16 +447,21 @@ export function FloorEditor({
                       (a.id >= 0 ? "booked" : a.plot ? "listed" : "facility") +
                       (a.id === selected ? " chosen" : "")
                     }
-                    style={style(a)}
+                    style={{ ...style(a), fontSize: font }}
                     aria-label={label}
-                    title={label}
+                    aria-pressed={a.id === selected}
+                    title={
+                      a.plot
+                        ? `${label} · ${a.plot.w * a.plot.d} m² · ${gb(a.plot.rate)}/m²`
+                        : label
+                    }
                     onPointerDown={(e) => begin(e, a)}
                     onClick={(e) => {
                       e.stopPropagation();
                       select(a.id);
                     }}
                   >
-                    <span>{a.id < 0 && !a.plot ? codes[a.k] : label}</span>
+                    <span>{text}</span>
                     {a.plot && a.plot.d * u > 42 && a.plot.w * u >= 46 && (
                       <small>{a.plot.d * a.plot.w} m²</small>
                     )}
@@ -290,9 +477,7 @@ export function FloorEditor({
               })}
               {ghost && (
                 <div
-                  className={
-                    "mapGhost " + (problem(ghost, items, n) ? "invalid" : "")
-                  }
+                  className={"mapGhost " + (placementError ? "invalid" : "")}
                   style={style(ghost)}
                 />
               )}
@@ -301,7 +486,16 @@ export function FloorEditor({
         </div>
         <div className="planInspector">
           <div className="split">
-            <b>
+            <b
+              className="selectionName"
+              data-kind={
+                active && active.id >= 0
+                  ? "booked"
+                  : active && !editing
+                    ? "facility"
+                    : "listed"
+              }
+            >
               {active?.plot
                 ? code(active.plot)
                 : active && active.id >= 0
@@ -319,12 +513,13 @@ export function FloorEditor({
                 say("");
               }}
             >
+              <Undo2 size={14} />
               Undo
             </button>
           </div>
           {active && active.id >= 0 ? (
             <p>
-              {firms[active.id % firms.length]} ·{" "}
+              {exhibitorName(active.id, g.type)} ·{" "}
               {g.stands.find((s) => s.id === active.id)?.size} m² ·{" "}
               {gb(g.stands.find((s) => s.id === active.id)!.value)}
               {active.plot ? " · £" + active.plot.rate + "/m²" : ""} · Locked
@@ -376,7 +571,7 @@ export function FloorEditor({
                 }
               }}
             >
-              ＋ Drag stand
+              <Plus size={15} /> Drag stand
             </button>
             <button onClick={auto}>
               {editing ? "Duplicate" : "Auto-place"}
@@ -392,6 +587,26 @@ export function FloorEditor({
               </button>
             )}
           </div>
+          {batch.length > 0 &&
+            (!active || editing) &&
+            (!error || !vacant.length) && (
+              <button
+                className="fillSpace"
+                aria-label="Fill space"
+                aria-describedby="planBatch"
+                onClick={() => {
+                  commit([...items, ...batch]);
+                  select(batch[0].id);
+                  changeZoom(1);
+                }}
+              >
+                Fill space
+                <span id="planBatch">
+                  {batch.length} {batch.length === 1 ? "stand" : "stands"} · 4 ×
+                  4 m · {gb(batch.length * standCost)}
+                </span>
+              </button>
+            )}
           {vacant.length > 1 && (
             <button
               className="rateAll"
@@ -410,27 +625,29 @@ export function FloorEditor({
           )}
           <small
             role="status"
-            className={hint || (error && vacant.length) ? "issue" : ""}
+            className={
+              placementError || hint || (error && vacant.length) ? "issue" : ""
+            }
           >
-            {hint ||
+            {placementError ||
+              hint ||
               error ||
               (vacant.some((a) => a.plot.rate > maxRate(g))
                 ? "Buyers won’t exceed " +
                   gb(maxRate(g)) +
                   "/m². Lower the asking price to sell."
-                : "Only published stands will be sold.")}
+                : "Publish to let Sales sell your stands.")}
           </small>
           <p>
-            Drag a stand onto a light block or tap to place its top-left corner.
-            Move stands by dragging. Resize with the corner handle or enter
-            metres.
+            Tap a light square to place a stand. Drag to move it or pull the red
+            corner to resize.
           </p>
           <div className="split planTotal">
             <span>Available value</span>
             <b>{gb(vacant.reduce((v, a) => v + sqm(a) * a.plot.rate, 0))}</b>
           </div>
           <small>
-            £520 per new stand · {gb(g.cash)} cash
+            {gb(standCost)} per new stand · {gb(g.cash)} cash
             <br />
             Existing bookings are fixed. Dark lanes stay clear.
           </small>

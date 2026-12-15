@@ -6,6 +6,7 @@ import {
   ProfileReadout,
 } from "./Personality";
 import { skillFor, riskLabel } from "./engine/personality";
+import { availability } from "./Crew";
 import { Community } from "./Community";
 import { onWebsite } from "./players";
 import { can, showTypes } from "./data/entitlements";
@@ -53,6 +54,11 @@ export function ink(bg: string) {
 export function Team({ g }: { g: Game }) {
   return (
     <div>
+      {g.simple && (
+        <button onClick={() => ui({ panel: "Crew", selected: -1 })}>
+          Back to crew
+        </button>
+      )}
       <h3>Salaries · {gb(payroll(g))}/week including you</h3>
       <ProfileReadout person={g.director} />
       {onWebsite && <Community g={g} />}
@@ -79,7 +85,7 @@ export function Team({ g }: { g: Game }) {
             <small>
               {s.communityTitle || roles[s.dep][s.role]} · {gb(s.pay)}/yr ·{" "}
               {gb(s.pay / 52)}/wk{" "}
-              {s.wait ? " · joins in " + s.wait + " weeks" : ""}
+              {s.wait || s.off ? " · " + availability(s) : ""}
             </small>
           </div>
           <button onClick={() => ui({ panel: "Person", selected: s.id })}>
@@ -133,17 +139,18 @@ export function Team({ g }: { g: Game }) {
 const steps = [
   "Choose your avatar",
   "Choose your team",
-  "Show identity",
+  "Name your show",
   "Show type",
   "Venue & dates",
   "Set your budget",
 ];
 export function Setup({ g }: { g: Game }) {
   const n = g.step,
-    field = (key: "name" | "strap" | "player" | "company", label: string) => (
+    field = (key: "name" | "strap", label: string) => (
       <label>
         {label}
         <input
+          required={key === "name"}
           maxLength={key === "strap" ? 70 : 35}
           value={g[key]}
           onChange={(e) => edit({ [key]: e.target.value })}
@@ -172,7 +179,6 @@ export function Setup({ g }: { g: Game }) {
           ),
         },
         {
-          company: ["Yard & Co", "Pavilion Works", "Big Door Events"][k % 3],
           name: [
             "Future Works",
             "Assembly Weekend",
@@ -221,7 +227,7 @@ export function Setup({ g }: { g: Game }) {
               <Mark logo={g.logo} />
               <div>
                 <strong>{g.name}</strong>
-                <div>{g.strap}</div>
+                {g.strap && <div>{g.strap}</div>}
               </div>
             </div>
             <div className="badge">
@@ -229,7 +235,6 @@ export function Setup({ g }: { g: Game }) {
               <Portrait id={-2} look={g.avatar} photo={g.face} />
               <h3>{g.name}</h3>
               <b>{g.player}</b>
-              <p>{g.company}</p>
               <div className="barcode" />
               <small>
                 EVENT DIRECTOR · {g.season} {g.year}
@@ -248,7 +253,7 @@ export function Setup({ g }: { g: Game }) {
         <div className="split">
           <small>
             {g.replacement
-              ? "BOARD DECISION"
+              ? "DIRECTOR CHANGE"
               : "CREATE A SHOW / 0" + (n + 1) + " OF 0" + steps.length}
           </small>
           <button onClick={surprise}>
@@ -267,15 +272,8 @@ export function Setup({ g }: { g: Game }) {
         {n === 1 && <TeamPicker g={g} />}
         {n === 2 && (
           <>
-            {field("company", "Company name")}
-            <h3>Company logo</h3>
-            <LogoEditor
-              logo={g.companyLogo}
-              change={(companyLogo) => edit({ companyLogo })}
-              colours={g.brand}
-            />
             {field("name", "Show name")}
-            {field("strap", "Strapline")}
+            {field("strap", "Tagline (optional)")}
             <div className="row">
               {g.brand.map((c, i) => (
                 <label key={i}>
@@ -355,7 +353,7 @@ export function Setup({ g }: { g: Game }) {
             disabled={
               !g.player.trim() ||
               (n >= 1 && !g.team.length) ||
-              (n >= 2 && (!g.company.trim() || !g.name.trim()))
+              (n >= 2 && !g.name.trim())
             }
             onClick={() => {
               if (g.replacement) {

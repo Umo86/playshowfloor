@@ -9,18 +9,15 @@ import {
 } from "./game.ts";
 import { option, type Briefing } from "../data/briefings.ts";
 import { roles } from "../data/config.ts";
-import { firms } from "../data/people.ts";
+import { exhibitorName, sponsors, suppliers } from "../data/people.ts";
 import { code } from "./layout.ts";
 import { removeStaff } from "./hr.ts";
 import { random } from "./formulas.ts";
 
 const gb = (v: number) => "£" + Math.round(v).toLocaleString("en-GB");
-const firm = (s: Stand) => firms[s.id % firms.length];
+export const firm = (s: Stand, type: number) => exhibitorName(s.id, type);
 const paid = (s: Stand) => s.value * (s.paid ? 1 : 0.25);
-const partner = (g: Game) =>
-  ["Hawthorn Bank", "Westbridge Business Travel", "Portland Hotels"][
-    g.seed % 3
-  ];
+export const partner = (g: Game) => sponsors[g.seed % sponsors.length];
 const pick = <T>(g: Game, list: T[]) =>
   list[Math.floor(random(g.seed + g.week * 717)() * list.length)];
 const active = (s: Staff) => !s.wait && !s.off;
@@ -30,6 +27,11 @@ const active = (s: Staff) => !s.wait && !s.off;
 export function interruption(g: Game) {
   const early = g.planningWeeks === 52;
   const shift = g.seed % 2;
+  if (g.simple) {
+    if (g.week === (early ? 42 : 23) - shift) return "withdrawal";
+    if (g.week === (early ? 27 : 17) - shift) return "sponsor";
+    return "";
+  }
   if (g.week === (early ? 47 - shift : 24 - shift)) return "withdrawal";
   if (early && g.week === 38 + shift) return "retention";
   if (g.week === (early ? 30 - shift : 19))
@@ -98,11 +100,11 @@ function cover(g: Game, person: Staff) {
   while (g.team.some((s) => s.id === id) || g.dismissed.includes(id)) id += 4;
   return candidate(id, person.dep, Math.min(80, person.skill + 2), person.role);
 }
-function nextBuyer(g: Game, s: Stand) {
+export function nextBuyer(g: Game, s: Stand) {
   let id = g.offset;
   while (
     id === s.id ||
-    id % firms.length === s.id % firms.length ||
+    exhibitorName(id, g.type) === firm(s, g.type) ||
     g.stands.some((x) => x.id === id)
   )
     id++;
@@ -119,7 +121,7 @@ export function businessBrief(g: Game): Briefing | undefined {
   if (
     g.phase === "open" &&
     g.day === 1 &&
-    g.period === 3 &&
+    (g.simple || g.period === 3) &&
     b.sponsor > 0 &&
     !b.sponsorResult
   ) {
@@ -171,7 +173,7 @@ export function businessBrief(g: Game): Briefing | undefined {
     return {
       department: 0,
       source: "Exhibitor services",
-      title: firm(s) + " pulled out",
+      title: firm(s, g.type) + " pulled out",
       detail:
         (plot ? code(plot) + " · " : "") +
         s.size +
@@ -182,7 +184,7 @@ export function businessBrief(g: Game): Briefing | undefined {
         " paid",
       text:
         "Their product launch slipped and they’ve cancelled the stand. " +
-        firm(alt) +
+        firm(alt, g.type) +
         " can take the same space today at a 15% discount.",
       choices: [
         {
@@ -209,7 +211,7 @@ export function businessBrief(g: Game): Briefing | undefined {
     return {
       department: 3,
       source: "Credit control",
-      title: firm(s) + " missed the payment run",
+      title: firm(s, g.type) + " missed the payment run",
       detail: gb(owed) + " outstanding · " + gb(paid(s)) + " deposit held",
       text: "Their purchase order is stuck with procurement. Your last venue instalment is due in week 6. Do you need the cash today?",
       choices: [
@@ -351,7 +353,10 @@ export function businessBrief(g: Game): Briefing | undefined {
         " missing exhibitor listings · " +
         g.stands.length +
         " signed stands",
-      text: "Several exhibitors missed the artwork deadline. The printer can hold the press until Friday for a fee. Sales wants their clients included.",
+      text:
+        "Several exhibitors missed the artwork deadline. " +
+        suppliers.print +
+        " can hold the press until Friday for a fee. Sales wants their clients included.",
       choices: [
         option("Pay for a late print slot", -550 - count * 45, 1, 0, 2),
         option("Ask the team to chase artwork tonight", 0, 0, -1, 1, 0, -6),
@@ -366,7 +371,10 @@ export function businessBrief(g: Game): Briefing | undefined {
       source: "Freight contractor",
       title: "A delivery slot has disappeared",
       detail: crates + " loads affected · " + g.stands.length + " exhibitors",
-      text: "The venue has cut loading hours. A night crew can unload the late arrivals. Otherwise your operations team will start build-up short of time.",
+      text:
+        "The venue has cut loading hours. " +
+        suppliers.freight +
+        " can unload overnight. Otherwise your operations team will start build-up short of time.",
       choices: [
         {
           ...option("Reserve the night crew", -1000 - 95 * crates, 0, 2, 1),
@@ -467,7 +475,7 @@ export function followUp(g: Game) {
   const s = g.stands.find((s) => s.id === b.invoice);
   return [
     s
-      ? firm(s) +
+      ? firm(s, g.type) +
         " · " +
         gb(s.value * 0.75) +
         " due " +

@@ -1,3 +1,5 @@
+import { finishGesture } from "./wellbeing.ts";
+import { limitLevels } from "./personality.ts";
 import type { Game, Staff } from "./game.ts";
 import { clamp } from "./formulas.ts";
 import { rules } from "../data/config.ts";
@@ -55,13 +57,17 @@ export function tick(g: Game, seconds: number) {
   const end = Math.min(rules.seconds, g.clock + seconds);
   for (let i = g.clock + 1; i <= end; i++)
     for (const s of g.team) {
-      if (s.wait || s.off) continue;
+      if (finishGesture(s) || s.wait || s.off) continue;
       const k = activity(s, g.week);
       for (let j = 0; j < 5; j++)
         s.needs[j] = clamp(
-          s.needs[j] - (s.over ? 0.23 : 0.095) + (i === 18 && j === k ? 19 : 0),
+          s.needs[j] -
+            (s.over ? 0.23 : 0.095) +
+            (i === 18 && j === k ? (j === 3 ? 4 : 10) : 0),
         );
+      if (i === 18) limitLevels(s);
     }
+  for (const s of g.team) limitLevels(s);
   g.clock = end;
 }
 export const tasks = [

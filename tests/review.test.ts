@@ -39,6 +39,7 @@ test("legacy saves keep the original venue after the starter additions", () => {
   g.venue = 1;
   const migrated = decode(encode(g));
   assert.equal(migrated.version, 2);
+  assert.equal(venues[migrated.venue].name, "Tidegate Quay");
   assert.equal(venues[migrated.venue].city, "Liverpool");
 });
 test("planning can reach results with free controls", () => {

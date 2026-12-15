@@ -26,12 +26,18 @@ import {
   directorPay,
 } from "../src/engine/accounts.ts";
 import { briefing, rule } from "../src/engine/director.ts";
-import { incoming, interruptAt, followUp } from "../src/engine/business.ts";
+import {
+  incoming,
+  interruptAt,
+  followUp,
+  partner,
+} from "../src/engine/business.ts";
 import { playTime, week } from "../src/engine/planning.ts";
 import { nextEdition } from "../src/engine/progression.ts";
 import { listed } from "../src/engine/layout.ts";
 import { advanceStage } from "../src/engine/show.ts";
-import { roles } from "../src/data/config.ts";
+import { roles, types } from "../src/data/config.ts";
+import { exhibitorName, sponsors } from "../src/data/people.ts";
 const close = (actual: number, expected: number) =>
   assert.ok(
     Math.abs(actual - expected) < 0.01,
@@ -141,12 +147,31 @@ test("A withdrawal interrupts a live week and a skip at the same point, survives
   assert.equal(g.stands[0].id, 1);
   close(g.cash, g.opening + g.received - g.cost);
 });
+test("Exhibitor names cover the buyer pool for each show without repeating after 160 sales", () => {
+  types.forEach(({ pool }, type) => {
+    const names = Array.from({ length: pool }, (_, id) =>
+      exhibitorName(id, type),
+    );
+    assert.equal(new Set(names).size, pool);
+    assert.ok(names.every((name) => name && !name.includes("undefined")));
+  });
+  assert.notEqual(exhibitorName(0, 0), exhibitorName(0, 3));
+  assert.equal(new Set(sponsors).size, sponsors.length);
+});
+
 test("Waitlist contract replaces one stand with one discounted deposit, cancellation fees remain separate", () => {
   const g = booking();
+  const original = exhibitorName(g.stands[0].id, g.type);
+  assert.ok(g.feed[0].includes(original));
   week(g);
   const copy = reload(g);
+  const offer = briefing(copy)!;
+  assert.ok(offer.title.includes(original));
   const cash = g.cash;
   rule(g, 0);
+  const buyer = exhibitorName(g.stands[0].id, g.type);
+  assert.notEqual(buyer, original);
+  assert.ok(offer.text.includes(buyer));
   assert.equal(g.stands.length, 1);
   assert.equal(g.stands[0].value, 8160);
   assert.equal(g.items[0].plot!.rate, 340);
@@ -224,6 +249,8 @@ test("The sponsor follows you to opening afternoon, can be refunded and rewards 
   g.regs = 2000;
   for (let i = 0; i < 3; i++) g.stands.push({ ...g.stands[0], id: i + 1 });
   incoming(g, "sponsor");
+  const sponsor = partner(g);
+  assert.ok(briefing(g)!.title.includes(sponsor));
   const before = g.received;
   rule(g, 0);
   const fee = g.business.sponsor;
@@ -241,6 +268,8 @@ test("The sponsor follows you to opening afternoon, can be refunded and rewards 
   g.period = 3;
   const after = reload(g);
   assert.match(briefing(after)!.title, /sponsor/);
+  assert.ok(briefing(after)!.detail!.includes(sponsor));
+  assert.ok(followUp(after).some((line) => line.includes(sponsor)));
   const rent = briefing(after)!.choices[0].cash;
   after.items.push({ id: -2, k: 2, x: 1, z: 1, r: 0, level: 1 });
   assert.ok(briefing(after)!.choices[0].cash > rent);

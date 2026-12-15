@@ -22,8 +22,8 @@ import {
   validStyle,
   skillFor,
   leadership,
+  limitLevels,
   moraleEffect,
-  energyEffect,
   strain,
 } from "./personality.ts";
 import {
@@ -36,10 +36,12 @@ import {
   accumulate,
   total,
 } from "./accounts.ts";
+import { weeklyWellbeing } from "./wellbeing.ts";
 import { tick } from "./office.ts";
+import { income as collectSales, fillPlot } from "./tycoon.ts";
 
 import { layoutBonus } from "./plan.ts";
-import { names, thoughts } from "../data/people.ts";
+import { exhibitorName, names, thoughts } from "../data/people.ts";
 import { venues } from "../data/venues.ts";
 import {
   capacity,
@@ -79,6 +81,10 @@ export function candidate(
     focus: 0,
     wait: 0,
     over: 0,
+    lastCare: "",
+    weeksAway: 0,
+    covered: false,
+    coverRate: 0,
     off: false,
     away: "",
     bonds: {} as Record<number, number>,
@@ -113,6 +119,10 @@ export function businessState() {
   return {
     call: "" as
       | ""
+      | "illness"
+      | "baby"
+      | "surgery"
+      | "pay"
       | "withdrawal"
       | "dismissal"
       | "retention"
@@ -131,8 +141,9 @@ export function businessState() {
     fees: 0,
   };
 }
-export function initial(seed = 1742) {
+export function initial(seed = 1742, simple = false) {
   return {
+    simple,
     business: businessState(),
     paidCosts: emptyCosts(),
     director: workStyle(),
@@ -144,6 +155,10 @@ export function initial(seed = 1742) {
       choice: number;
       stage?: string;
       staffId?: number;
+      standId?: number;
+      kind?: "programme" | "suppliers";
+      contract?: import("./suppliers.ts").SupplierQuote;
+      picks?: number[];
       title: string;
       label: string;
       outcome?: string;
@@ -169,13 +184,12 @@ export function initial(seed = 1742) {
     investment: 0,
     returning: 0,
     edition: 1,
-    company: "Good Company Events",
+
     player: "Alex Reed",
     name: "Build North",
     strap: "Better places, together.",
     brand: ["#3045ba", "#ffb82b"],
     logo: "",
-    companyLogo: "",
     avatar: [...directorLook],
     face: "",
     type: 0,
@@ -288,13 +302,17 @@ export const moodName = (s: Staff) =>
               ? "Frazzled"
               : "Fed up";
 export const power = (s: Staff) =>
-  s.wait || s.off
+  s.wait
     ? 0
-    : skillFor(s) *
-      (1 + clamp((mood(s) - 66) / 180, -0.15, 0.15)) *
-      (s.over > 0 ? 1.18 : 1) *
-      (s.traits.includes(4) ? (s.dep === 0 ? 1.02 : 0.94) : 1) *
-      (1 + clamp(average(Object.values(s.bonds)) / 1000, -0.06, 0.06));
+    : s.off
+      ? s.covered && s.weeksAway > 0
+        ? s.skill * 0.85
+        : 0
+      : skillFor(s) *
+        (1 + clamp((mood(s) - 66) / 180, -0.15, 0.15)) *
+        (s.over > 0 ? 1.18 : 1) *
+        (s.traits.includes(4) ? (s.dep === 0 ? 1.02 : 0.94) : 1) *
+        (1 + clamp(average(Object.values(s.bonds)) / 1000, -0.06, 0.06));
 export const sum = (g: Game, d: number) =>
   leadership(g, d) *
   g.team.filter((s) => s.dep === d).reduce((a, s) => a + power(s), 0);
@@ -357,7 +375,7 @@ export function report(g: Game) {
           service -
           (g.avatar.slice(9, 11).includes(0) ? 1 : 0) +
           2 * active(2, 1) -
-          (g.push === 2 ? 5 : 0) -
+          (!g.simple && g.push === 2 ? 5 : 0) -
           g.team.filter((s) => s.dep === 0 && s.traits.includes(0)).length * 2,
       );
   const extras = Math.round(
@@ -407,67 +425,50 @@ export function report(g: Game) {
     profit: g.received - g.cost,
   };
 }
+// Project the remaining trading weeks at the current rates. The copy uses the
+// same buyers, costs and venue instalments as play. Future offers and the
+// seasonal target are excluded until the player earns them.
 export function forecast(g: Game) {
-  const weeks = g.week,
-    r = report(g),
-    t = types[g.type],
-    offersLeft = g.items
-      .filter(listed)
-      .filter((a) => a.plot.rate <= maxRate(g)),
-    listedArea = offersLeft.reduce((v, a) => v + sqm(a), 0),
-    asking =
-      g.customPlan && listedArea
-        ? offersLeft.reduce((v, a) => v + sqm(a) * a.plot.rate, 0) / listedArea
-        : g.price,
-    future =
-      asking > maxRate(g)
-        ? 0
-        : Math.min(
-            g.customPlan ? listedArea : capacity(g.gross) - r.sqm,
-            ((weeks * sum(g, 0)) / 60) *
-              12 *
-              0.048 *
-              19 *
-              (t.reference / asking) ** 2 *
-              (0.75 + 0.008 * g.rep),
-          );
+  if (g.phase === "lost" || g.phase === "results")
+    return {
+      income: g.received,
+      costs: g.cost,
+      profit: g.received - g.cost,
+      committed: 0,
+    };
   const committed =
     hire(g) -
     g.paidHire +
     g.budgets.reduce((a, b, i) => a + b - g.spent[i], 0) +
     total(remainingCosts(g));
-  const income =
-    r.income +
-    future *
-      asking *
-      (g.customPlan ||
-      g.avatar.slice(9, 11).includes(2) ||
-      g.team.some((s) => s.traits.includes(2) && !s.wait)
-        ? 1
-        : 1.08);
-  const visitors =
-    marketing(
-      g.effective,
-      g.budgets[0] - g.spent[0],
-      sum(g, 1),
-      g.budgets[0],
-      g.rep,
-      t.audience,
-    ).visitors * turnout(g);
-  return {
-    committed,
-    profit:
-      g.received -
-      g.stands.reduce((v, s) => v + s.value * (s.paid ? 1 : 0.25), 0) +
-      income * 1.12 +
-      (future + r.sqm) * rules.extras +
-      visitors * (t.public ? g.ticket : 1.25) -
-      g.cost -
-      committed -
-      r.charges -
-      future * rules.delivery[g.type] -
-      (t.public ? (visitors - r.visitors) * rules.ticketCost : 0),
-  };
+  let projected = g;
+  if (g.phase === "plan" || g.phase === "setup") {
+    projected = structuredClone({
+      ...g,
+      logo: "",
+      face: "",
+      career: [],
+      archives: [],
+    });
+    if (projected.phase === "setup") sign(projected);
+    // Report the whole shortfall even when the player may need a loan.
+    projected.mode = 2;
+    if (projected.business.invoice >= 0 && !projected.business.due)
+      projected.business.due = 8;
+    for (
+      let left = Math.min(52, projected.week);
+      left > 0 && projected.phase === "plan";
+      left--
+    ) {
+      collectSales(projected);
+      weekly(projected);
+      fillPlot(projected);
+    }
+  }
+  const r = report(projected);
+  const income = projected.received + r.other,
+    costs = projected.cost + r.charges;
+  return { committed, income, costs, profit: income - costs };
 }
 // Price-sensitive leads skip unaffordable plots, leaving those plots editable.
 export const maxRate = (g: Game) => Math.round(types[g.type].reference * 2.5);
@@ -496,7 +497,9 @@ export function bookListing(g: Game, limit = maxRate(g)) {
   log(
     g,
     code(a.plot) +
-      " sold · " +
+      " sold to " +
+      exhibitorName(id, g.type) +
+      " · " +
       size +
       " m² × £" +
       a.plot.rate +
@@ -663,42 +666,19 @@ export function weekly(g: Game) {
       s.wait--;
       continue;
     }
-    const rest = s.off,
-      over = s.over > 0,
-      perks = g.office;
-    strain(s, over, rest);
-    s.needs = s.needs.map((n, i) =>
-      clamp(
-        0.72 * n +
-          0.28 *
-            (61 +
-              22 * rng() +
-              (perks.includes([4, 1, 2, 5, 3][i]) ? 14 : 0) +
-              (perks.includes(6) ? 3 : 0) +
-              (i === 3 && perks.includes(0) ? 7 : 0)) -
-          (over ? 8 : 0) +
-          (rest ? 10 : 0),
-      ),
-    );
-    s.energy = clamp(
-      s.energy +
-        (g.avatar.slice(9, 11).includes(5) ? 0.5 : 0) +
-        (s.traits.includes(5) && !over ? 1 : 0) +
-        (rest ? 27 : over ? -12 : s.energy < 75 ? 4 : -1) +
-        (energyEffect(s.profile) + energyEffect(g.director.profile)) *
-          (over ? 2 : 1),
-    );
-    s.morale = clamp(
-      s.morale +
-        (g.avatar[9] === 7 || g.avatar[10] === 7 ? 1 : 0) +
-        (rest ? 12 : over ? -7 : s.morale < 65 ? 2 : -0.5) +
-        moraleEffect(s.profile) +
-        moraleEffect(g.director.profile),
-    );
-    s.off = false;
-    s.away = "";
+    const rest = s.off;
+    strain(s, s.over > 0 && !rest, rest);
+    weeklyWellbeing(s, g, rng);
+    if (s.weeksAway > 0 && --s.weeksAway === 0) {
+      log(g, staffName(s) + " is back from " + s.away.toLowerCase() + ".");
+      s.covered = false;
+      s.coverRate = 0;
+    }
+    s.off = s.weeksAway > 0;
+    if (!s.off) s.away = "";
     s.over = Math.max(0, s.over - 1);
-    s.note = thoughts[Math.floor(rng() * thoughts.length)];
+    s.note = s.off ? s.away : thoughts[Math.floor(rng() * thoughts.length)];
+    if (s.off) continue;
     const peer = g.team[Math.floor(rng() * g.team.length)];
     if (peer && peer !== s) {
       const old = s.bonds[peer.id] || 0,
@@ -727,12 +707,12 @@ export function weekly(g: Game) {
             " now trust each other with the master plan.",
         );
     }
-    if (s.energy < 23) {
+    if (!rest && s.energy < 23) {
       s.off = true;
       s.away = "Off sick";
       log(g, staffName(s) + " is off sick after too many late nights.");
     }
-    if (s.morale < 15) {
+    if (!rest && s.morale < 15) {
       g.team.splice(g.team.indexOf(s), 1);
       log(g, staffName(s) + " resigned after sustained overwork.");
     }
@@ -790,6 +770,7 @@ export function roundState(g: Game) {
     s.needs = s.needs.map(fixed);
     s.morale = fixed(s.morale);
     s.energy = fixed(s.energy);
+    limitLevels(s);
   }
   if (g.history.length)
     g.history[g.history.length - 1] = fixed(g.history.at(-1)!);
@@ -806,6 +787,7 @@ export function decode(raw: string): Game {
   let g = JSON.parse(raw);
   const legacy = g?.season === undefined;
   const oldRates = !g?.paidCosts;
+  const useSimpleView = g?.simple === undefined;
   const legacyProfiles = g?.director === undefined;
   if (g?.version === 1 && Array.isArray(g.team)) {
     const base = initial(g.seed);
@@ -825,6 +807,8 @@ export function decode(raw: string): Game {
     if (g.avatar?.length === 11) g.avatar.push(0);
   }
   if (g?.version === 2) {
+    if (useSimpleView)
+      g.simple = g.phase === "plan" || (g.phase === "setup" && g.step === 0);
     if (legacy) {
       g.season = "Spring";
       if (!calendarWeeks("Spring").includes(g.date)) g.date = 16;
@@ -845,7 +829,15 @@ export function decode(raw: string): Game {
     }
     g.face ??= "";
     if (Array.isArray(g.team))
-      for (const person of g.team) if (person) person.face ??= "";
+      for (const person of g.team)
+        if (person) {
+          person.face ??= "";
+          person.lastCare ??= "";
+          person.weeksAway ??= 0;
+          person.covered ??= false;
+          person.coverRate ??= 0;
+        }
+    if (g.paidCosts) g.paidCosts.cover ??= 0;
     g.business = { ...businessState(), ...g.business };
     g.dismissed ??= [];
     g.replacement ??= false;
@@ -882,6 +874,24 @@ export function decode(raw: string): Game {
         !r ||
         !Number.isInteger(r.week) ||
         (r.stage !== undefined && typeof r.stage !== "string") ||
+        (r.standId !== undefined && !Number.isSafeInteger(r.standId)) ||
+        (r.picks !== undefined &&
+          (!Array.isArray(r.picks) ||
+            r.picks.length !== 6 ||
+            r.picks.some((x) => x !== 0 && x !== 1))) ||
+        (r.contract !== undefined &&
+          (!r.contract ||
+            typeof r.contract.name !== "string" ||
+            ![r.contract.allowance, r.contract.total].every(Number.isFinite) ||
+            !Array.isArray(r.contract.lines) ||
+            r.contract.lines.length !== 6 ||
+            r.contract.lines.some(
+              (l) =>
+                !l ||
+                typeof l.company !== "string" ||
+                typeof l.label !== "string" ||
+                !Number.isFinite(l.cost),
+            ))) ||
         !Number.isInteger(r.choice) ||
         (r.outcome !== undefined && typeof r.outcome !== "string") ||
         typeof r.label !== "string" ||
@@ -889,6 +899,10 @@ export function decode(raw: string): Game {
     ) ||
     ![
       "",
+      "illness",
+      "baby",
+      "surgery",
+      "pay",
       "withdrawal",
       "dismissal",
       "retention",
@@ -910,6 +924,7 @@ export function decode(raw: string): Game {
       g.business.fees,
     ].every(Number.isFinite) ||
     typeof g.business.sponsorResult !== "string" ||
+    typeof g.simple !== "boolean" ||
     !validCosts(g.paidCosts) ||
     !validStyle(g.director) ||
     typeof g.replacement !== "boolean" ||
@@ -983,6 +998,15 @@ export function decode(raw: string): Game {
             s.id > 1000000 &&
             s.face === "/api/characters/" + (s.id - 1000000) + "/face"
           )) ||
+        typeof s.lastCare !== "string" ||
+        typeof s.covered !== "boolean" ||
+        !Number.isSafeInteger(s.weeksAway) ||
+        s.weeksAway < 0 ||
+        s.weeksAway > 104 ||
+        !Number.isFinite(s.coverRate) ||
+        s.coverRate < 0 ||
+        (s.weeksAway > 0 && !s.off) ||
+        (s.covered && !s.weeksAway) ||
         !Number.isFinite(s.pay) ||
         s.pay < 0 ||
         !roles[s.dep]?.[s.role] ||
@@ -990,13 +1014,17 @@ export function decode(raw: string): Game {
         s.wait < 0 ||
         !validStyle(s) ||
         !Array.isArray(s.look) ||
-        !Array.isArray(s.needs),
+        !Array.isArray(s.needs) ||
+        s.needs.length !== 5 ||
+        ![s.energy, s.skill, s.morale, ...s.needs].every(Number.isFinite),
     ) ||
-    [g.logo, g.companyLogo].some(
-      (u) =>
-        typeof u !== "string" || (u && !u.startsWith("data:image/png;base64,")),
-    )
+    typeof g.logo !== "string" ||
+    (g.logo && !g.logo.startsWith("data:image/png;base64,"))
   )
     throw Error("Incompatible save");
+  // Older careers branded the organiser separately. Only the event is playable.
+  delete g.company;
+  delete g.companyLogo;
+  g.team.forEach(limitLevels);
   return g;
 }

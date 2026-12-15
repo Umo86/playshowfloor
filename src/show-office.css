@@ -1,0 +1,483 @@
+.deskGame {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 33vw, 478px);
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--stock);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.deskGame button,
+.deskTools button {
+  border-radius: 6px;
+  box-shadow: none;
+  font-weight: 680;
+}
+.deskTop,
+.deskNav,
+.deskName,
+.deskMoney,
+.deskSums,
+.deskSteps,
+.deskSales > div:first-child,
+.deskTime,
+.deskChoice span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.deskTop {
+  padding: 14px clamp(16px, 2.3vw, 36px);
+  gap: 14px;
+  background: var(--ink);
+  color: var(--stock);
+  grid-column: 1/-1;
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+.deskName {
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.deskName > div {
+  min-width: 0;
+}
+.deskName strong {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.deskName span,
+.deskKicker {
+  font: 700 12px/1.25 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.deskName span {
+  color: var(--highlight);
+}
+.deskNav {
+  gap: 6px;
+  flex-shrink: 0;
+}
+.deskNav button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  min-height: 42px;
+  padding: 10px 13px;
+}
+.deskNav button:hover {
+  background: #ffffff24;
+}
+.deskNav button:first-child {
+  color: var(--ink);
+  background: var(--stock);
+}
+.deskNav i {
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: var(--highlight);
+}
+.deskView {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #e3e3cd;
+}
+.deskSteps {
+  border-bottom: 1px solid #28221836;
+  background: var(--stock);
+  padding: 0 3%;
+}
+.deskSteps > span {
+  font-size: 14px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #716c63;
+  padding: 15px 0;
+  flex: 1;
+  border-bottom: 3px solid transparent;
+}
+.deskSteps i {
+  font: 700 12px/1 var(--mono);
+  display: grid;
+  place-items: center;
+  width: 19px;
+  aspect-ratio: 1;
+  border: 1px solid;
+  border-radius: 50%;
+}
+.deskSteps [data-status="here"] {
+  border-color: var(--signal);
+  color: var(--ink);
+}
+.deskSteps [data-status="here"] i {
+  background: var(--ink);
+  color: var(--paper);
+  border: 0;
+}
+.deskSteps [data-status="done"] {
+  color: #12674d;
+}
+.deskScene {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse at 43% 35%,
+    #fff6d3,
+    #d3dfce 70%,
+    #c1d1c3
+  );
+}
+.deskScene .hall.live .standInfo {
+  bottom: 12px;
+}
+.deskScene .floorTools {
+  top: 14px;
+  left: 14px;
+  right: auto;
+  bottom: auto;
+}
+.deskScene .deskAlert {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  background: var(--highlight);
+  border: 1px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  color: var(--ink);
+}
+.deskSheet {
+  overflow-y: auto;
+  padding: clamp(20px, 4vh, 46px) clamp(22px, 2.3vw, 36px);
+  border-left: 1px solid var(--ink);
+  background: var(--paper);
+}
+.deskMoney {
+  align-items: flex-end;
+}
+.deskMoney > div:last-child {
+  text-align: right;
+}
+.deskMoney strong {
+  font-size: clamp(34px, 3vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.18;
+  color: #08744d;
+}
+.deskMoney strong[data-loss="true"] {
+  color: #b53317;
+}
+.deskMoney b {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+  line-height: 1.5;
+}
+.deskKicker,
+.deskSums {
+  color: var(--muted);
+}
+.deskSums {
+  padding-top: 10px;
+  font-size: 14px;
+}
+.deskSums b {
+  color: var(--ink);
+  font-weight: 630;
+}
+.deskSales {
+  padding: 24px 0 28px;
+  border-bottom: 1px dashed #999489;
+}
+.deskSales span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.deskTrack {
+  height: 10px;
+  background: #e5e1d6;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.deskTrack div {
+  height: 100%;
+  background: var(--cobalt);
+  transition: width 0.4s ease;
+}
+.deskCall {
+  padding-top: clamp(20px, 4vh, 40px);
+}
+.deskCall .deskKicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: 0.035em;
+}
+.deskKicker span {
+  background: var(--highlight);
+  padding: 5px 7px;
+  border-radius: 3px;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.deskCall h2 {
+  font-size: clamp(28px, 2.5vw, 36px);
+  font-weight: 790;
+  line-height: 1.03;
+  letter-spacing: -0.05em;
+  margin: 16px 0 12px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.deskCall p {
+  font-size: 16px;
+  line-height: 1.42;
+  margin: 0 0 20px;
+  color: #47443f;
+}
+.deskCall button {
+  width: 100%;
+  min-height: 45px;
+}
+.deskCall .deskNext {
+  background: var(--cobalt);
+  color: white;
+  justify-content: space-between;
+  padding: 17px 19px;
+  font-size: 18px;
+}
+.deskTime {
+  gap: 10px;
+  margin-top: 12px;
+}
+.deskTime button {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  padding: 10px 6px;
+}
+.deskChoice {
+  display: block;
+  margin: 10px 0 0;
+  text-align: left;
+  border: 1px solid var(--ink);
+  padding: 14px 16px;
+  white-space: normal;
+}
+.deskChoice span {
+  font-size: 16px;
+  line-height: 1.25;
+  gap: 8px;
+  letter-spacing: -0.025em;
+}
+.deskChoice b {
+  font: 700 15px/1.15 var(--mono);
+  white-space: nowrap;
+}
+.deskChoice small {
+  display: block;
+  font-size: 14px;
+  font-weight: 450;
+  color: inherit;
+  opacity: 0.88;
+  line-height: 1.3;
+  margin-top: 5px;
+}
+.deskChoice:hover,
+.deskCall .deskNext:hover,
+.deskTools button:hover {
+  background: var(--ink);
+  color: white;
+}
+.deskTools {
+  display: grid;
+  gap: 8px;
+}
+.deskTools button {
+  justify-content: space-between;
+  min-height: 45px;
+  border-color: var(--line);
+}
+@media (max-width: 1060px) {
+  .deskNav button {
+    font-size: 14px;
+    padding: 10px 9px;
+  }
+  .deskSteps i {
+    display: none;
+  }
+  .deskSteps > span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 820px) {
+  .deskGame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(232px, 1fr) auto;
+    overflow-y: auto;
+  }
+  .deskTop {
+    display: block;
+    padding: max(10px, env(safe-area-inset-top)) 14px 9px;
+  }
+  .deskName {
+    gap: 8px;
+  }
+  .deskName > div {
+    flex: 1;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .deskName strong {
+    font-size: 18px;
+  }
+  .deskName span {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .deskName img,
+  .deskName svg {
+    height: 28px;
+    width: 28px;
+  }
+  .deskNav {
+    margin-top: 8px;
+    gap: 2px;
+  }
+  .deskNav button {
+    font-size: 13px;
+    padding: 8px 9px;
+    gap: 4px;
+    min-height: 36px;
+  }
+  .deskNav svg {
+    display: none;
+  }
+  .deskSteps {
+    padding: 0 5px;
+  }
+  .deskSteps > span {
+    padding: 7px 0;
+    font-size: 12px;
+    border-bottom-width: 2px;
+  }
+  .deskSheet {
+    padding: 16px clamp(16px, 5vw, 34px) max(18px, env(safe-area-inset-bottom));
+    overflow: visible;
+    border: 0;
+    border-top: 1px solid var(--ink);
+  }
+  .deskMoney strong {
+    font-size: 29px;
+  }
+  .deskMoney b {
+    font-size: 18px;
+  }
+  .deskSums {
+    font-size: 13px;
+    padding-top: 4px;
+  }
+  .deskSales {
+    padding: 9px 0 12px;
+    font-size: 14px;
+  }
+  .deskSales span {
+    font-size: 13px;
+  }
+  .deskTrack {
+    height: 6px;
+    margin-top: 5px;
+  }
+  .deskCall {
+    padding-top: 13px;
+  }
+  .deskKicker {
+    font-size: 11px;
+  }
+  .deskKicker span {
+    padding: 3px 5px;
+  }
+  .deskCall h2 {
+    font-size: 24px;
+    margin: 9px 0 6px;
+  }
+  .deskCall p {
+    font-size: 14px;
+    margin: 0 0 10px;
+    line-height: 1.3;
+  }
+  .deskCall .deskNext {
+    padding: 12px 14px;
+    font-size: 16px;
+  }
+  .deskTime {
+    margin-top: 8px;
+  }
+  .deskTime button {
+    min-height: 40px;
+  }
+  .deskChoice {
+    margin-top: 7px;
+    padding: 9px 12px;
+  }
+  .deskChoice span,
+  .deskChoice b {
+    font-size: 15px;
+  }
+  .deskChoice small {
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .deskScene .deskAlert {
+    bottom: 8px;
+    left: 10px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .deskScene .floorTools {
+    padding: 4px 6px;
+    top: 6px;
+    left: 6px;
+  }
+  .deskScene .floorTools button {
+    min-height: 30px;
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  .deskScene .floorTools small,
+  .deskScene .floorTools progress {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .deskNav button {
+    font-size: 12px;
+    padding: 7px 6px;
+  }
+  .deskSteps > span {
+    font-size: 11px;
+  }
+  .deskSums {
+    font-size: 12px;
+  }
+}
+
+.deskExpand,
+.deskCall .compareBids {
+  margin-bottom: 12px;
+}
+.deskCall .compareBids + .deskChoice {
+  margin-top: 1px;
+}

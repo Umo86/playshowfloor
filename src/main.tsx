@@ -1,4 +1,8 @@
 import { onWebsite } from "./players";
+import { Suppliers } from "./Suppliers";
+import { Crew } from "./Crew";
+import { Launch } from "./Launch";
+import { ShowOffice, MoreTools } from "./ShowOffice";
 import { TitleScreen } from "./TitleScreen";
 import { Goal, Career } from "./Career";
 import { seasonName } from "./engine/calendar";
@@ -71,6 +75,7 @@ import { avatar } from "./models";
 import { World } from "./World";
 import "./identity.css";
 import "./personality.css";
+import "./show-office.css";
 document.title = title;
 function Files({ g }: { g: Game }) {
   const [slots, setSlots] = useState<(Game | null)[]>([]);
@@ -82,6 +87,17 @@ function Files({ g }: { g: Game }) {
   useEffect(load, []);
   return (
     <>
+      {g.phase === "plan" && (
+        <button
+          className="primary"
+          onClick={() => {
+            edit({ simple: !g.simple });
+            ui({ panel: "", speed: 0 });
+          }}
+        >
+          {g.simple ? "Switch to detailed game" : "Switch to simple game"}
+        </button>
+      )}
       <h3>{editions[edition].name} edition</h3>
       {onWebsite && (
         <a href="/#account" className="playerLink">
@@ -222,9 +238,14 @@ function App() {
     if (g.phase !== "plan" || g.replacement) setDesign(false);
   }, [g.phase, g.replacement]);
   useEffect(() => {
-    if (pending && ready && !home)
-      ui({ speed: 0, notice: "", panel: "Director’s desk" });
-  }, [pending, g.phase, g.day, g.period, g.week, ready, home]);
+    if (pending && ready && !home) {
+      if (g.simple) {
+        setDesign(false);
+        ui({ speed: 0, notice: "" });
+      } else ui({ speed: 0, notice: "", panel: "Director’s desk" });
+    }
+  }, [pending, g.phase, g.day, g.period, g.week, ready, home, g.simple]);
+
   useEffect(() => {
     if (
       p ||
@@ -333,6 +354,7 @@ function App() {
       }
     >
       {!home &&
+        !g.simple &&
         !g.replacement &&
         ((g.phase === "plan" && !design) || g.phase === "post") && (
           <World g={g} home={home} />
@@ -341,15 +363,28 @@ function App() {
         <TitleScreen
           g={g}
           quick={() => {
-            update(sign);
+            update((s) => {
+              s.simple = false;
+              sign(s);
+            });
             setDesign(true);
             ui({ home: false, speed: 0 });
           }}
         />
+      ) : g.phase === "setup" && g.simple && !g.replacement ? (
+        <Launch g={g} />
       ) : g.phase === "setup" || g.replacement ? (
         <Setup g={g} />
       ) : ["results", "lost"].includes(g.phase) ? (
         <Results g={g} />
+      ) : g.simple && !(design && g.phase === "plan") ? (
+        <ShowOffice
+          g={g}
+          build={() => {
+            setDesign(true);
+            if (!pending && !speed) setSpeed(1);
+          }}
+        />
       ) : g.phase !== "plan" ? (
         <ShowDay g={g} />
       ) : design ? (
@@ -538,7 +573,13 @@ function App() {
                 <X />
               </button>
             </div>
-            {p === "Career" ? (
+            {p === "Compare quotes" ? (
+              <Suppliers g={g} />
+            ) : p === "Crew" ? (
+              <Crew g={g} />
+            ) : p === "More" ? (
+              <MoreTools g={g} />
+            ) : p === "Career" ? (
               <Career g={g} />
             ) : p === "Director’s desk" ? (
               <DirectorDesk g={g} />

@@ -1,0 +1,161 @@
+.receiptPage {
+  height: 100%;
+  display: flex;
+  overflow: auto;
+  padding: clamp(10px, 3vw, 28px);
+}
+.showReceipt {
+  --gutter: clamp(18px, 5.6vw, 32px);
+  width: min(100%, 552px);
+  margin: auto;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow);
+  background: var(--paper);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.receiptBanner {
+  position: relative;
+  isolation: isolate;
+  padding: 22px 42% 22px var(--gutter);
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.receiptBanner[data-season="Autumn"] {
+  background: var(--ink);
+}
+.receiptBanner .seasonArt {
+  width: 48%;
+}
+.receiptBanner span,
+.receiptTotals h2 {
+  display: block;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  font: 700 12px/1.35 var(--mono);
+}
+.receiptBanner span:first-of-type {
+  color: #ffd27c;
+}
+.receiptBanner h1 {
+  margin: 6px 0;
+  font-size: clamp(25px, 5vw, 34px);
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+.receiptTotals {
+  padding: 24px var(--gutter);
+}
+.receiptTotals strong {
+  display: block;
+  margin-top: 4px;
+  color: #106344;
+  font:
+    850 clamp(30px, 10vw, 62px)/1.1 Archivo,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+}
+.receiptTotals strong[data-loss="true"] {
+  color: #b83218;
+}
+.receiptTotals dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 14px;
+  margin: 16px 0 12px;
+}
+.receiptTotals dd {
+  display: contents;
+}
+.receiptTotals dd i {
+  height: 8px;
+  background: var(--cobalt);
+  border-radius: 2px;
+}
+.receiptTotals dd:last-child i {
+  background: var(--highlight);
+}
+.receiptTotals dd b {
+  text-align: right;
+}
+.showReceipt p {
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.receiptBooking {
+  padding: 20px var(--gutter) 10px;
+  border-top: 2px dashed var(--line);
+  background: #fcf8ef;
+}
+.receiptBooking .split {
+  gap: 5px 12px;
+  flex-wrap: wrap;
+}
+.receiptBooking h3 {
+  margin: 0;
+  font-size: 21px;
+}
+.receiptBooking p {
+  margin: 7px 0 12px;
+}
+.receiptBooking .receiptRecovery {
+  border-left: 3px solid var(--highlight);
+  padding-left: 10px;
+  color: var(--ink);
+}
+.showReceipt button.receiptStart {
+  width: 100%;
+  margin-top: 18px;
+  padding: 14px 10px;
+  border: none;
+  background: var(--highlight);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 780;
+}
+.showReceipt button.receiptStart:hover {
+  background: #ffcf61;
+}
+.receiptLinks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.receiptLinks button,
+.seasonSheet button.receiptBack {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--cobalt);
+  min-height: 40px;
+}
+.receiptLinks button {
+  padding: 6px 0;
+}
+.receiptLinks button:hover,
+.seasonSheet button.receiptBack:hover {
+  text-decoration: underline;
+}
+@media (max-height: 690px), (max-width: 420px) {
+  .receiptBanner,
+  .receiptTotals {
+    padding-block: 16px;
+  }
+  .receiptBooking {
+    padding-block: 14px 4px;
+  }
+  .receiptTotals dl {
+    margin-block: 12px 9px;
+  }
+}

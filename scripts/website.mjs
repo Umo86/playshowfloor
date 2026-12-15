@@ -119,6 +119,7 @@ try {
     .getByRole("link", { name: /Play the game/ })
     .click();
   await button(p, "Play free");
+  await button(p, "Full setup");
   await button(p, "Continue");
   await p.locator(".community summary").click();
   await p.locator(".recruit").getByText("Alex Walker").waitFor();

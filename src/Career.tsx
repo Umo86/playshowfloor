@@ -207,7 +207,7 @@ export function SeasonReview({ g, grade }: { g: Game; grade: string }) {
       <div className="seasonBanner" data-season={g.season}>
         <SeasonArt season={g.season} />
         <div className="ticketLabel">
-          Edition {String(g.edition).padStart(2, "0")} · {g.company}
+          Edition {String(g.edition).padStart(2, "0")} · {g.name}
         </div>
         <h1>{annual ? g.year + " in review" : seasonName(g)}</h1>
         <div className="seasonByline">

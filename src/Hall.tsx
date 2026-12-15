@@ -6,7 +6,7 @@ import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Undo2, Redo2, RotateCw, Copy, Trash2, X } from "./Icons";
 import { catalogue, codes, prices, status, tones } from "./data/hall";
-import { firms, personalities } from "./data/people";
+import { exhibitorName, personalities } from "./data/people";
 import {
   arrange,
   width,
@@ -199,7 +199,7 @@ function NewBookings({ model, items }: { model: T.Group; items: Item[] }) {
   return (
     <mesh ref={ring} visible={false} rotation-x={-Math.PI / 2}>
       <ringGeometry args={[0.91, 1, 48]} />
-      <meshBasicMaterial color="#d7ff4e" transparent depthWrite={false} />
+      <meshBasicMaterial color="#ffbe33" transparent depthWrite={false} />
     </mesh>
   );
 }
@@ -240,7 +240,7 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
     { block: b, box, plant, cyl, build } = kit(),
     bad = issues(items, n),
     c = (n - 1) / 2;
-  b(c, -0.125, c, n + 0.1, 0.2, n + 0.1, "#383538");
+  b(c, -0.125, c, n + 0.1, 0.2, n + 0.1, "#182332");
   b(c, 0.37, -0.55, n, 0.9, 0.12, "#ded5bc");
   b(-0.55, 0.38, c, 0.12, 0.9, n, "#ded5bc");
   for (let i = 0; i < n; i++) {
@@ -258,11 +258,32 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
               .setHSL(0.58 * (1 - heat(items, i, j)), 0.75, 0.63)
               .getStyle()
           : k
-            ? "#686570"
+            ? "#354765"
             : (i + j) % 2
-              ? "#e9dfc8"
-              : "#f2ecdc",
+              ? "#eee6d5"
+              : "#faf5e6",
       );
+    }
+    // Wayfinding follows the same module as the plan.
+    if (i % 4 === 0 && !hot) {
+      for (let j = 2; j < n; j += 4)
+        for (const across of [false, true]) {
+          const x = across ? j : i,
+            z = across ? i : j;
+          for (const side of [-1, 1]) {
+            const offset = 0.07 * side;
+            b(
+              x + (across ? 0 : offset),
+              0.002,
+              z + (across ? offset : 0),
+              0.055,
+              0.01,
+              0.2,
+              "#b6cce0",
+              (across ? Math.PI / 2 : 0) - side * 0.73,
+            );
+          }
+        }
     }
     if (i % 4 === 2) {
       for (const side of [false, true]) {
@@ -325,7 +346,7 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
     }
     part(0, 0.024, 0, 0.95, 0.05, 0.95, tone);
     if (a.level) {
-      const accent = ["#d3f56a", "#6de7ec", "#ffd462"][a.level - 1];
+      const accent = ["#ffd462", "#6de7ec", "#ef8455"][a.level - 1];
       for (const d of [-1, 1]) {
         part(0.46 * d, 0.067, 0, 0.04, 0.056, 0.96, accent);
         part(0, 0.067, 0.46 * d, 0.96, 0.056, 0.04, accent);
@@ -347,7 +368,7 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
       continue;
     }
     if (k < 2) {
-      const brand = ["#fa8856", "#217786", "#efbe41", "#db5142", "#4d80b1"][
+      const brand = ["#f37b4b", "#11836b", "#ffb61f", "#ed4425", "#304cd0"][
         Math.abs(a.id) % 5
       ];
       part(0, 0.34, -0.39, 0.89, 0.61, 0.06, "#fffcf1");
@@ -505,7 +526,7 @@ export function Hall({ g, live = false, place, zoomed }: HallProps) {
         const index = plan.jobs.indexOf(target);
         say(
           sent
-            ? "Next crew assigned · " + firms[target.id % firms.length]
+            ? "Next crew assigned · " + exhibitorName(target.id, g.type)
             : index < Math.floor(clock.current / cycle) * plan.crews
               ? "Work complete"
               : "Crew on site",
@@ -834,7 +855,7 @@ export function Hall({ g, live = false, place, zoomed }: HallProps) {
       {chosen && (
         <button className="standInfo" onClick={() => S(-99999)}>
           <span>
-            {stand ? firms[stand.id % firms.length] : catalogue[chosen.k]}
+            {stand ? exhibitorName(stand.id, g.type) : catalogue[chosen.k]}
             <small>
               {stand &&
                 area(g, stand.size) +

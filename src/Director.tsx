@@ -4,7 +4,7 @@ import React from "react";
 import { briefing, rule, directorSummary } from "./engine/director";
 import { type Game, staffName } from "./engine/game";
 import { departments } from "./data/config";
-import { update, ui, notify } from "./store";
+import { update, ui, notify, panel } from "./store";
 import { Portrait } from "./Pat";
 import { gb } from "./Setup";
 import { ArrowRight } from "./Icons";
@@ -29,6 +29,10 @@ export function effects(a: Option) {
 }
 export function DirectorDesk({ g }: { g: Game }) {
   const b = briefing(g);
+  const describe = (c: Option) =>
+    b?.kind
+      ? effects({ ...c, visitors: 0, mood: 0, energy: 0, score: 0 })
+      : effects(c);
   const sender =
     b?.hr !== undefined || b?.source
       ? undefined
@@ -58,6 +62,14 @@ export function DirectorDesk({ g }: { g: Game }) {
           <h2 className="mt-3">{b.title}</h2>
           {b.detail && <div className="callDetail">{b.detail}</div>}
           <p>{b.text}</p>
+          {b.kind === "suppliers" && (
+            <button
+              className="compareBids"
+              onClick={() => panel("Compare quotes")}
+            >
+              Compare all six services
+            </button>
+          )}
           {b.choices.map((c, i) => (
             <button
               key={i}
@@ -66,14 +78,14 @@ export function DirectorDesk({ g }: { g: Game }) {
                 update((s) => rule(s, i));
                 ui({ panel: "", speed: b.hr !== undefined ? 0 : 1 });
                 if (g.phase === "plan" && g.week > 1)
-                  notify(c.label + " · " + effects(c));
+                  notify(c.label + " · " + describe(c));
               }}
             >
               <i aria-hidden="true">{String.fromCharCode(65 + i)}</i>
               <span>
                 {c.label}
                 <small>
-                  {effects(c)}
+                  {describe(c)}
                   {b.source && c.cash !== 0 && (
                     <strong className="cashAfter">
                       Cash after · {gb(g.cash + c.cash)}

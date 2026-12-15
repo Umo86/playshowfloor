@@ -1,3 +1,6 @@
+import { limitLevels } from "./engine/personality";
+import { briefing } from "./engine/director";
+import { week, playTime } from "./engine/planning";
 import { create } from "zustand";
 import { review } from "./data/entitlements";
 import { editions } from "./data/editions";
@@ -8,12 +11,11 @@ import { makeLogo } from "./Brand";
 export { edition };
 export const pro = false;
 export function fresh() {
-  const g = initial(crypto.getRandomValues(new Uint32Array(1))[0]);
+  const g = initial(crypto.getRandomValues(new Uint32Array(1))[0], true);
   g.cash = review.startingCash;
   g.opening = g.cash;
   g.low = native;
   g.logo = makeLogo(0, 0, 0, g.brand);
-  g.companyLogo = makeLogo(1, 1, 0, ["#ec714d", "#ffdc76"]);
   return g;
 }
 export const useGame = create(() => ({
@@ -40,10 +42,31 @@ export function save(g: Game, slot = 0) {
 export function update(fn: (g: Game) => void) {
   const g = structuredClone(useGame.getState().g);
   fn(g);
+  g.team.forEach(limitLevels);
   g.stamp = Date.now();
   ui({ g });
   void save(g);
 }
+export function advanceHour() {
+  const g = useGame.getState().g;
+  if (g.phase !== "plan") return;
+  if (briefing(g)) {
+    ui({ panel: g.simple ? "" : "Director’s desk", speed: 0 });
+    notify("Make the show decision before advancing time.");
+    return;
+  }
+  ui({ speed: 0 });
+  update((s) => {
+    s.running = false;
+    if (s.clock + 1 >= review.seconds) week(s);
+    else playTime(s, 1);
+  });
+  const next = useGame.getState().g;
+  if (next.phase !== "plan" || briefing(next)) {
+    ui({ panel: next.simple ? "" : "Director’s desk" });
+  } else notify("One working hour passed.");
+}
+
 export const edit = (p: Partial<Game>) => update((g) => Object.assign(g, p));
 export const panel = (panel: string) => ui({ panel });
 export const read = async (slot = 0) => {

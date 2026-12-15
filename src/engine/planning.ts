@@ -1,3 +1,7 @@
+import { lifeKind, startLife, isLifeKind } from "./life.ts";
+import { listed } from "./layout.ts";
+import { capacity } from "./formulas.ts";
+import { sold } from "./game.ts";
 import { holidayWeek } from "./calendar.ts";
 import { incoming, interruption, interruptAt, withhold } from "./business.ts";
 import { tick } from "./office.ts";
@@ -7,10 +11,10 @@ import { income, fillPlot, liveSales } from "./tycoon.ts";
 import { beginSite } from "./show.ts";
 import { briefing } from "./director.ts";
 import { weekly, type Game, log } from "./game.ts";
-import { firms } from "../data/people.ts";
+import { exhibitorName } from "../data/people.ts";
 export function playTime(g: Game, seconds: number) {
   if (g.phase !== "plan" || g.replacement || briefing(g)) return;
-  const call = !resolved(g) && interruption(g);
+  const call = !resolved(g) && (interruption(g) || lifeKind(g));
   const at = interruptAt(g);
   const end = Math.min(rules.seconds, g.clock + seconds);
   if (call && g.clock < at && end >= at) {
@@ -21,7 +25,8 @@ export function playTime(g: Game, seconds: number) {
       before = g.leads;
       liveSales(g);
     } while (before !== g.leads);
-    incoming(g, call);
+    if (isLifeKind(call)) startLife(g, call);
+    else incoming(g, call);
     if (g.business.call) return;
   }
   tick(g, end - g.clock);
@@ -29,6 +34,9 @@ export function playTime(g: Game, seconds: number) {
 }
 export function week(g: Game, run = false) {
   if (g.phase !== "plan" || g.replacement || briefing(g)) return;
+  const threshold = capacity(g.gross) * 0.88;
+  const room = sold(g) < threshold;
+  const inventory = g.customPlan && g.items.some(listed);
   do {
     playTime(g, rules.seconds);
     if (briefing(g)) return;
@@ -49,7 +57,7 @@ export function week(g: Game, run = false) {
         (r) => r.week === holidayWeek(g) && r.choice === 2,
       );
       const s = g.team.find((s) => s.id === holiday?.staffId);
-      if (s) {
+      if (s && !s.weeksAway) {
         s.off = true;
         s.away = "On holiday";
         s.note = "Taking the rearranged family trip.";
@@ -58,10 +66,21 @@ export function week(g: Game, run = false) {
     const decision = briefing(g);
     log(g, decision ? "Decision needed · " + decision.title : lead(g));
     if (decision) return;
-  } while (run && g.cash >= 0 && !g.team.some((s) => s.off || s.energy < 30));
+    if (
+      run &&
+      g.simple &&
+      ((inventory && !g.items.some(listed)) ||
+        (room && sold(g) >= threshold && g.week > 3))
+    )
+      return;
+  } while (
+    run &&
+    (g.cash >= 0 || (g.loan && g.simple)) &&
+    (g.simple || !g.team.some((s) => s.off || s.energy < 30))
+  );
 }
 export function lead(g: Game) {
-  const firm = firms[(g.seed + g.week) % firms.length];
+  const firm = exhibitorName(g.offset, g.type);
   return [
     firm + " is asking about a corner stand.",
     firm + " will review the quote next week.",

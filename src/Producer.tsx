@@ -106,7 +106,7 @@ export function Producer({ g }: { g: Game }) {
   const data = [
     {
       line: g.replacement
-        ? "The board dismissed the previous director. Name their successor. Your team, show and bookings stay with you."
+        ? "Choose the next Event Director. Your team, show and bookings stay with you."
         : "Split 100 points to shape how you lead.",
       q: "What does my avatar change?",
       answer:
@@ -122,10 +122,10 @@ export function Producer({ g }: { g: Game }) {
       line:
         "Hello, " +
         (g.player.trim().split(/\s+/)[0] || "Director") +
-        ". Pick a show name people will remember. Your logo and colours go on the pass and around the hall.",
+        ". Choose a name visitors will remember and a logo they can spot across the hall.",
       q: "How do I brand the show?",
       answer:
-        "Try a bold mark that reads from the other side of an aisle. Choose your colours first, then make a logo below. Your company logo stays separate.",
+        "Choose your colours, add the show’s initials and press Make logo. You can also upload your own design.",
     },
     {
       line: t.public
@@ -156,9 +156,9 @@ export function Producer({ g }: { g: Game }) {
           ". Choose Edit team to cover those jobs."
         : "After the deposit we’ll have " +
           cost(after) +
-          ". Wages and overheads will cost " +
+          ". Weekly show costs come to " +
           cost(total(runningCosts(g))) +
-          " a week.",
+          ".",
       q: "How should I split the budget?",
       answer:
         "For this hall I’d start with " +

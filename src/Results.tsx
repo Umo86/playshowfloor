@@ -1,16 +1,20 @@
 import { CostSheet } from "./Finance";
 import { SeasonReview } from "./Career";
+import { SeasonArt } from "./SeasonArt";
+import { ArrowRight } from "./Icons";
 import React from "react";
 import type { Game } from "./engine/game";
 import { report } from "./engine/game";
+import { seasonName } from "./engine/calendar";
 import { Explainer } from "./Explainer";
 import { area, ink } from "./Setup";
 import { offers } from "./data/editions";
 import { months, types, title } from "./data/config";
-import { venues } from "./data/venues";
-import { achievements } from "./engine/progression";
+import { disclaimer, venues } from "./data/venues";
+import { achievements, startNext } from "./engine/progression";
 import { exportFile } from "./platform";
-import { ui, notify } from "./store";
+import { ui, notify, restore } from "./store";
+import "./results-simple.css";
 
 const gbp = (value: number) => `£${Math.round(value).toLocaleString("en-GB")}`;
 const number = (value: number) => Math.round(value).toLocaleString("en-GB");
@@ -144,7 +148,108 @@ function downloadSummary(
   } else save();
 }
 
+const balance = (v: number) =>
+  (Math.round(v) < 0 ? "−" : "") + gbp(Math.abs(v));
+
+function ShowReceipt({ g, expand }: { g: Game; expand: () => void }) {
+  const r = report(g);
+  const cancelled = g.phase === "lost";
+  const net = Math.round(g.received - g.cost);
+  const largest = Math.max(1, g.received, g.cost);
+  // Preview the exact booking the start button will save, including recovery.
+  const next = React.useMemo(() => startNext(g), [g]);
+  return (
+    <div className="receiptPage">
+      <article className="showReceipt" aria-label="Show results">
+        <div className="receiptBanner" data-season={g.season}>
+          <SeasonArt season={g.season} />
+          <span>{seasonName(g)}</span>
+          <h1>{g.name}</h1>
+          <span>{cancelled ? "Show cancelled" : "Show complete"}</span>
+        </div>
+        <div className="receiptTotals">
+          <h2>
+            {net < 0 ? "Show loss" : net > 0 ? "Show profit" : "Break-even"}
+            <strong data-loss={net < 0}>{balance(net)}</strong>
+          </h2>
+          <dl>
+            <dt>Income</dt>
+            <dd>
+              <i
+                aria-hidden="true"
+                style={{ width: (100 * g.received) / largest + "%" }}
+              />
+              <b>{gbp(g.received)}</b>
+            </dd>
+            <dt>Costs</dt>
+            <dd>
+              <i
+                aria-hidden="true"
+                style={{ width: (100 * g.cost) / largest + "%" }}
+              />
+              <b>{gbp(g.cost)}</b>
+            </dd>
+          </dl>
+          <p>
+            {cancelled
+              ? (g.red >= 4
+                  ? "Four weeks below the credit limit closed the show. "
+                  : "") +
+                "Refunds and " +
+                gbp(g.paidHire) +
+                " in venue payments are included in costs."
+              : g.stands.length
+                ? number(g.stands.length) +
+                  (g.stands.length === 1
+                    ? " stand earned "
+                    : " stands earned ") +
+                  gbp(r.income) +
+                  " in sales. " +
+                  number(r.visitors) +
+                  " visitors attended."
+                : "No stands sold. Try a lower price or put more space on sale."}
+          </p>
+        </div>
+        <div className="receiptBooking">
+          <div className="split">
+            <h3>{seasonName(next)}</h3>
+            <b>
+              {number(next.returning)}{" "}
+              {next.returning === 1 ? "renewal" : "renewals"}
+            </b>
+          </div>
+          <p>
+            Same venue in {venues[next.venue].city} · {gbp(next.paidHire)}{" "}
+            deposit
+            {next.received > 0 && " · " + gbp(next.received) + " from renewals"}
+          </p>
+          {next.investment > 0 && (
+            <p className="receiptRecovery">
+              A recovery partner adds {gbp(next.investment)}. Your reputation
+              drops by up to 8 points.
+            </p>
+          )}
+          <div className="split">
+            <span>Cash after booking</span>
+            <strong>{balance(next.cash)}</strong>
+          </div>
+          <button className="receiptStart" onClick={() => restore(next)}>
+            Start {seasonName(next)} <ArrowRight size={18} />
+          </button>
+          <div className="receiptLinks">
+            <button onClick={expand}>Full report</button>
+            <button onClick={() => ui({ panel: "Files" })}>Files</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  );
+}
+
 export function Results({ g }: { g: Game }) {
+  const [full, setFull] = React.useState(false);
+  if (g.simple && !full)
+    return <ShowReceipt g={g} expand={() => setFull(true)} />;
   const r = report(g);
   const net = g.received - g.cost;
   const sponsor =
@@ -178,6 +283,11 @@ export function Results({ g }: { g: Game }) {
       @media(prefers-reduced-motion:reduce){.results-page *{animation:none!important}}
     `}</style>
       <section className="paper seasonSheet">
+        {g.simple && (
+          <button className="receiptBack" onClick={() => setFull(false)}>
+            ← Back to summary
+          </button>
+        )}
         <SeasonReview g={g} grade={grade} />
         <div className="seasonMore">
           <div className="split">
@@ -373,10 +483,7 @@ export function Results({ g }: { g: Game }) {
               </button>
             </div>
           )}
-          <p className="r-footnote">
-            Venue names and approximate sizes are real. Prices, availability and
-            events are fictional. Not affiliated with or endorsed by any venue.
-          </p>
+          <p className="r-footnote">{disclaimer}</p>
         </div>
       </section>
     </div>

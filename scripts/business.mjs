@@ -67,6 +67,7 @@ try {
     try {
       await p.goto(url);
       await click("Play free");
+      await click("Full setup");
       await click("Customise character");
       await p.locator('input[aria-label="Character photo"]').setInputFiles({
         name: "sample.png",

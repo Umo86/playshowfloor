@@ -347,7 +347,7 @@ export function LogoEditor({ logo, change, colours }: LogoEditorProps) {
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <input
-            aria-label="Logo initials"
+            aria-label="Show initials"
             placeholder="Initials"
             maxLength={6}
             style={{ width: 90, margin: 0, fontSize: 12 }}
@@ -370,6 +370,7 @@ export function LogoEditor({ logo, change, colours }: LogoEditorProps) {
           </button>
           <input
             ref={input}
+            aria-label="Show logo file"
             type="file"
             accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg"
             onChange={(e) => {

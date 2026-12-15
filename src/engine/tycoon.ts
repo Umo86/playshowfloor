@@ -2,7 +2,7 @@ import { midpoint } from "./calendar.ts";
 import { listed, overlaps } from "./layout.ts";
 import { bookListing } from "./game.ts";
 import { venues } from "../data/venues.ts";
-import { firms } from "../data/people.ts";
+import { exhibitorName } from "../data/people.ts";
 import { skillFor, leadership } from "./personality.ts";
 import { types } from "../data/config.ts";
 import { capacity, random } from "./formulas.ts";
@@ -128,8 +128,9 @@ export function liveSales(g: Game, clock = g.clock) {
   // One draw per lead, independent of animation speed and time spent in the builder.
   const buyer = random(g.seed + g.week * 331 + g.leads * 811)();
   const rep = team[g.leads % team.length];
-  const skill = skillFor(rep) * leadership(g, 0);
-  const fit = (skillFor(rep) - rep.skill) / 200 + (leadership(g, 0) - 1) / 2;
+  const ability = rep.covered ? power(rep) : skillFor(rep);
+  const skill = ability * leadership(g, 0);
+  const fit = (ability - rep.skill) / 200 + (leadership(g, 0) - 1) / 2;
   const ceiling =
     Math.min(2.5, (1.25 + 1.25 * buyer ** 4) * (1 + fit)) *
     types[g.type].reference;
@@ -156,7 +157,7 @@ export function liveSales(g: Game, clock = g.clock) {
   money(g, paid);
   log(
     g,
-    firms[id % firms.length] +
+    exhibitorName(id, g.type) +
       " booked " +
       size +
       " sqm · +£" +

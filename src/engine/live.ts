@@ -1,3 +1,4 @@
+import { limitLevels } from "./personality.ts";
 import { cards, type Card } from "../data/cards.ts";
 import { arrange, width, issues } from "./plan.ts";
 import { types } from "../data/config.ts";
@@ -97,7 +98,10 @@ export function decide(g: Game, index: number) {
   money(g, c.cash);
   g.reach += impact(c.visitors);
   g.bonus += impact(c.score);
-  g.team.forEach((s) => (s.morale = clamp(s.morale + impact(c.mood))));
+  g.team.forEach((s) => {
+    s.morale = clamp(s.morale + impact(c.mood));
+    limitLevels(s);
+  });
   g.card = -1;
   log(g, card.title + " · " + c.label);
 }
@@ -144,6 +148,7 @@ export function advanceGame(g: Game, run = false, events = true) {
   g.team.forEach((s) => {
     s.busy = Math.max(0, s.busy - 1);
     s.energy = clamp(s.energy + (g.period === 4 ? 13 : -2));
+    limitLevels(s);
   });
   for (const i of g.incidents) {
     g.bonus -= 2;

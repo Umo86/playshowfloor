@@ -1,5 +1,14 @@
 import React from "react";
-import { annualPay, runningCosts, total } from "./engine/accounts";
+import {
+  annualPay,
+  deskCapacity,
+  runningCosts,
+  total,
+} from "./engine/accounts";
+import { buyFurniture, officeBenefit } from "./engine/wellbeing";
+import { Check } from "./Icons";
+import "./furnish.css";
+import { availability, CareActions, pendingPersonnel } from "./Crew";
 import { ProfileReadout } from "./Personality";
 import { skillFor } from "./engine/personality";
 import {
@@ -60,51 +69,6 @@ export function Person({ g, id }: { g: Game; id: number }) {
     });
     if (message) notify(message);
   };
-  const action = (
-    kind: "coffee" | "praise" | "checkin" | "overtime" | "leave",
-  ) =>
-    update((state) => {
-      const person = state.team.find((member) => member.id === id);
-      if (!person) return;
-      if (kind === "coffee") {
-        if (state.mode !== 2 && state.cash < 35) return;
-        state.cash -= 35;
-        state.cost += 35;
-        person.needs[0] = Math.min(100, person.needs[0] + 12);
-        person.needs[1] = Math.min(100, person.needs[1] + 8);
-        person.note = "A proper cup of tea and a moment to reset.";
-      }
-      if (kind === "praise") {
-        person.morale = Math.min(
-          100,
-          person.morale +
-            (person.traits.includes(6) || state.avatar.slice(9, 11).includes(6)
-              ? 17
-              : person.morale < 45
-                ? 7
-                : 12),
-        );
-        person.needs[4] = Math.min(100, person.needs[4] + 16);
-        person.note = "Good work noticed. It makes a difference.";
-      }
-      if (kind === "checkin") {
-        person.needs[2] = Math.min(100, person.needs[2] + 14);
-        person.needs[3] = Math.min(100, person.needs[3] + 8);
-        person.morale = Math.min(100, person.morale + 4);
-        person.note = "Had a useful check-in with the organiser.";
-      }
-      if (kind === "overtime") {
-        person.over = 3;
-        person.energy = Math.max(0, person.energy - 10);
-        person.note = "Staying late for the push. Keep an eye on their energy.";
-      }
-      if (kind === "leave") {
-        person.off = true;
-        person.energy = Math.min(100, person.energy + 14);
-        person.needs[0] = Math.min(100, person.needs[0] + 10);
-        person.note = "Taking a well-earned day away from the inbox.";
-      }
-    });
   const relationships = bondList.length ? (
     bondList.map(({ other, amount }) => (
       <div className="split line" key={other!.id}>
@@ -141,16 +105,19 @@ export function Person({ g, id }: { g: Game; id: number }) {
             {cash(s.pay)}/yr · {cash(s.pay / 52)}/week
           </small>
         </div>
-        <button onClick={() => panel("")}>Close</button>
+        {g.simple ? (
+          <button onClick={() => panel("Crew")}>Back to crew</button>
+        ) : (
+          <button onClick={() => panel("")}>Close</button>
+        )}
       </div>
       <p style={quiet}>
         {s.pronouns} {s.bio || cvs[s.id % cvs.length]} ·{" "}
-        {s.traits.map((t) => traits[t]).join(" / ")}{" "}
-        {s.wait ? `Joining in ${s.wait} weeks.` : ""}
+        {s.traits.map((t) => traits[t]).join(" / ")}
       </p>
       <ProfileReadout person={s} staff={s} />
       <div className="split">
-        <b>{moodName(s)}</b>
+        <b>{s.wait || s.off ? availability(s) : moodName(s)}</b>
         <b>{Math.round(mood(s))} / 100</b>
       </div>
       <div
@@ -210,7 +177,11 @@ export function Person({ g, id }: { g: Game; id: number }) {
         </div>
       </div>
       <div style={box}>
-        <h3>Give them a focus</h3>
+        <h3>Check in</h3>
+        <CareActions key={s.id} g={g} s={s} full />
+      </div>
+      <div style={box}>
+        <h3>Assign a priority</h3>
         <div className="row" style={{ flexWrap: "wrap" }}>
           {depFocus.map((item, index) => (
             <button
@@ -221,7 +192,8 @@ export function Person({ g, id }: { g: Game; id: number }) {
                 changeStaff(
                   (person) => {
                     person.focus = index;
-                    person.note = `Today's focus: ${item}.`;
+                    if (!person.lastCare)
+                      person.note = `Today's focus: ${item}.`;
                   },
                   `${staffLabel(s)} is focused on ${item.toLowerCase()}.`,
                 )
@@ -233,70 +205,11 @@ export function Person({ g, id }: { g: Game; id: number }) {
         </div>
       </div>
       <div style={box}>
-        <h3>Check in</h3>
-        <p style={quiet}>
-          Small gestures steady the team; overtime brings a short-lived push and
-          uses energy.
-        </p>
+        <h3>Employment</h3>
         <div className="row" style={{ flexWrap: "wrap" }}>
-          <button
-            style={button}
-            disabled={g.mode !== 2 && g.cash < 35}
-            onClick={() => action("coffee")}
-          >
-            Tea and a breather · £35
-          </button>
-          <button style={button} onClick={() => action("praise")}>
-            Recognise good work
-          </button>
-          <button style={button} onClick={() => action("checkin")}>
-            Have a proper chat
-          </button>
-          <button style={button} onClick={() => action("overtime")}>
-            Ask for overtime · 3 weeks
-          </button>
-          <button style={button} onClick={() => action("leave")}>
-            Send home · time off
-          </button>
-          <button
-            onClick={() =>
-              changeStaff((x) => {
-                x.needs[3] = Math.min(100, x.needs[3] + 12);
-                x.needs[4] = Math.min(
-                  100,
-                  x.needs[4] + (x.morale > 55 ? 5 : -4),
-                );
-                x.note = "Feedback taken on board.";
-              }, "Feedback given")
-            }
-          >
-            Coach & give feedback
-          </button>
-          <button
-            disabled={s.skill >= 95}
-            onClick={() =>
-              update((a) => {
-                const x = a.team.find((t) => t.id === id)!;
-                x.skill = Math.min(95, x.skill + 3);
-                a.cash -= 2800;
-                a.cost += 2800;
-              })
-            }
-          >
-            Train · £2,800
-          </button>
-          <button
-            onClick={() =>
-              changeStaff((x) => {
-                x.pay += 2000;
-                x.morale = Math.min(100, x.morale + 10);
-              }, "Pay increased")
-            }
-          >
-            Raise · £2,000/year
-          </button>
           <select
             aria-label="Reassign"
+            disabled={s.off || pendingPersonnel(g, s)}
             value={s.dep}
             onChange={(e) =>
               changeStaff((x) => {
@@ -319,10 +232,13 @@ export function Person({ g, id }: { g: Game; id: number }) {
             ))}
           </select>
           <button
-            disabled={!!g.business.call && g.business.target === s.id}
+            disabled={s.off || pendingPersonnel(g, s)}
             onClick={() => {
               if (confirm("Pay four weeks of notice and let them go?")) {
                 update((a) => {
+                  const person = a.team.find((t) => t.id === id);
+                  if (!person || person.off || pendingPersonnel(a, person))
+                    return;
                   a.team = a.team.filter((t) => t.id !== id);
                   a.dismissed.push(id);
                   for (const colleague of a.team) delete colleague.bonds[id];
@@ -337,10 +253,13 @@ export function Person({ g, id }: { g: Game; id: number }) {
           </button>
         </div>
         <p style={quiet}>
-          {g.clock > 12 && g.clock < 25 && tasks[activity(s, g.week)] + " · "}
-          {s.note || "Nothing to report."}
+          {!s.wait &&
+            !s.off &&
+            g.clock > 12 &&
+            g.clock < 25 &&
+            tasks[activity(s, g.week)] + " · "}
+          {!s.lastCare && (s.note || "Nothing to report.")}
           {s.over > 0 ? ` Overtime boost: ${s.over} weeks.` : ""}
-          {s.off ? " Away this week." : ""}
         </p>
       </div>
       <div style={box}>
@@ -351,67 +270,82 @@ export function Person({ g, id }: { g: Game; id: number }) {
   );
 }
 
+function spaceBenefit(g: Game, index: number) {
+  if (index !== 0 && index !== 6) return "";
+  const without = { ...g, office: g.office.filter((id) => id !== index) };
+  const withItem = { ...g, office: [...without.office, index] };
+  const desks = deskCapacity(withItem) - deskCapacity(without);
+  const change = Math.round(
+    total(runningCosts(withItem)) - total(runningCosts(without)),
+  );
+  const cost =
+    change === 0
+      ? "No extra rent"
+      : change < 0
+        ? `Save ${cash(-change)}/week`
+        : `Rent & bills +${cash(change)}/week`;
+  return `+${desks} desks · ${cost}`;
+}
+
 export function Furnish({ g }: { g: Game }) {
+  const [receipts, setReceipts] = React.useState<Record<number, string>>({});
+  function purchase(index: number) {
+    update((state) => {
+      const result = buyFurniture(state, index);
+      if (result) setReceipts((previous) => ({ ...previous, [index]: result }));
+    });
+  }
   return (
-    <section style={{ maxWidth: 540, width: "100%" }}>
-      <h2>Office shop</h2>
-      <p style={quiet}>
-        Running costs are {cash(total(runningCosts(g)))}/week. Furniture is a
-        one-off purchase. A larger studio changes the rent and bills.
-      </p>
-      <div style={{ display: "grid", gap: 8 }}>
-        {furniture.map((item, index) => {
-          const count = g.office.filter((id) => id === index).length;
-          const price = costs[index] ?? 0;
-          return (
-            <div
-              className="split line"
-              key={item}
-              style={{ gap: 8, alignItems: "center" }}
-            >
-              <div>
-                <b>{item}</b>
-                <small>
-                  {count ? `Owned · ${count}` : "Not yet installed"}
-                  {index === 0
-                    ? " · 2 seats, saving up to £190/week on overflow desks"
-                    : index === 6 && !count
-                      ? " · 6 more desks · business costs " +
-                        cash(
-                          total(
-                            runningCosts({ ...g, office: [...g.office, 6] }),
-                          ),
-                        ) +
-                        "/wk"
-                      : index === 1
-                        ? " · makes coffee breaks possible"
-                        : index === 2
-                          ? " · a quiet spot for meetings"
-                          : ""}
-                </small>
-              </div>
-              <button
-                style={button}
-                disabled={count > 0 || (g.mode !== 2 && g.cash < price)}
-                onClick={() =>
-                  update((state) => {
-                    if (state.mode !== 2 && state.cash < price) return;
-                    state.cash -= price;
-                    state.cost += price;
-                    state.office.push(index);
-                  })
-                }
-              >
-                Buy · {cash(price)}
-              </button>
+    <section className="officeShop">
+      <dl>
+        <div>
+          <dt>Cash</dt>
+          <dd>{cash(g.cash)}</dd>
+        </div>
+        <div>
+          <dt>Weekly costs</dt>
+          <dd>{cash(total(runningCosts(g)))}</dd>
+        </div>
+        <div>
+          <dt>Desks</dt>
+          <dd>{deskCapacity(g)}</dd>
+        </div>
+      </dl>
+      <p>Keep upgrades across shows. Staff at work gain points up to 95.</p>
+      {furniture.map((item, index) => {
+        const owned = g.office.includes(index);
+        const { now, weekly, blocked } = officeBenefit(g, index);
+        const space = spaceBenefit(g, index);
+        return (
+          <div className="officeItem" key={item}>
+            <strong id={`officeItem-${index}`}>{item}</strong>
+            <div className="officeBenefits" id={`officeDetails-${index}`}>
+              {!owned && <b>{now} now</b>}
+              <div role="status">{receipts[index]}</div>
+              {weekly && <div>{weekly}</div>}
+              {space && <div>{space}</div>}
+              {!owned && blocked && <em>{blocked}</em>}
             </div>
-          );
-        })}
-      </div>
-      <p style={quiet}>
-        Cash available: <b>{cash(g.cash)}</b>. Furniture is kept between
-        editions.
-      </p>
+            <button
+              aria-labelledby={`officeBuy-${index} officeItem-${index}`}
+              id={`officeBuy-${index}`}
+              aria-describedby={`officeDetails-${index}`}
+              className={owned ? "installed" : ""}
+              disabled={owned || !!blocked}
+              onClick={() => purchase(index)}
+            >
+              {owned ? (
+                <>
+                  <Check size={16} />
+                  Installed
+                </>
+              ) : (
+                `Buy · ${cash(costs[index])}`
+              )}
+            </button>
+          </div>
+        );
+      })}
     </section>
   );
 }

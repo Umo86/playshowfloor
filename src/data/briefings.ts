@@ -6,8 +6,10 @@ export type Option = Card["choices"][number] & {
   deferred?: number;
   energy?: number;
   outcome?: string;
+  renew?: boolean;
 };
 export type Briefing = {
+  kind?: "programme" | "suppliers";
   title: string;
   text: string;
   department: number;

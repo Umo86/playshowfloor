@@ -104,7 +104,27 @@ export function aptitude(p: Profile, department: number) {
   );
 }
 export const skillFor = (s: Staff) =>
-  clamp(s.skill + aptitude(s.profile, s.dep), 1, 100);
+  clamp(s.skill + aptitude(s.profile, s.dep), 1, s.pressure === 100 ? 99 : 100);
+
+// An HR threshold must always remain visible. Role skill comes next, then
+// the highest wellbeing reading. Reserve 100 even after rounding in the UI.
+export function limitLevels(s: Staff) {
+  const high = Math.max(s.energy, s.morale, ...s.needs);
+  if (high < 99.5) return;
+  const reserved =
+    s.pressure === 100 || Math.round(skillFor(s)) === 100 || s.skill >= 99.5;
+  let used = reserved;
+  function reading(v: number) {
+    if (!used && v === high) {
+      used = true;
+      return Math.min(100, v);
+    }
+    return Math.min(99, v);
+  }
+  s.energy = reading(s.energy);
+  s.morale = reading(s.morale);
+  s.needs = s.needs.map(reading);
+}
 export const leadership = (g: Game, d: number) =>
   1 + aptitude(g.director.profile, d) / 100;
 export const moraleEffect = (p: Profile) => (p[3] - 20) / 20;

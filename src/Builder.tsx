@@ -16,7 +16,7 @@ import {
   goal,
   sellers,
 } from "./engine/tycoon";
-import { firms } from "./data/people";
+import { exhibitorName } from "./data/people";
 import { ArrowRight, Users, Landmark } from "./Icons";
 import { arrange } from "./engine/plan";
 import { venues } from "./data/venues";
@@ -32,6 +32,7 @@ export function Builder({
   advance: () => void;
 }) {
   const speed = useGame((s) => s.speed);
+  const decide = () => (g.simple ? office() : panel("Director’s desk"));
   const [editor, open] = useState(false);
   const [prior, remember] = useState(0);
   function launch() {
@@ -71,7 +72,7 @@ export function Builder({
       return;
     }
     if (pending) {
-      panel("Director’s desk");
+      decide();
       return;
     }
     if (g.cash < price) {
@@ -109,7 +110,7 @@ export function Builder({
     }
     if (a && a.id >= 0) {
       say(
-        firms[a.id % firms.length] +
+        exhibitorName(a.id, g.type) +
           " · " +
           area(g, g.stands.find((s) => s.id === a.id)!.size),
       );
@@ -152,7 +153,7 @@ export function Builder({
         close={(published) => {
           open(false);
           setSpeed(pending ? 0 : published ? prior || 1 : prior);
-          if (pending) panel("Director’s desk");
+          if (pending) decide();
           say("");
         }}
       />
@@ -180,16 +181,12 @@ export function Builder({
             {gb(g.cash)}
           </button>
           <button
-            onClick={() =>
-              pending ? panel("Director’s desk") : setSpeed(speed ? 0 : 1)
-            }
+            onClick={() => (pending ? decide() : setSpeed(speed ? 0 : 1))}
           >
             {speed ? "Pause" : "Play"}
           </button>
           <button
-            onClick={() =>
-              pending ? panel("Director’s desk") : setSpeed(speed === 4 ? 1 : 4)
-            }
+            onClick={() => (pending ? decide() : setSpeed(speed === 4 ? 1 : 4))}
           >
             {speed === 4 ? "4×" : "1×"}
           </button>
@@ -345,7 +342,7 @@ export function Builder({
                 ? "Need " + gb(price - g.cash) + " more"
                 : "Sales continue while you build")}
           </small>
-          <button onClick={advance}>
+          <button onClick={pending ? decide : advance}>
             {pending ? "Decide" : "Next week"}
             <ArrowRight size={14} />
           </button>

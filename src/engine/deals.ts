@@ -22,7 +22,9 @@ export function sell(g: Game, i: number, edition: Edition) {
   if (i !== 0) g.bonus -= offer.penalty;
   log(
     g,
-    offer.title +
+    offer.partner +
+      " · " +
+      offer.title +
       " signed. Net £" +
       (offer.fee - offer.cost).toLocaleString("en-GB") +
       ".",

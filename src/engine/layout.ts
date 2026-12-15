@@ -1,6 +1,6 @@
 import type { Game, Item } from "./game.ts";
 import { capacity } from "./formulas.ts";
-import { arrange, width } from "./plan.ts";
+import { arrange, heat, width } from "./plan.ts";
 export type Plot = { number: number; w: number; d: number; rate: number };
 export type Listing = Item & { plot: Plot };
 export const listed = (a: Item): a is Listing => !!a.plot && a.id < 0;
@@ -68,9 +68,13 @@ export function draft(g: Game) {
       : a,
   );
 }
+export const standCost = 520;
+export const nextPlotNumber = (g: Game, items: Item[]) =>
+  Math.max(g.nextPlot, ...items.map((item) => (item.plot?.number ?? 0) + 1));
+
 export function fee(g: Game, items: Item[]) {
   const prev = new Set(g.items.map((a) => a.id));
-  return items.filter((a) => listed(a) && !prev.has(a.id)).length * 520;
+  return items.filter((a) => listed(a) && !prev.has(a.id)).length * standCost;
 }
 export function remaining(g: Game, items: Item[]) {
   return (
@@ -79,6 +83,42 @@ export function remaining(g: Game, items: Item[]) {
     items.filter(listed).reduce((v, a) => v + sqm(a), 0)
   );
 }
+
+// Preview only. The editor appends the batch as a single undoable change.
+// Four-metre grid cells never overlap each other. Check the user's existing
+// pieces at their exact sizes, including custom stands between grid lines.
+export function fillSpace(g: Game, items: Item[], rate: number): Listing[] {
+  const limit = Math.floor(
+    Math.min(remaining(g, items) / 16, (g.cash - fee(g, items)) / standCost),
+  );
+  if (g.phase !== "plan" || limit < 1) return [];
+  const n = width(g);
+  const first = nextPlotNumber(g, items);
+  const cells = [];
+  for (let z = 1; z < n - 1; z++) {
+    for (let x = 1; x < n - 1; x++) {
+      const item = {
+        id: -1000 - first,
+        k: 0,
+        r: 0,
+        x,
+        z,
+        plot: { w: 4, d: 4, rate, number: first },
+      };
+      if (!problem(item, items, n))
+        cells.push({ item, score: heat(items, x, z) });
+    }
+  }
+  // Give the first stands the best visitor traffic when funds are limited.
+  return cells
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ item }, i) => {
+      const number = first + i;
+      return { ...item, id: -1000 - number, plot: { ...item.plot, number } };
+    });
+}
+
 export function check(g: Game, items: Item[]) {
   if (g.phase !== "plan") return "Planning has ended.";
   if (!g.customPlan && !items.some(listed))
@@ -114,10 +154,7 @@ export function publish(g: Game, items: Item[]) {
   g.items = structuredClone(items);
   g.customPlan = true;
   g.manual = true;
-  g.nextPlot = Math.max(
-    g.nextPlot,
-    ...items.map((a) => (a.plot?.number ?? 0) + 1),
-  );
+  g.nextPlot = nextPlotNumber(g, items);
   g.feed.unshift(
     "Plan published · " + items.filter(listed).length + " available to Sales",
   );

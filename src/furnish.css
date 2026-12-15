@@ -1,0 +1,83 @@
+.officeShop {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.officeShop dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.officeShop dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.officeShop dd {
+  font-weight: 780;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.officeShop p {
+  color: var(--muted);
+  margin: 5px 0 12px;
+}
+.officeItem {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 2px 12px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.officeItem strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.officeBenefits {
+  grid-column: 1;
+  color: var(--muted);
+}
+.officeBenefits b {
+  color: var(--cobalt);
+  font-weight: 670;
+}
+.officeBenefits [role="status"] {
+  color: #116452;
+  font-weight: 700;
+}
+.officeBenefits em {
+  color: #943417;
+  font-style: normal;
+}
+.officeItem button {
+  grid-area: 1 / 2 / 3 / 3;
+  padding: 8px 5px;
+  min-height: 44px;
+  color: white;
+  background: var(--ink);
+  border: 0;
+  font-size: 13px;
+  gap: 5px;
+}
+.officeItem button:enabled:hover {
+  background: var(--cobalt);
+}
+.officeItem button:disabled {
+  transform: none;
+}
+.officeItem button.installed {
+  color: #116452;
+  background: transparent;
+  opacity: 1;
+}
+@media (max-width: 520px) {
+  .officeItem button {
+    grid-row: 1;
+  }
+  .officeBenefits {
+    grid-column: 1 / -1;
+    margin-top: 3px;
+  }
+}

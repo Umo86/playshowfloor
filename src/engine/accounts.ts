@@ -28,17 +28,19 @@ export function annualPay(dep: number, role: number, skill: number) {
 export const directorPay = annualPay(3, 0, 60);
 export const costLabels = {
   staff: "Team salaries",
+  cover: "Agency cover",
   directorSalary: "Your salary",
   ni: "Employer National Insurance",
   pension: "Employer pensions",
   rent: "Office rent & overflow desks",
   utilities: "Utilities & cleaning",
-  tools: "Software, IT & phones",
-  services: "Insurance, payroll & accounts",
+  tools: "Event software & communications",
+  services: "Show insurance & administration",
 };
 export function emptyCosts() {
   return {
     staff: 0,
+    cover: 0,
     directorSalary: 0,
     ni: 0,
     pension: 0,
@@ -67,6 +69,10 @@ export function runningCosts(g: Game, offset = 0): Costs {
   }
   c.directorSalary = directorPay / 52;
   c.staff = team.reduce((v, s) => v + s.pay / 52, 0);
+  c.cover = team.reduce(
+    (v, s) => v + (s.covered && s.weeksAway > offset ? s.coverRate : 0),
+    0,
+  );
   const large = g.office.includes(6);
   const desks = deskCapacity(g);
   c.rent = (large ? 740 : 460) + Math.max(0, people - desks) * 95;
@@ -83,7 +89,9 @@ export function remainingCosts(g: Game) {
   const starts = [
     ...new Set([
       0,
-      ...g.team.map((s) => s.wait).filter((w) => w > 0 && w < g.week),
+      ...g.team
+        .flatMap((s) => [s.wait, s.weeksAway])
+        .filter((w) => w > 0 && w < g.week),
       g.week,
     ]),
   ].sort((a, b) => a - b);

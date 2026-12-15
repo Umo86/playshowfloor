@@ -1,11 +1,15 @@
 .floorEditor {
+  --lane: #303c51;
+  --facility: #007457;
+  --available: #ffbe33;
+  --booked: #2c45cb;
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: #252324;
-  color: #252122;
-  padding: calc(var(--top) + 10px) 12px calc(var(--bottom) + 12px);
+  background: var(--stock);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
   user-select: none;
 }
 .planTitle,
@@ -16,75 +20,139 @@
   align-items: center;
   gap: 10px;
 }
-.planTitle {
-  color: white;
-  margin-bottom: 12px;
+.floorEditor button:hover,
+.floorEditor button:active {
+  transform: none;
 }
-.planTitle div {
+.planTitle {
+  background: #1c222c;
+  color: var(--paper);
+  padding: 13px clamp(16px, 2vw, 32px);
+  gap: 20px;
+}
+.planTitle > div {
   flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
   min-width: 0;
 }
+.planTitle b {
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-weight: 780;
+  flex-shrink: 0;
+}
 .planTitle small {
-  color: #e1d9c7;
+  color: #e0dfda;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
+  font-weight: 530;
+  font-size: 13px;
 }
 .planTitle button {
-  background: #403c3a;
-  border: none;
-  color: white;
+  background: transparent;
+  border-color: #ffffff52;
+  color: var(--paper);
+  min-height: 40px;
 }
-.planTitle .publishPlan,
-.planButtons .dragNew {
-  background: #ffbe33;
-  color: #211f20;
+.planTitle button:hover {
+  background: #ffffff25;
+}
+.floorEditor .planTitle .publishPlan {
+  background: var(--available);
+  color: var(--ink);
+}
+.floorEditor .planTitle .publishPlan:enabled:hover {
+  background: #ffd473;
 }
 .workbench {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 310px;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 26vw, 384px);
 }
 .drawing {
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
-.mapLegend {
-  padding: 8px 12px;
-  background: #383535;
-  border-radius: 12px 12px 0 0;
-  font-size: 13px;
-  color: #f5f7fe;
+.floorEditor .mapLegend,
+.floorEditor .sheetScroll,
+.floorEditor .planInspector {
+  border-radius: 0;
 }
-.mapLegend i {
-  display: inline-block;
-  background: #c6f3d9;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
+.mapLegend {
+  padding: 10px clamp(12px, 1.5vw, 24px);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 630;
+  gap: 5px;
+  white-space: nowrap;
+}
+.mapLegend span,
+.selectionName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mapLegend span {
+  margin-right: 12px;
+}
+.mapLegend i,
+.selectionName::before {
+  content: "";
+  background: var(--available);
+  box-shadow: inset 0 0 0 1px #0001;
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
   border-radius: 2px;
 }
-.mapLegend span:nth-child(2) i {
-  background: #647dff;
+.mapLegend span:nth-child(2) i,
+.selectionName[data-kind="booked"]::before {
+  background: var(--booked);
 }
-.mapLegend span:nth-child(3) {
+.mapLegend .facilityKey i,
+.selectionName[data-kind="facility"]::before {
+  background: var(--facility);
+}
+.mapLegend .freeSpace {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
   margin-right: auto;
 }
+.mapLegend .freeSpace[data-over="true"] {
+  color: #a92814;
+}
+.mapLegend small {
+  padding-right: 10px;
+  color: #585963;
+  font: 650 12px var(--mono);
+}
 .mapLegend button {
-  padding: 6px 12px;
-  background: #524e4b;
-  color: #fff;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 9px;
+  background: var(--paper);
+  font-size: 14px;
+}
+.mapLegend button:enabled:hover {
+  color: white;
+  background: var(--lane);
 }
 .sheetScroll {
   flex: 1;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  background: #474348;
+  background-color: #eae6da;
+  background-image: radial-gradient(#54536033 0.85px, transparent 1px);
+  background-size: 17px 17px;
   display: flex;
-  border-radius: 0 0 12px 12px;
 }
 .planBoard {
   position: relative;
@@ -92,199 +160,398 @@
   margin: auto;
   cursor: crosshair;
   overflow: hidden;
-  background-color: #f9f5ea;
-  background-image:
-    linear-gradient(90deg, #66616a calc(4 * var(--m)), transparent 0),
-    linear-gradient(#66616a calc(4 * var(--m)), transparent 0),
-    linear-gradient(90deg, #ddd8c8 1px, transparent 1px),
-    linear-gradient(#ddd8c8 1px, transparent 1px);
-  background-size:
-    calc(16 * var(--m)) calc(16 * var(--m)),
-    calc(16 * var(--m)) calc(16 * var(--m)),
-    var(--m) var(--m),
-    var(--m) var(--m);
+  background: var(--lane);
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 1px #1b2537,
+    0 4px 12px #1b253725;
+  isolation: isolate;
+}
+.planGrid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--mono);
+  pointer-events: none;
+}
+.entryMark {
+  position: absolute;
+  bottom: calc(var(--m) * 2);
+  transform: translate(-50%, 50%);
+  background: #d93e24;
+  color: white;
+  font: 760 min(13px, calc(var(--m) * 2.15))/1 var(--mono);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  padding: 0.28em 0.7em;
+  border-radius: 2px;
+  pointer-events: none;
+  white-space: nowrap;
 }
 .mapPiece,
 .mapGhost {
+  min-height: 0;
   position: absolute;
-  border-radius: 3px;
+  border-radius: 2px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  font: 700 10px/1.2 system-ui;
+  gap: 1px;
+  font: 730 11px/1.1 var(--mono);
   cursor: grab;
   touch-action: none;
   transition: none;
 }
-.mapPiece span {
+.mapPiece span,
+.mapPiece small {
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   pointer-events: none;
 }
 .mapPiece small {
-  font-size: 10px;
-  pointer-events: none;
+  font:
+    620 10px/1.1 Archivo,
+    sans-serif;
+  letter-spacing: -0.01em;
 }
 .mapPiece.facility {
-  color: #fff;
-  background: #26242a;
-  border: 1px solid #98adc7;
+  color: white;
+  background: var(--facility);
+  border: 1px solid #065951;
 }
 .mapPiece.listed {
-  background: #b8f0d1;
-  color: #09573b;
-  border: 1px solid #328b68;
+  background: var(--available);
+  color: #27190a;
+  border: 1px solid #a66715;
 }
 .mapPiece.booked {
-  background: #3045ba;
+  background: var(--booked);
   color: white;
-  border: 1px solid #273f92;
+  border: 1px solid #162f94;
   cursor: pointer;
 }
 .mapPiece.chosen,
 .mapPiece:hover {
-  outline: 2px solid #ed7227;
+  outline: 2px solid var(--signal);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--paper);
   z-index: 2;
-  transform: none;
+}
+.mapPiece.chosen {
+  z-index: 3;
 }
 .mapGhost {
   pointer-events: none;
-  background: #ffce53d1;
-  outline: 2px solid #417124;
+  background: #ffbd41cd;
+  outline: 2px solid #237468;
   z-index: 4;
 }
 .mapGhost.invalid {
-  background: #fd7e78ae;
-  outline-color: #c22c2c;
+  background: #fa684dae;
+  outline-color: #b72012;
 }
 .resizeCorner {
   position: absolute;
-  right: -7px;
-  bottom: -7px;
-  width: 15px;
-  height: 15px;
-  background: #f7772d;
+  right: -13px;
+  bottom: -13px;
+  width: 17px;
+  height: 17px;
+  background: var(--signal);
   border: 2px solid white;
-  border-radius: 4px;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px #0004;
   cursor: nwse-resize;
   touch-action: none;
 }
+.resizeCorner::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: solid white;
+  border-width: 0 1.5px 1.5px 0;
+}
 .planInspector {
-  background: #fffdf6;
-  border-radius: 12px;
-  padding: 16px;
+  background: var(--paper);
+  padding: clamp(16px, 2vw, 28px);
   overflow: auto;
+  border-left: 1px solid var(--line);
 }
 .planInspector button {
-  font-size: 12px;
-  padding: 9px;
+  font-size: 13px;
+  padding: 10px;
+  gap: 5px;
+}
+.selectionName {
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 760;
+  gap: 9px;
+}
+.selectionName::before {
+  width: 15px;
+  height: 15px;
 }
 .planInspector p,
 .planInspector small {
-  font-size: 13px;
-  color: #635e54;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #545257;
+  font-weight: 490;
+  letter-spacing: normal;
 }
 .planInspector .issue {
-  color: #a6391c;
+  color: #ad3018;
+  font-weight: 660;
 }
 .planFields {
-  margin: 16px 0 4px;
-  gap: 6px;
+  margin: 20px 0 8px;
+  gap: 8px;
 }
 .planFields label {
   flex: 1;
-  font-size: 12px;
+  min-width: 0;
+  font-size: 13px;
+  color: #434246;
 }
 .planFields label:last-child {
   flex: 1.3;
 }
 .planFields input[type="number"] {
-  font-size: 16px;
-  min-width: 0;
-  width: 100%;
-  padding: 7px;
+  font-size: 17px;
+  padding: 8px;
   margin: 4px 0;
+  font-weight: 620;
+  color: var(--ink);
 }
 .quote {
-  padding: 6px 0;
+  padding: 0 0 12px;
+  border-bottom: 1px dashed #b3afa7;
+}
+.quote b {
+  color: #5b5651;
+  font-size: 15px;
 }
 .quote strong {
-  font-size: 21px;
+  font-size: 26px;
+  font-weight: 760;
+  letter-spacing: -0.04em;
 }
 .planButtons {
-  margin: 12px 0;
+  margin: 16px 0 12px;
   gap: 6px;
 }
+.planButtons button {
+  flex: 1;
+  white-space: nowrap;
+}
+.planButtons button:nth-child(3) {
+  color: #a12e16;
+}
 .planButtons .dragNew {
+  flex: 1.3;
   touch-action: none;
   cursor: grab;
-  background: #3045ba;
+  background: var(--booked);
+  border: none;
   color: white;
 }
-.planTotal {
-  border-top: 1px solid #d7dfe9;
-  padding: 14px 0;
-  font-size: 13px;
+.planButtons .dragNew:hover {
+  background: #213a9f;
 }
-@media (max-width: 760px) {
-  .floorEditor {
-    padding: calc(var(--top) + 6px) 6px calc(var(--bottom) + 6px);
+.planInspector .fillSpace {
+  width: 100%;
+  justify-content: space-between;
+  padding: 11px 12px;
+  margin-bottom: 10px;
+  color: var(--paper);
+  background: var(--lane);
+  border: none;
+}
+.planInspector .fillSpace:hover {
+  background: #1c2532;
+}
+.planInspector .fillSpace span {
+  color: #ffca60;
+  font-weight: 600;
+}
+.planInspector .rateAll {
+  width: 100%;
+  margin-bottom: 10px;
+  color: #243b9f;
+  background: #e8edff;
+  border: 0;
+}
+.planInspector .rateAll:hover {
+  background: #d9e0ff;
+}
+.planTotal {
+  border-top: 1px solid var(--line);
+  padding: 16px 0 5px;
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: 560;
+}
+.planTotal b {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+@media (max-width: 965px) {
+  .mapLegend small {
+    display: none;
   }
-  .workbench {
-    grid-template-columns: 100%;
-    grid-template-rows: minmax(0, 1fr) min(42dvh, 285px);
-    gap: 6px;
+  .mapLegend span {
+    margin-right: 5px;
   }
+  .mapLegend .freeSpace {
+    padding-left: 8px;
+  }
+  .mapLegend {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px), (max-height: 550px) {
   .planTitle {
-    margin-bottom: 6px;
-    gap: 6px;
+    padding: 8px 10px;
+    gap: 10px;
   }
   .planTitle button {
-    padding: 10px 8px;
+    padding: 8px;
+    min-height: 37px;
     font-size: 12px;
+    gap: 4px;
+  }
+  .planTitle > div {
+    display: block;
+  }
+  .planTitle b {
+    font-size: 17px;
+    display: block;
   }
   .planTitle small {
     font-size: 10px;
+    margin-top: 2px;
   }
   .mapLegend {
-    gap: 6px;
+    padding: 6px 8px;
+    gap: 3px;
     font-size: 11px;
-    padding: 5px;
   }
   .mapLegend button {
-    padding: 6px 9px;
+    min-width: 31px;
+    height: 33px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .mapLegend span {
+    gap: 4px;
+  }
+  .mapLegend i {
+    width: 8px;
+    height: 8px;
+  }
+  .mapLegend .freeSpace {
+    border: 0;
+    padding-left: 0;
   }
   .planInspector {
-    padding: 10px 12px;
+    padding: 10px 14px;
+  }
+  .selectionName {
+    font-size: 18px;
+  }
+  .selectionName::before {
+    width: 12px;
+    height: 12px;
   }
   .planFields {
-    margin: 4px 0;
+    margin: 3px 0;
   }
-  .planButtons {
-    margin: 5px 0;
-  }
-  .quote {
-    padding: 0;
-  }
+  .planFields label,
   .planInspector small,
   .planInspector p {
     font-size: 12px;
   }
+  .planInspector p {
+    margin: 6px 0;
+  }
+  .planFields input[type="number"] {
+    font-size: 16px;
+    margin: 2px 0;
+    padding: 6px 8px;
+  }
+  .planButtons {
+    margin: 6px 0;
+  }
+  .quote {
+    padding: 0;
+    border: 0;
+  }
+  .quote strong {
+    font-size: 21px;
+  }
   .planInspector button {
-    padding: 8px 10px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .planInspector .fillSpace,
+  .planInspector .rateAll {
+    padding: 8px;
+    margin-bottom: 6px;
+  }
+  .planTotal {
+    margin-top: 6px;
+    padding: 5px 0 3px;
+    font-size: 13px;
+  }
+  .planTotal b {
+    font-size: 16px;
   }
 }
-@media (max-height: 520px) and (min-width: 610px) {
+@media (max-width: 760px) {
   .workbench {
-    grid-template-columns: minmax(0, 1fr) 270px;
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1fr) min(45dvh, 348px);
+  }
+  .planInspector {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 390px) {
+  .planTitle svg {
+    display: none;
+  }
+  .mapLegend span {
+    margin-right: 2px;
+  }
+}
+@media (max-width: 365px) {
+  .mapLegend .facilityKey {
+    display: none;
+  }
+}
+@media (max-height: 550px) and (min-width: 590px) {
+  .workbench {
+    grid-template-columns: minmax(0, 1fr) 274px;
     grid-template-rows: 100%;
   }
   .planInspector {
     padding: 9px;
   }
+  .planButtons button {
+    padding: 8px 6px;
+  }
 }
+@media (max-height: 550px) and (max-width: 690px) {
+  .mapLegend .facilityKey,
+  .mapLegend small {
+    display: none;
+  }
+}
+
 .planLauncher {
   position: absolute;
   z-index: 2;
@@ -317,12 +584,4 @@
     left: auto;
     right: 122px;
   }
-}
-
-.planInspector .rateAll {
-  width: 100%;
-  margin-bottom: 8px;
-  color: #263ca9;
-  background: #e9ecff;
-  border: 0;
 }

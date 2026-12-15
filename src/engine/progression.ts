@@ -1,3 +1,4 @@
+import { limitLevels } from "./personality.ts";
 import {
   calendarWeeks,
   following,
@@ -98,19 +99,17 @@ export function nextEdition(g: Game, release = false): Game {
   const level = (k: number) =>
     items.find((a) => a.k === k && a.level)?.level ?? 0;
   const next: Game = {
-    ...initial((g.seed + 971) >>> 0),
+    ...initial((g.seed + 971) >>> 0, g.simple),
     ...following(g),
     edition: g.edition + 1,
     planningWeeks: 26,
     week: 26,
-    company: g.company,
     player: g.player,
     director: g.director,
     bio: g.bio,
     pronouns: g.pronouns,
     avatar: g.avatar,
     face: g.face,
-    companyLogo: g.companyLogo,
     name: g.name,
     strap: g.strap,
     logo: g.logo,
@@ -127,14 +126,20 @@ export function nextEdition(g: Game, release = false): Game {
     mode: g.mode === 2 ? 2 : 0,
     team: g.team.map((s) => ({
       ...s,
-      off: false,
-      wait: 0,
-      away: "",
+      off: s.weeksAway > 0,
+      lastCare: "",
+      away: s.weeksAway ? s.away : "",
       busy: 0,
       over: 0,
-      energy: clamp(s.energy + 32),
-      morale: clamp(s.morale + 5),
-      note: "Back from the break and ready for the next show.",
+      energy: s.weeksAway
+        ? s.energy
+        : clamp(s.energy + 14, 0, Math.max(84, s.energy)),
+      morale: s.weeksAway
+        ? s.morale
+        : clamp(s.morale + 4, 0, Math.max(86, s.morale)),
+      note: s.weeksAway
+        ? s.away
+        : "Back from the break and ready for the next show.",
     })),
     office: g.office,
     budgets: g.budgets,
@@ -158,6 +163,7 @@ export function nextEdition(g: Game, release = false): Game {
     sound: g.sound,
     tutorial: false,
   };
+  next.team.forEach(limitLevels);
   return structuredClone(next);
 }
 export function startNext(

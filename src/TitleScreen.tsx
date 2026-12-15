@@ -2,7 +2,7 @@ import React from "react";
 import { ArrowRight, FolderOpen } from "./Icons";
 import type { Game } from "./engine/game";
 import { sound } from "./Pat";
-import { panel, ui } from "./store";
+import { panel, ui, edit } from "./store";
 import { Expo } from "./Expo";
 
 import { Wordmark } from "./Wordmark";
@@ -80,12 +80,15 @@ export function TitleScreen({ g, quick }: { g: Game; quick: () => void }) {
           <Expo low={g.low} />
         </div>
         <div className="posterActions">
-          <p>
-            You're the Event Director. Design the floor, sell stands and open
-            the doors.
-          </p>
+          <p>Sell stands, land a sponsor and turn a profit on your show.</p>
           <div>
-            <button className="admit" onClick={() => ui({ home: false })}>
+            <button
+              className="admit"
+              onClick={() => {
+                edit({ simple: true, step: 0 });
+                ui({ home: false });
+              }}
+            >
               Play free <ArrowRight size={24} />
             </button>
             <button className="quick" onClick={quick}>

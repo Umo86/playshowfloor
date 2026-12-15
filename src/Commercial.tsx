@@ -19,6 +19,7 @@ export function Commercial({ g }: { g: Game }) {
       {offers.map((a, i) => (
         <div className="line" key={i}>
           <h3>{a.title}</h3>
+          <b>{a.partner}</b>
           <p>{a.detail}</p>
           <small>
             {gb(a.fee)} fee − {gb(a.cost)} cost · {gb(a.fee - a.cost)} net

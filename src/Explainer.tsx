@@ -71,7 +71,7 @@ export function Explainer({ g }: { g: Game }) {
           {g.loan ? "The loan adds £100,000 until settlement." : ""}
         </p>
         <p>
-          The business costs {gb(total(runningCosts(g)))} per week, including{" "}
+          The show costs {gb(total(runningCosts(g)))} per week, including{" "}
           {gb(payroll(g))} in salaries. Hire paid {gb(g.paidHire)} of{" "}
           {gb(hire(g))}. Deposits cover a quarter of stand value. The rest falls
           due at week 12.

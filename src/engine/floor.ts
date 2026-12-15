@@ -6,16 +6,24 @@ export function workPlan(g: Game, items: Item[]) {
   const count = stands.length;
   const removing = g.phase === "close";
   const split = Math.ceil(count * 0.7);
-  const start = removing
-    ? g.period === 1
+  const start = g.simple
+    ? removing
       ? count
-      : count - split
-    : Math.ceil((count * (g.day - 1)) / 3);
-  const end = removing
-    ? g.period === 1
-      ? count - split
       : 0
-    : Math.ceil((count * g.day) / 3);
+    : removing
+      ? g.period === 1
+        ? count
+        : count - split
+      : Math.ceil((count * (g.day - 1)) / 3);
+  const end = g.simple
+    ? removing
+      ? 0
+      : count
+    : removing
+      ? g.period === 1
+        ? count - split
+        : 0
+      : Math.ceil((count * g.day) / 3);
   const jobs =
     g.phase === "open" || g.phase === "plan"
       ? []

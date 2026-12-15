@@ -1,3 +1,4 @@
+import { Contracts } from "./Suppliers";
 import {
   runningCosts,
   remainingCosts,
@@ -13,6 +14,8 @@ import { followUp } from "./engine/business";
 import React from "react";
 import { channels, types } from "./data/config.ts";
 import { forecast, hire, maxRate, report, type Game } from "./engine/game.ts";
+import { standRates } from "./Launch";
+import "./finance-simple.css";
 
 type Props = { g: Game; edit: (p: Partial<Game>) => void };
 const money = (n: number) =>
@@ -29,13 +32,12 @@ const muted: React.CSSProperties = {
 };
 const field: React.CSSProperties = { width: 96, maxWidth: "100%" };
 
-function Cashflow({ g }: Pick<Props, "g">) {
+function Cashflow({ g, end }: { g: Game; end: number }) {
   const points = g.history.length
     ? g.history.slice(-g.planningWeeks - 1)
     : [g.cash];
   const nowIndex = points.length - 1;
   points[nowIndex] = g.cash;
-  const end = forecast(g).profit + g.opening;
   const values = [...points, end];
   const min = Math.min(...values, 0),
     max = Math.max(...values, 1);
@@ -105,7 +107,11 @@ function Cashflow({ g }: Pick<Props, "g">) {
 export function Budgets({ g, edit }: Props) {
   const updateBudget = (i: number, value: number) => {
     const budgets = [...g.budgets];
-    budgets[i] = Math.max(g.spent[i], value);
+    const reserved =
+      i === 1
+        ? (g.rulings.find((r) => r.contract)?.contract?.allowance ?? 0)
+        : 0;
+    budgets[i] = Math.max(g.spent[i], reserved, value);
     edit({ budgets });
   };
   const updateWeight = (dep: number, channel: number, value: number) => {
@@ -247,8 +253,147 @@ export function Budgets({ g, edit }: Props) {
   );
 }
 
+function MoneyControl({
+  label,
+  value,
+  step,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  step: number;
+  min: number;
+  max: number;
+  onChange: (next: number) => void;
+}) {
+  return (
+    <div className="moneyControl" role="group" aria-label={label}>
+      <b>{label}</b>
+      <button
+        type="button"
+        aria-label={"Decrease " + label.toLowerCase()}
+        disabled={value <= min}
+        onClick={() => onChange(Math.max(min, value - step))}
+      >
+        −
+      </button>
+      <output>{money(value)}</output>
+      <button
+        type="button"
+        aria-label={"Increase " + label.toLowerCase()}
+        disabled={value >= max}
+        onClick={() => onChange(Math.min(max, value + step))}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
 export function Finance({ g, edit }: Props) {
   const fc = forecast(g);
+  const outlook = cashOutlook(g);
+  const full = <FullFinance g={g} edit={edit} fc={fc} outlook={outlook} />;
+  if (!g.simple) return full;
+  const { income, costs, profit } = fc;
+  const { next, bill } = outlook;
+  const loss = profit < 0;
+  return (
+    <div className="showMoney">
+      <div className="moneyForecast" data-loss={loss}>
+        <div aria-live="polite" aria-atomic="true">
+          <span>{loss ? "Projected loss" : "Projected profit"}</span>
+          <strong>{money(profit)}</strong>
+        </div>
+        <div className="moneyTotals">
+          <div>
+            <span>Income</span>
+            <b>{money(income)}</b>
+          </div>
+          <div>
+            <span>Costs</span>
+            <b>{money(costs)}</b>
+          </div>
+        </div>
+      </div>
+      <div className="moneyCash">
+        <div>
+          Cash now <b>{money(g.cash)}</b>
+        </div>
+        {next > 0 && (
+          <small>
+            Venue payment of {money(bill)} due in week {next}
+          </small>
+        )}
+      </div>
+      <div className="moneyPrice">
+        <b>{g.customPlan ? "New stands" : "Stand price"}</b>
+        <b>{money(g.price)}/m²</b>
+      </div>
+      <div
+        className="moneyRates"
+        role="group"
+        aria-label="Stand price per square metre"
+      >
+        {standRates(g.type).map(({ label, price }) => (
+          <button
+            type="button"
+            key={label}
+            aria-pressed={price === g.price}
+            onClick={() => edit({ price })}
+          >
+            {label}
+            <b>{money(price)}</b>
+          </button>
+        ))}
+      </div>
+      <small>
+        {g.customPlan
+          ? "Published stands keep their prices. Change them in Build show → Floor plan."
+          : "Higher prices can slow sales. Existing bookings stay at the agreed price."}
+      </small>
+      <MoneyControl
+        label="Marketing budget"
+        value={g.budgets[0]}
+        min={g.spent[0]}
+        max={250000}
+        step={10000}
+        onChange={(amount) => {
+          const budgets = [...g.budgets];
+          budgets[0] = amount;
+          edit({ budgets });
+        }}
+      />
+      {types[g.type].public && (
+        <MoneyControl
+          label="Ticket price"
+          value={g.ticket}
+          min={0}
+          max={100}
+          step={1}
+          onChange={(ticket) => edit({ ticket })}
+        />
+      )}
+      <Contracts g={g} />
+      <details className="moneyDetails">
+        <summary>Full accounts &amp; budgets</summary>
+        {full}
+      </details>
+    </div>
+  );
+}
+
+function FullFinance({
+  g,
+  edit,
+  fc,
+  outlook,
+}: Props & {
+  fc: ReturnType<typeof forecast>;
+  outlook: ReturnType<typeof cashOutlook>;
+}) {
   const result = report(g);
   const venueRemaining = Math.max(0, hire(g) - g.paidHire);
   const due = remainingCosts(g);
@@ -286,7 +431,7 @@ export function Finance({ g, edit }: Props) {
         </div>
       ))}
       <CostSheet g={g} />
-      <CashPlan g={g} />
+      <CashPlan g={g} outlook={outlook} />
       <div style={panel}>
         <div className="split">
           <h3 style={{ margin: "0 0 4px" }}>Cash flow</h3>
@@ -294,7 +439,7 @@ export function Finance({ g, edit }: Props) {
             {g.season} {g.year} · {g.planningWeeks} weeks
           </span>
         </div>
-        <Cashflow g={g} />
+        <Cashflow g={g} end={projected} />
         <p style={muted}>
           The line shows recorded weekly cash, then an estimate through show
           close. The dotted marker is the current week; the dashed line is £0.
@@ -354,6 +499,7 @@ export function Finance({ g, edit }: Props) {
         </p>
       </div>
       <div style={panel}>
+        {!g.simple && <Contracts g={g} />}
         <Budgets g={g} edit={edit} />
       </div>
     </main>
@@ -380,7 +526,7 @@ export function CostSheet({
       </div>
       {!closed && (
         <p style={muted}>
-          {active} on payroll including you · {desks} desks
+          {active} on the show team including you · {desks} desks
           {active > desks ? " + " + (active - desks) + " overflow" : ""} ·{" "}
           {money(total(due))} still due
         </p>
@@ -390,7 +536,7 @@ export function CostSheet({
         <table>
           <thead>
             <tr>
-              <th>Business costs</th>
+              <th>Show costs</th>
               {!closed && <th>Weekly</th>}
               <th>Paid</th>
             </tr>
@@ -422,8 +568,14 @@ export function CostSheet({
   );
 }
 
-function CashPlan({ g }: { g: Game }) {
-  const { low, lowWeek, next, bill, regular } = cashOutlook(g);
+function CashPlan({
+  g,
+  outlook,
+}: {
+  g: Game;
+  outlook: ReturnType<typeof cashOutlook>;
+}) {
+  const { low, lowWeek, next, bill, regular } = outlook;
   const offer = earlyOffer(g);
   return (
     <section style={panel}>

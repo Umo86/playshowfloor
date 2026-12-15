@@ -104,7 +104,7 @@ export const traits = [
   "Team player",
 ];
 export const needs = [
-  "Energy",
+  "Comfort",
   "Food & coffee",
   "Social",
   "Focus",

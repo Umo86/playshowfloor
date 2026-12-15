@@ -28,6 +28,7 @@ try {
     await p.getByText("Play free").waitFor();
     await shot("review");
     await click("Play free");
+    await click("Full setup");
     await p.locator(".producer").waitFor();
     await shot("setup");
     await click("Avatar 3");
@@ -76,16 +77,28 @@ try {
     await click("Remove Oliver Grant");
     await click("Hire Oliver Grant");
     await click("Continue");
-    await p
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "mark.svg",
-        mimeType: "image/svg+xml",
-        buffer: Buffer.from(
-          '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="#257d70"/></svg>',
-        ),
-      });
+    await p.getByRole("heading", { name: "Name your show" }).waitFor();
+    assert.equal(await p.locator(".setup section input[type=file]").count(), 1);
+    const showName = p.getByLabel("Show name", { exact: true });
+    const original = await showName.inputValue();
+    await showName.fill(" ");
+    assert.ok(await p.getByRole("button", { name: "Continue" }).isDisabled());
+    await showName.fill(original);
+    const preview = p.locator('.setup section img[alt="Show logo"]');
+    const originalLogo = await preview.getAttribute("src");
+    await p.getByLabel("Show logo file").setInputFiles({
+      name: "mark.svg",
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="#257d70"/></svg>',
+      ),
+    });
+    await p.waitForFunction((previous) => {
+      const src = document
+        .querySelector('.setup section img[alt="Show logo"]')
+        ?.getAttribute("src");
+      return src && src !== previous;
+    }, originalLogo);
     await click("Continue");
     await click("Continue");
     assert.equal(await p.locator(".vp-card").count(), 3);
@@ -176,7 +189,7 @@ try {
     await click("− Full hall");
     await click("← Office");
     await click("Pause");
-    for (let i = 0; i < 55; i++) {
+    for (let i = 0; i < 85; i++) {
       if (await p.locator(".siteStrip").count()) break;
       if (await p.locator(".ruling").count()) {
         await p.locator(".ruling").first().click();
@@ -249,7 +262,7 @@ try {
       .waitFor();
     await shot("season");
     await click("Close");
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 85; i++) {
       if (await p.locator(".seasonSheet").count()) break;
       if (await p.locator(".ruling").count())
         await p.locator(".ruling").first().click();
