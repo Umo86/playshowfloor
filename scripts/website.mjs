@@ -1,0 +1,172 @@
+import { chromium } from "playwright-core";
+import sharp from "sharp";
+import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+import { openDatabase } from "../server/db.mjs";
+import { createApp } from "../server/app.mjs";
+mkdirSync("work", { recursive: true });
+const dir = mkdtempSync(join(tmpdir(), "show-site-"));
+const db = openDatabase(dir);
+const server = createApp({ db, secure: false }).listen(0, "127.0.0.1");
+await once(server, "listening");
+const base = "http://127.0.0.1:" + server.address().port;
+const errors = [];
+const password = randomBytes(20).toString("hex");
+let browser;
+const button = (p, name) =>
+  p.getByRole("button", { name, exact: true }).first().click();
+const link = (p, name) =>
+  p.getByRole("link", { name, exact: true }).first().click();
+const shot = async (p, name) => {
+  const width = p.viewportSize().width;
+  await p.evaluate(() => document.fonts.ready);
+  assert.ok(
+    await p.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+    name + " overflows on " + width,
+  );
+  await p.screenshot({ path: "work/" + name + width + ".png", fullPage: true });
+};
+async function register(width, email, name) {
+  const p = await browser.newPage({
+    viewport: { width, height: width === 375 ? 812 : 820 },
+    hasTouch: width === 375,
+  });
+  p.setDefaultTimeout(10000);
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text().slice(0, 200));
+  });
+  await p.goto(base);
+  await p.locator(".stage canvas").waitFor();
+  await p.waitForTimeout(900);
+  await shot(p, "website");
+  await link(p, "Register");
+  await p.getByLabel("Display name").waitFor();
+  await shot(p, "register");
+  await p.getByLabel("Display name").fill(name);
+  await p.getByLabel("Email address").fill(email);
+  await p.getByLabel("Password").fill(password);
+  await button(p, "Register");
+  await p.getByText("My submissions", { exact: true }).waitFor();
+  return p;
+}
+try {
+  browser = await chromium.launch({
+    channel: "chrome",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  const p = await register(1366, "casey@example.invalid", "Casey Lane");
+  await p
+    .locator("main")
+    .getByRole("link", { name: /Submit a character/ })
+    .click();
+  await button(p, "A colleague");
+  await p.getByLabel("Character name").fill("Alex Walker");
+  await p.getByRole("textbox", { name: "Job title" }).fill("Stage manager");
+  await p.getByRole("combobox", { name: "Department" }).selectOption("2");
+  await p
+    .getByRole("textbox", { name: "Skills" })
+    .fill("Logistics, scheduling, lighting");
+  await button(p, "Portrait 4");
+  const buffer = await sharp(
+    Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" fill="#62bcd0"/><circle cx="120" cy="120" r="84" fill="#ffd05a"/><path stroke="#12131f" stroke-width="12" d="M88 85v25m64-25v25m-70 30q38 60 76 0" fill="none"/></svg>',
+    ),
+  )
+    .png()
+    .toBuffer();
+  await p
+    .locator("input[type=file]")
+    .setInputFiles({ name: "test.png", mimeType: "image/png", buffer });
+  await p.locator(".photo img").waitFor();
+  await p.getByRole("checkbox").check();
+  await shot(p, "submit");
+  await button(p, "Submit for review");
+  await p.locator(".nominee .pending").waitFor();
+  console.log("Colleague nomination and pending status OK");
+  const r = await register(375, "reviewer@example.invalid", "Taylor Evans");
+  await r.goto(base + "/#submit");
+  assert.equal(
+    await r.getByLabel("Character name").inputValue(),
+    "Taylor Evans",
+  );
+  await shot(r, "submit");
+  db.prepare("UPDATE players SET reviewer=1 WHERE email=?").run(
+    "reviewer@example.invalid",
+  );
+  await r.goto(base + "/#account");
+  await r.reload();
+  await link(r, "Review submissions");
+  await r.locator(".nominee img").waitFor();
+  await shot(r, "queue");
+  await button(r, "Approve");
+  await r.getByText(/No nominations/).waitFor();
+  await p.reload();
+  await p.locator(".nominee .approved").waitFor();
+  console.log("Mobile self-nomination, reviewer queue and approval OK");
+  await p
+    .locator("main")
+    .getByRole("link", { name: /Play the game/ })
+    .click();
+  await button(p, "Play free");
+  for (let i = 0; i < 4; i++) await button(p, "Continue");
+  await p.locator(".community summary").click();
+  await p.locator(".recruit").getByText("Alex Walker").waitFor();
+  await p.locator(".recruit button").click();
+  await p.locator(".recruit").getByText("Hired", { exact: true }).waitFor();
+  await shot(p, "hired");
+  await button(p, "Book venue");
+  await p.getByText("What should we tackle first?").waitFor();
+  await p.reload();
+  await p.getByText("What should we tackle first?").waitFor();
+  await button(p, "Close");
+  await p.getByRole("button", { name: /Alex Walker/ }).click();
+  await p
+    .getByText(/Stage manager/)
+    .first()
+    .waitFor();
+  await p
+    .getByText(/Logistics/)
+    .first()
+    .waitFor();
+  await p.goto(base + "/#account");
+  await button(p, "Sign out");
+  await p.goto(base + "/play/");
+  await p.getByRole("button", { name: "Play free", exact: true }).waitFor();
+  await p.goto(base + "/#submit");
+  await p.getByLabel("Display name").waitFor();
+  await link(p, "Sign in");
+  await p.getByLabel("Email address").fill("casey@example.invalid");
+  await p.getByLabel("Password").fill(password);
+  await button(p, "Sign in");
+  await p.getByLabel("Character name").waitFor();
+  await link(p, "My account");
+  await p.locator(".nominee .approved").waitFor();
+  p.once("dialog", (d) => d.accept());
+  await button(p, "Withdraw");
+  await p.getByText(/No submissions yet/).waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Approved hiring, persistence, sign in and withdrawal OK");
+} catch (error) {
+  console.log(errors);
+  for (const c of browser?.contexts() || [])
+    for (const p of c.pages()) {
+      console.log(p.url(), (await p.locator("body").innerText()).slice(0, 450));
+      await p.screenshot({
+        path: "work/problem" + p.viewportSize().width + ".png",
+      });
+    }
+  throw error;
+} finally {
+  await browser?.close();
+  server.close();
+  server.closeAllConnections();
+  db.close();
+  rmSync(dir, { recursive: true, force: true });
+}

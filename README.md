@@ -1,6 +1,29 @@
 # playshowfloor
 
-**Show Floor** is an exhibition management game. Start as Event Director, create a branded show and book a venue. Choose whether to give Sales a head start, invite buyers to a preview or bring the team together. Your choice shapes the next briefing. Use Run to next decision to reach later choices and Your decisions to review past calls. After planning, run the show onsite and return to the office for the debrief. Accounts and purchases remain outside this build.
+**Show Floor** is an exhibition management game. Start as Event Director, create a branded show and book a venue. Choose whether to give Sales a head start, invite buyers to a preview or bring the team together. Your choice shapes the next briefing. Use Run to next decision to reach later choices and Your decisions to review past calls. After planning, run the show onsite and return to the office for the debrief. The optional website lets players join the game as hireable characters.
+
+![Show Floor title screen](docs/title.png)
+
+## Website, player accounts and community characters
+
+With Node 24 and npm installed, start the game and website together.
+
+```sh
+npm install
+npm run build:all
+npm start
+```
+
+Open [Show Floor](http://127.0.0.1:4180/) or [play directly](http://127.0.0.1:4180/play/). Rebuild after editing either client. You can play as a guest. To nominate a character, register with a display name, email address and password of 12 to 128 characters. Sessions last seven days. There is no email verification or password recovery in this local version.
+
+1. Open **Submit a character** and choose **Myself** or **A colleague**. Enter a name, job title, department and one to six skills. Choose a portrait and attach a JPG, PNG or WebP photo up to 5 MB and 25 megapixels. Get permission before submitting a colleague.
+2. The submitter and reviewers can view the resized review photo. The server removes image metadata and clears the photo on approval, rejection or withdrawal. The hiring list uses the chosen illustrated portrait. Photos and account emails stay out of the game.
+3. On the server, run `npm run reviewer -- list` to find a trusted registered player by ID. Run `npm run reviewer -- grant PLAYER_ID` with that number, then refresh **My account**. Use `npm run reviewer -- revoke PLAYER_ID` to remove access. The list contains private account details. No one gets review privileges automatically.
+4. Under **Review submissions**, approve or decline other players’ nominations. Reviewers cannot approve their own entries. Signed-in players can hire approved characters under **Team → Community characters** during setup or in the office. A player can withdraw their entries from **My account**. Existing hires remain in saved games.
+
+Accounts and nominations are stored in SQLite in the private `.showfloor` directory. Set `SHOWFLOOR_DATA` to use another persistent directory outside the web roots, including for reviewer commands. Keep the database and its backups private. The website uses separate browser saves for each player and for guests. Signing in on another device does not transfer a career. Use **Files** to export and import saves.
+
+The server binds to `127.0.0.1:4180` by default. The optional `HOST` and `PORT` environment variables change the listener. For a hosted installation, use HTTPS with `NODE_ENV=production` and preserve the public Host header. Before accepting public submissions, arrange reviewer coverage, a privacy notice, backup retention and account recovery.
 
 ![Office preview](docs/office.png)
 
@@ -15,7 +38,7 @@ The first Spring show starts with 52 planning weeks. After that you get 26 weeks
 
 ![Annual review and next season booking](docs/year-review.png)
 
-## Run locally
+## Standalone game
 
 Use Node 24 and npm. No keys, login or network services are needed to play.
 
@@ -24,9 +47,11 @@ npm install
 npm run dev
 ```
 
-Open the local address printed by Vite. For production run `npm run build`. The resulting static site is in `dist`. Run `npm run offline` to make a self-contained `outputs/Office Review.html`. Open it in Chrome or Edge.
+Open the local address printed by Vite. For production run `npm run build`. The resulting standalone game is in `dist`. Run `npm run offline` to make a self-contained `outputs/Office Review.html`. Open it in Chrome or Edge.
 
 ## Test
+
+- After building both clients, run `npm run test:site` with Chrome installed. The test uses a temporary database, two fictional accounts and a generated image to check registration, nominations, review, hiring, sign-in, guest saves and withdrawal.
 
 - `npm test` runs the formula, seeded replay, save migration, access, office and prototype regression tests. The career suite simulates 40 consecutive shows and checks season changes, financial settlement, failures, venue changes and floor plans.
 - `npm run balance` runs 300 seasons per strategy. The first table isolates the supplied equations. The extended tables exercise the earlier simulation prototype and include additional costs, team and event effects.
@@ -54,7 +79,7 @@ Run `node scripts/layout.mjs` after the offline build to exercise desktop and to
 
 ## Office controls
 
-Choose **Play free** and follow the five steps. Select **Customise character** for a live preview. The default 5,000 sqm hire yields 2,400 sqm of stand space. The rest covers circulation and services. Hire includes build-up, open and breakdown days.
+Choose **Play free** and follow the five steps. Ask Jules for advice at each step. Try her suggested peak week or department budgets and undo her suggestions before booking. Select **Customise character** to rotate your 3D avatar, pick your look and choose two traits. Select your director in the office to change your avatar later. The default 5,000 sqm hire yields 2,400 sqm of stand space. The rest covers circulation and services. Hire includes build-up, open and breakdown days.
 
 A working week lasts 40 seconds. Pause, play, accelerate or skip a week. The weekly report pauses automatically. Select a colleague in the room or use the roster to check needs, coach them or adjust assignments. Open Finance to adjust allocations and check the cash forecast. The inbox explains the business figures. The review shows the director and two team members at a time, with other staff available from the roster.
 
@@ -86,4 +111,4 @@ The game waits for an answer at each stop. Closing the panel lets you inspect th
 
 React, TypeScript, Zustand, Tailwind, Three.js and React Three Fiber share one game across web and Capacitor 8. Run `npm run mobile:sync` after web changes. Use `npm run android` with Android Studio and the SDK or `npm run ios` with Xcode on macOS. Set the signing team and confirm the provisional identifier before distributing. On Unix the Gradle wrapper may need execute permission. See [environment setup](https://capacitorjs.com/docs/v8/getting-started/environment-setup) and the [Filesystem plugin guidance](https://capacitorjs.com/docs/v8/apis/filesystem).
 
-No credentials are needed for this checkpoint. The example environment file contains only disabled settings and future variable names. No server code or checkout is active. See DECISIONS.md and CREDITS.md.
+The offline game needs no credentials. The optional account service runs separately from the native app. Checkout and cloud saves remain disabled. See DECISIONS.md and CREDITS.md.

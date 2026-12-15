@@ -1,3 +1,5 @@
+import { onWebsite } from "./players";
+import { TitleScreen } from "./TitleScreen";
 import { Goal, Career } from "./Career";
 import { seasonName } from "./engine/calendar";
 import { Builder } from "./Builder";
@@ -67,6 +69,7 @@ import { Person, Furnish } from "./StaffUI";
 import { Preview } from "./World";
 import { avatar } from "./models";
 import { World } from "./World";
+import "./identity.css";
 document.title = title;
 function Files({ g }: { g: Game }) {
   const [slots, setSlots] = useState<(Game | null)[]>([]);
@@ -79,6 +82,11 @@ function Files({ g }: { g: Game }) {
   return (
     <>
       <h3>{editions[edition].name} edition</h3>
+      {onWebsite && (
+        <a href="/#account" className="playerLink">
+          Player account and submissions →
+        </a>
+      )}
       <p>
         A planning week lasts 40 seconds. Skip weeks and accelerate time freely.
       </p>
@@ -135,7 +143,10 @@ function Files({ g }: { g: Game }) {
                   const loaded = decode(await f.text());
                   if (
                     !can("extraModes") &&
-                    (loaded.team.some((s) => s.customName) ||
+                    (loaded.team.some(
+                      (s) =>
+                        s.customName && !(s.id >= 1000000 && s.communityTitle),
+                    ) ||
                       ![
                         "plan",
                         "build",
@@ -301,51 +312,18 @@ function App() {
         } as React.CSSProperties
       }
     >
-      {(home || (g.phase === "plan" && !design) || g.phase === "post") && (
+      {!home && ((g.phase === "plan" && !design) || g.phase === "post") && (
         <World g={g} home={home} />
       )}
       {home ? (
-        <div className="hero">
-          <div className="intro">
-            <span className="eyebrow">
-              <svg
-                width="34"
-                height="28"
-                viewBox="0 0 34 28"
-                aria-hidden="true"
-              >
-                <path
-                  fill="currentColor"
-                  d="M0 7 17 0l17 7-17 7ZM0 11l17 7 17-7v6l-17 7-17-7Z"
-                />
-              </svg>
-              Exhibition tycoon
-            </span>
-            <h1>
-              Show <span>Floor</span>
-            </h1>
-            <p>
-              You’re the Event Director.
-              <br />
-              Build your show every Spring and Autumn.
-            </p>
-            <button className="primary" onClick={() => ui({ home: false })}>
-              Play free <ArrowRight />
-            </button>
-            <button
-              onClick={() => {
-                update(sign);
-                setDesign(true);
-                ui({ home: false, speed: 0 });
-              }}
-            >
-              Quick build
-            </button>
-            <button onClick={() => panel("Files")}>
-              <FolderOpen size={18} /> Files
-            </button>
-          </div>
-        </div>
+        <TitleScreen
+          g={g}
+          quick={() => {
+            update(sign);
+            setDesign(true);
+            ui({ home: false, speed: 0 });
+          }}
+        />
       ) : g.phase === "setup" ? (
         <Setup g={g} />
       ) : ["results", "lost"].includes(g.phase) ? (
@@ -414,7 +392,7 @@ function App() {
               aria-label="Your character"
               onClick={() => ui({ panel: "Event Director", selected: -2 })}
             >
-              <Mark logo={g.companyLogo} size={32} />
+              <Portrait id={-2} look={g.avatar} />
               <span>
                 You<small>Event Director</small>
               </span>

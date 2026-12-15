@@ -2,18 +2,25 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { gamePlayer, onWebsite } from "./players";
 import { get, set } from "idb-keyval";
 
 export const edition = "free" as const;
 export const native = Capacitor.isNativePlatform();
 let pending = Promise.resolve();
+async function saveKey(slot: number) {
+  const prefix = onWebsite
+    ? "profile-" + ((await gamePlayer)?.id ?? "guest") + "-"
+    : "";
+  return prefix + edition + "-slot-" + slot;
+}
 const file = (slot: number) => ({
   path: edition + "-show-slot-" + slot + ".json",
   directory: Directory.Data,
   encoding: Encoding.UTF8,
 });
-export function persist(slot: number, data: string) {
-  const indexed = set(edition + "-slot-" + slot, data);
+export async function persist(slot: number, data: string) {
+  const indexed = set(await saveKey(slot), data);
   if (!native) return indexed;
   const disk = pending
     .then(() => Filesystem.writeFile({ ...file(slot), data }))
@@ -34,7 +41,7 @@ export async function retrieve(slot: number): Promise<string | undefined> {
       /* A new install might only have IndexedDB saves. */
     }
   }
-  return get<string>(edition + "-slot-" + slot);
+  return get<string>(await saveKey(slot));
 }
 export function lifecycle(pause: () => void, back: () => boolean) {
   document.addEventListener("visibilitychange", () => {

@@ -1,0 +1,204 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import sharp from "sharp";
+import { createApp } from "../server/app.mjs";
+import { openDatabase } from "../server/db.mjs";
+
+async function start(t) {
+  const dir = mkdtempSync(join(tmpdir(), "sf-test-"));
+  const db = openDatabase(dir);
+  const app = createApp({ db, secure: false });
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(async () => {
+    await new Promise((r) => server.close(r));
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const base = "http://127.0.0.1:" + server.address().port;
+  const send = (path, opts = {}) =>
+    fetch(base + "/api/" + path, {
+      method: opts.method ?? (opts.body ? "POST" : "GET"),
+      headers: {
+        "Content-Type": "application/json",
+        "X-Show-Floor": "player",
+        Cookie: opts.cookie ?? "",
+        Origin: opts.origin ?? base,
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+  return { db, send };
+}
+const player = {
+  name: "Test lead",
+  email: "director@example.invalid",
+  password: "twelve words or more!",
+};
+const cookieOf = (res) => res.headers.get("set-cookie").split(";")[0];
+const testPhoto = async () =>
+  "data:image/jpeg;base64," +
+  (
+    await sharp({
+      create: { width: 900, height: 810, channels: 3, background: "#ec5025" },
+    })
+      .withMetadata()
+      .jpeg()
+      .toBuffer()
+  ).toString("base64");
+test("Registration, session cookie, logout, sign-in and validation", async (t) => {
+  const { send, db } = await start(t);
+  assert.equal(
+    (await send("register", { body: { ...player, password: "tiny" } })).status,
+    400,
+  );
+  assert.equal(
+    (
+      await send("register", {
+        body: player,
+        origin: "https://example.invalid",
+      })
+    ).status,
+    403,
+  );
+  const res = await send("register", { body: { ...player, reviewer: 1 } });
+  const cookie = cookieOf(res);
+  assert.match(res.headers.get("set-cookie"), /HttpOnly/);
+  const data = await res.json();
+  assert.equal(data.player.reviewer, 0);
+  assert.equal(data.player.password, undefined);
+  assert.notEqual(
+    db.prepare("SELECT password FROM players").get().password,
+    player.password,
+  );
+  assert.notEqual(
+    db.prepare("SELECT token FROM sessions").get().token,
+    cookie.split("=")[1],
+  );
+  assert.equal(
+    (
+      await send("register", {
+        body: { ...player, email: player.email.toUpperCase() },
+      })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (await (await send("session", { cookie })).json()).player.name,
+    player.name,
+  );
+  await send("logout", { body: {}, cookie });
+  assert.equal((await (await send("session", { cookie })).json()).player, null);
+  assert.equal(
+    (
+      await send("login", {
+        body: { ...player, password: "different password" },
+      })
+    ).status,
+    401,
+  );
+  assert.equal((await send("login", { body: player })).status, 200);
+});
+test("Colleague consent, photo privacy, independent review, gameplay listing and withdrawal", async (t) => {
+  const { send, db } = await start(t);
+  const account = async (email) =>
+    cookieOf(await send("register", { body: { ...player, email } }));
+  const cookie = await account(player.email);
+  const other = await account("crew@example.invalid");
+  const body = {
+    name: "Sample Friend",
+    title: "Stage manager",
+    skills: ["Scheduling", "Rigging"],
+    department: 2,
+    subject: "colleague",
+    permission: true,
+    avatar: 2,
+    photo: await testPhoto(),
+  };
+  assert.equal((await send("characters", { body })).status, 401);
+  assert.equal(
+    (await send("characters", { cookie, body: { ...body, permission: false } }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (
+      await send("characters", {
+        cookie,
+        body: { ...body, photo: "data:image/jpeg;base64,YWFh" },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await send("characters", { cookie, body: { ...body, skills: [] } }))
+      .status,
+    400,
+  );
+  const response = await send("characters", {
+    cookie,
+    body: { ...body, status: "approved" },
+  });
+  assert.equal(response.status, 201);
+  const { id, status } = await response.json();
+  assert.equal(status, "pending");
+  const url = "characters/" + id;
+  assert.equal((await send(url + "/photo", { cookie: other })).status, 404);
+  const img = await send(url + "/photo", { cookie });
+  const info = await sharp(Buffer.from(await img.arrayBuffer())).metadata();
+  assert.equal(info.width, 640);
+  assert.equal(info.exif, undefined);
+  assert.equal(
+    (await send(url, { cookie: other, method: "DELETE", body: {} })).status,
+    404,
+  );
+  assert.deepEqual(
+    await (await send("characters", { cookie: other })).json(),
+    [],
+  );
+  assert.deepEqual(await (await send("roster", { cookie })).json(), []);
+  assert.equal((await send("review", { cookie })).status, 403);
+  const decision = { status: "approved" };
+  db.prepare("UPDATE players SET reviewer=1").run();
+  assert.equal(
+    (await send("review/" + id, { cookie, body: decision })).status,
+    404,
+  );
+  assert.equal(
+    (await (await send("review", { cookie: other })).json()).length,
+    1,
+  );
+  assert.equal(
+    (await send("review/" + id, { cookie: other, body: decision })).status,
+    200,
+  );
+  assert.equal((await send(url + "/photo", { cookie })).status, 404);
+  assert.equal((await send("roster")).status, 401);
+  const list = await (await send("roster", { cookie: other })).json();
+  assert.deepEqual(Object.keys(list[0]).sort(), [
+    "avatar",
+    "department",
+    "id",
+    "name",
+    "skills",
+    "title",
+  ]);
+  assert.deepEqual(list[0].skills, body.skills);
+  await send(url, { cookie, method: "DELETE", body: {} });
+  assert.deepEqual(await (await send("roster", { cookie: other })).json(), []);
+  const self = await (
+    await send("characters", { cookie, body: { ...body, subject: "self" } })
+  ).json();
+  await send("review/" + self.id, {
+    cookie: other,
+    body: { status: "declined" },
+  });
+  assert.deepEqual(await (await send("roster", { cookie: other })).json(), []);
+  assert.equal(
+    (await send("characters/" + self.id + "/photo", { cookie })).status,
+    404,
+  );
+});

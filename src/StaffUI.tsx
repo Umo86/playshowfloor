@@ -21,7 +21,7 @@ const box: React.CSSProperties = {
   marginTop: 10,
 };
 const quiet: React.CSSProperties = {
-  color: "#59635c",
+  color: "#635e54",
   fontSize: 12,
   lineHeight: 1.45,
 };
@@ -131,7 +131,7 @@ export function Person({ g, id }: { g: Game; id: number }) {
       <div className="split">
         <div>
           <small style={quiet}>
-            {roles[s.dep]?.[s.role]} · Skill {s.skill}
+            {s.communityTitle || roles[s.dep]?.[s.role]} · Skill {s.skill}
           </small>
           <h2 style={{ margin: "3px 0" }}>{staffLabel(s)}</h2>
         </div>
@@ -196,7 +196,7 @@ export function Person({ g, id }: { g: Game; id: number }) {
               style={{
                 width: `${Math.max(0, Math.min(100, s.morale))}%`,
                 height: "100%",
-                background: "#467aaf",
+                background: "#3245bf",
               }}
             />
           </div>

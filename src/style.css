@@ -5,7 +5,7 @@
     15px/1.45 "Trebuchet MS",
     Arial,
     sans-serif;
-  color: #193f3c;
+  color: #211f20;
   background: #c6e1d2;
   --paper: #fffbef;
   --shadow: 0 5px 0 #2346401c, 0 14px 34px #173e3a18;
@@ -13,7 +13,6 @@
 body,
 #root,
 #root > main,
-.hero,
 .setup,
 .centre {
   width: 100%;
@@ -158,51 +157,12 @@ nav {
 .split {
   justify-content: space-between;
 }
-.hero,
 .centre,
 .setup {
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-}
-.hero {
-  justify-content: flex-start;
-  padding: 7vw;
-  pointer-events: none;
-}
-.intro {
-  position: relative;
-  z-index: 2;
-  pointer-events: auto;
-  width: 38%;
-}
-.intro h1 {
-  font:
-    1000 clamp(80px, 9.6vw, 172px)/0.82 "Arial Black",
-    Arial,
-    sans-serif;
-  color: #143f38;
-  letter-spacing: -0.09em;
-  text-shadow: 0 5px #fff9df;
-  margin: 24px 0 30px;
-  max-width: 4em;
-}
-.eyebrow {
-  font: bold 12px monospace;
-  letter-spacing: 0.17em;
-  padding: 7px 12px;
-  border: 1px solid;
-  border-radius: 24px;
-}
-.intro p {
-  font-size: clamp(17px, 1.5vw, 24px);
-  font-weight: 600;
-  line-height: 1.4;
-  margin-bottom: 26px;
-}
-.intro button {
-  margin: 0 10px 10px 0;
 }
 .setup {
   gap: 6vw;
@@ -294,7 +254,7 @@ footer {
   position: sticky;
   bottom: -26px;
   background: var(--paper);
-  border-top: 1px solid #193f3c30;
+  border-top: 1px solid #211f2030;
   padding: 14px 0 18px;
   margin-top: 20px;
   z-index: 5;
@@ -364,7 +324,7 @@ progress {
   position: fixed;
   inset: 0;
   z-index: 8;
-  background: #102f316b;
+  background: #27211d6b;
 }
 .toast {
   bottom: 100px;
@@ -372,7 +332,7 @@ progress {
   transform: translateX(-50%);
   padding: 14px 18px;
   border-radius: 14px;
-  background: #193f3c;
+  background: #211f20;
   color: white;
   z-index: 12;
 }
@@ -420,22 +380,6 @@ progress {
   h1 {
     font-size: 27px;
     margin-bottom: 12px;
-  }
-  .hero {
-    align-items: flex-start;
-    padding: 7vw;
-  }
-  .intro {
-    width: 100%;
-  }
-  .intro h1 {
-    font-size: clamp(46px, 14vw, 84px);
-    max-width: none;
-    margin: 16px 0;
-  }
-  .intro p {
-    margin: 8px 0 14px;
-    font-size: 16px;
   }
   button {
     padding: 8px 10px;
@@ -711,9 +655,6 @@ nav select {
   .thought {
     top: 21%;
   }
-  .hero {
-    padding-top: 10vh;
-  }
 }
 :root {
   --top: env(safe-area-inset-top, 0px);
@@ -730,7 +671,6 @@ body {
 }
 #root > main,
 .setup,
-.hero,
 .centre {
   height: calc(100dvh - var(--top) - var(--bottom));
   position: relative;
@@ -788,22 +728,6 @@ summary {
     display: block;
     transform: scale(0.72);
     margin: 0 auto;
-  }
-  .intro h1 {
-    font-size: 56px;
-  }
-  .intro p {
-    font-size: 15px;
-  }
-  .hero {
-    padding: 2vw 6vw;
-  }
-  .intro {
-    width: 40%;
-  }
-  .intro button {
-    font-size: 13px;
-    padding: 9px;
   }
   .roster {
     top: 68px;
@@ -871,16 +795,6 @@ summary {
     max-width: 240px;
   }
 }
-.creator .preview {
-  position: sticky;
-  top: -26px;
-  text-align: center;
-  padding: 6px;
-  background: #e2efdf;
-  z-index: 1;
-  border-radius: 10px;
-  margin: 10px 0;
-}
 .creator .fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
@@ -890,16 +804,7 @@ summary {
   flex: 1;
   min-width: 126px;
 }
-.creator .preview > div {
-  height: 126px !important;
-}
 @media (max-width: 760px) {
-  .creator .preview {
-    top: -16px;
-  }
-  .creator .preview > div {
-    height: 104px !important;
-  }
   .tip {
     bottom: 158px;
   }
@@ -1050,9 +955,6 @@ summary {
   .roster button:first-child small {
     max-width: 92px;
   }
-  .intro p {
-    font-size: 16px;
-  }
 }
 
 .siteStrip,
@@ -1078,9 +980,9 @@ summary {
   flex-wrap: nowrap;
 }
 .siteStrip .row small {
-  border-top: 4px solid #dce4da;
+  border-top: 4px solid #d7d0c1;
   padding: 4px;
-  color: #56716d;
+  color: #625e59;
   white-space: nowrap;
 }
 .siteStrip .row .currentStage {
@@ -1124,7 +1026,7 @@ summary {
 }
 .toast {
   pointer-events: none;
-  background: #151d2d;
+  background: #211f20;
   width: max-content;
   max-width: 92%;
   font-size: 13px;
@@ -1142,31 +1044,12 @@ summary {
     sans-serif;
   --paper: #fcfcfd;
   --ink: #141b2a;
-  --lime: #cefa63;
   --muted: #596477;
   --shadow: 0 8px 30px #18273f16, 0 1px 3px #18273f13;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-#root > main,
-.hall.live {
-  background-color: #e2e7ef;
-  background-image:
-    radial-gradient(#64789c25 0.85px, transparent 0.95px),
-    linear-gradient(130deg, #f6f7fb, #d3dce9);
-  background-size:
-    18px 18px,
-    100% 100%;
-}
-#root > main:has(.hero) {
-  background-color: #121927;
-  background-image:
-    radial-gradient(#dbe3ff16 1px, transparent 1px),
-    radial-gradient(ellipse at 75% 54%, #394969, #171f30 55%, #101622);
-  background-size:
-    22px 22px,
-    100% 100%;
-}
+
 button {
   font-weight: 600;
   border-radius: 8px;
@@ -1210,24 +1093,6 @@ nav,
 .thought {
   border-radius: 14px;
 }
-.intro {
-  color: #f9fbff;
-}
-.intro h1 {
-  font:
-    800 clamp(88px, 10.8vw, 184px)/0.87 "Segoe UI Variable Display",
-    "Segoe UI",
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.053em;
-  color: inherit;
-  text-shadow: none;
-  margin: 26px 0 30px;
-}
-.intro h1 span {
-  color: var(--lime);
-}
-.eyebrow,
 .crewLabel,
 .director-meta b,
 .setup .paper > .split small {
@@ -1237,34 +1102,13 @@ nav,
   text-transform: uppercase;
   letter-spacing: 0.11em;
 }
-.eyebrow {
-  border: 0;
-  padding: 0;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  color: var(--lime);
-}
-.intro p {
-  font-size: clamp(16px, 1.35vw, 22px);
-  font-weight: 400;
-  color: #c5ccdb;
-  max-width: 340px;
-}
-.intro button {
-  background: none;
-  border-color: #ffffff44;
-  padding: 15px 22px;
-}
-.intro .primary,
 nav .primary,
 .siteActions .primary,
 header .active {
-  background: var(--lime);
+  background: var(--highlight);
   color: var(--ink);
   border-color: transparent;
 }
-.intro button:hover,
 nav .primary:hover,
 .siteActions .primary:hover {
   background: white;
@@ -1273,7 +1117,7 @@ nav .primary:hover,
 header,
 nav,
 .siteActions {
-  background: #151d2d;
+  background: #211f20;
   color: #f9fbff;
   border: 1px solid #ffffff19;
   box-shadow: 0 8px 24px #11203d25;
@@ -1288,13 +1132,13 @@ header button:hover,
 nav button:hover,
 .siteActions button:hover,
 .week:hover {
-  background: #303b51;
+  background: #403b3b;
   color: white;
 }
 header small,
 nav small,
 .siteActions small {
-  color: #bdc6d7;
+  color: #d6cfc5;
 }
 header button:first-child {
   gap: 12px;
@@ -1304,7 +1148,7 @@ header img {
   border-radius: 6px;
 }
 header progress {
-  accent-color: var(--lime);
+  accent-color: var(--highlight);
   height: 5px;
 }
 .roster {
@@ -1340,7 +1184,7 @@ header progress {
   border: 1px solid #13203712;
 }
 .tip b {
-  color: #3445a0;
+  color: #3045ba;
 }
 .shade {
   background: #10182759;
@@ -1409,8 +1253,8 @@ header progress {
   margin-top: 18px;
 }
 .siteStrip .row .currentStage {
-  border-color: #485bd5;
-  color: #3846a2;
+  border-color: #ef431e;
+  color: #b3391f;
 }
 .siteStrip .row small {
   border-top-width: 3px;
@@ -1435,18 +1279,6 @@ header progress {
   }
 }
 @media (max-width: 760px) {
-  .intro h1 {
-    font-size: clamp(43px, 15.3vw, 88px);
-    max-width: none;
-    margin: 14px 0 18px;
-  }
-  .intro p {
-    font-size: 15px;
-    margin: 10px 0 16px;
-  }
-  .intro button {
-    padding: 12px 18px;
-  }
   .crewLabel {
     display: none;
   }
@@ -1479,7 +1311,7 @@ header progress {
   left: 16px;
   top: 16px;
   padding: 10px;
-  background: #151d2df5;
+  background: #211f20f5;
   color: #fff;
   box-shadow: var(--shadow);
   border-radius: 12px;
@@ -1487,26 +1319,26 @@ header progress {
 }
 .floorTools button {
   font-size: 13px;
-  background: #303b51;
+  background: #403b3b;
   border: 0;
   padding: 9px;
 }
 .floorTools button:first-child {
-  color: var(--lime);
+  color: var(--highlight);
 }
 .floorTools button:hover {
-  background: #475474;
+  background: #534c49;
 }
 .floorTools progress {
   display: block;
   width: 100%;
   margin: 3px auto;
-  accent-color: var(--lime);
+  accent-color: var(--highlight);
 }
 .floorTools small {
   margin-top: 5px;
   font-size: 11px;
-  color: #d3ddec;
+  color: #dfd9cf;
 }
 .hall.live .standInfo {
   bottom: 125px;
@@ -1561,7 +1393,7 @@ header progress {
 
 nav .buildShow,
 nav .buildShow:hover {
-  background: #394f73;
+  background: #344dcc;
   color: white;
 }
 .builderTop,
@@ -1570,7 +1402,7 @@ nav .buildShow:hover {
   z-index: 2;
   left: 50%;
   transform: translateX(-50%);
-  background: #151d2df7;
+  background: #211f20;
   color: white;
   box-shadow: var(--shadow);
   border-radius: 15px;
@@ -1586,7 +1418,7 @@ nav .buildShow:hover {
 }
 .builderTop button,
 .buildDock button {
-  background: #263449;
+  background: #373434;
   border: 0;
   padding: 9px 12px;
   font-size: 14px;
@@ -1594,27 +1426,27 @@ nav .buildShow:hover {
 .builderTop .salesLine {
   font-size: 13px;
   margin-top: 8px;
-  color: #cef967;
+  color: #ffbf37;
 }
 .salesLine span {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #d4dbea;
+  color: #e8e3d9;
 }
 .builderTop progress {
   width: 100%;
   display: block;
   height: 6px;
   margin: 6px 0;
-  accent-color: var(--lime);
+  accent-color: var(--highlight);
 }
 .booking {
   margin-top: 6px;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  color: #a8ccff;
+  color: #efdfbe;
   animation: receipt 0.4s ease-out;
 }
 @keyframes receipt {
@@ -1639,13 +1471,13 @@ nav .buildShow:hover {
   padding: 6px 0;
 }
 .toolshelf button[aria-pressed="true"] {
-  outline: 2px solid var(--lime);
-  color: var(--lime);
+  outline: 2px solid var(--highlight);
+  color: var(--highlight);
 }
 .toolshelf small,
 .buildDetail small,
 .buildDock .split small {
-  color: #becbe0;
+  color: #dfd8ca;
 }
 .toolshelf strong {
   font-size: 28px;
@@ -1660,8 +1492,8 @@ nav .buildShow:hover {
   margin: 10px 0;
 }
 .buildDock .buyPack {
-  color: #11213a;
-  background: var(--lime);
+  color: #1c1b1b;
+  background: var(--highlight);
   white-space: nowrap;
 }
 .buildDock .split {
@@ -1757,12 +1589,12 @@ nav .buildShow:hover {
   position: absolute;
   top: 16px;
   right: 16px;
-  background: #151d2d;
+  background: #211f20;
   color: #fff;
   font-size: 13px;
 }
 .mapZoom:hover {
-  background: #31435d;
+  background: #373434;
 }
 @media (max-width: 1100px) {
   .mapZoom {
@@ -1791,10 +1623,6 @@ nav .buildShow:hover {
     font-size: 11px;
     padding: 8px 7px;
   }
-  .intro button {
-    padding: 11px 12px;
-    margin-right: 6px;
-  }
   .tip {
     bottom: 126px;
   }
@@ -1802,8 +1630,5 @@ nav .buildShow:hover {
 @media (max-width: 360px) {
   .tip {
     bottom: 155px;
-  }
-  .intro button {
-    padding: 10px 8px;
   }
 }

@@ -3,8 +3,8 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: #161f30;
-  color: #18223a;
+  background: #252324;
+  color: #252122;
   padding: calc(var(--top) + 10px) 12px calc(var(--bottom) + 12px);
   user-select: none;
 }
@@ -25,20 +25,20 @@
   min-width: 0;
 }
 .planTitle small {
-  color: #b8c6de;
+  color: #e1d9c7;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
 }
 .planTitle button {
-  background: #2d3c54;
+  background: #403c3a;
   border: none;
   color: white;
 }
 .planTitle .publishPlan,
 .planButtons .dragNew {
-  background: #cff867;
-  color: #142033;
+  background: #ffbe33;
+  color: #211f20;
 }
 .workbench {
   flex: 1;
@@ -54,7 +54,7 @@
 }
 .mapLegend {
   padding: 8px 12px;
-  background: #25334a;
+  background: #383535;
   border-radius: 12px 12px 0 0;
   font-size: 13px;
   color: #f5f7fe;
@@ -68,21 +68,21 @@
   border-radius: 2px;
 }
 .mapLegend span:nth-child(2) i {
-  background: #7696ee;
+  background: #647dff;
 }
 .mapLegend span:nth-child(3) {
   margin-right: auto;
 }
 .mapLegend button {
   padding: 6px 12px;
-  background: #445776;
+  background: #524e4b;
   color: #fff;
 }
 .sheetScroll {
   flex: 1;
   overflow: auto;
   overscroll-behavior: contain;
-  background: #35485f;
+  background: #474348;
   display: flex;
   border-radius: 0 0 12px 12px;
 }
@@ -92,12 +92,12 @@
   margin: auto;
   cursor: crosshair;
   overflow: hidden;
-  background-color: #eef2f8;
+  background-color: #f9f5ea;
   background-image:
-    linear-gradient(90deg, #526581 calc(4 * var(--m)), transparent 0),
-    linear-gradient(#526581 calc(4 * var(--m)), transparent 0),
-    linear-gradient(90deg, #cfd9e7 1px, transparent 1px),
-    linear-gradient(#cfd9e7 1px, transparent 1px);
+    linear-gradient(90deg, #66616a calc(4 * var(--m)), transparent 0),
+    linear-gradient(#66616a calc(4 * var(--m)), transparent 0),
+    linear-gradient(90deg, #ddd8c8 1px, transparent 1px),
+    linear-gradient(#ddd8c8 1px, transparent 1px);
   background-size:
     calc(16 * var(--m)) calc(16 * var(--m)),
     calc(16 * var(--m)) calc(16 * var(--m)),
@@ -129,7 +129,7 @@
 }
 .mapPiece.facility {
   color: #fff;
-  background: #26354d;
+  background: #26242a;
   border: 1px solid #98adc7;
 }
 .mapPiece.listed {
@@ -138,7 +138,7 @@
   border: 1px solid #328b68;
 }
 .mapPiece.booked {
-  background: #496ed0;
+  background: #3045ba;
   color: white;
   border: 1px solid #273f92;
   cursor: pointer;
@@ -151,7 +151,7 @@
 }
 .mapGhost {
   pointer-events: none;
-  background: #b7f85fc9;
+  background: #ffce53d1;
   outline: 2px solid #417124;
   z-index: 4;
 }
@@ -172,7 +172,7 @@
   touch-action: none;
 }
 .planInspector {
-  background: #f7f9fd;
+  background: #fffdf6;
   border-radius: 12px;
   padding: 16px;
   overflow: auto;
@@ -184,7 +184,7 @@
 .planInspector p,
 .planInspector small {
   font-size: 13px;
-  color: #57667e;
+  color: #635e54;
 }
 .planInspector .issue {
   color: #a6391c;
@@ -220,7 +220,7 @@
 .planButtons .dragNew {
   touch-action: none;
   cursor: grab;
-  background: #1e3351;
+  background: #3045ba;
   color: white;
 }
 .planTotal {
@@ -290,12 +290,12 @@
   z-index: 2;
   right: 122px;
   top: 16px;
-  background: #172236;
-  color: var(--lime);
+  background: #3045ba;
+  color: #ffffff;
   border: none;
 }
 .planLauncher:hover {
-  background: #334660;
+  background: #263795;
 }
 @media (max-width: 1100px) {
   .planLauncher {
@@ -322,7 +322,7 @@
 .planInspector .rateAll {
   width: 100%;
   margin-bottom: 8px;
-  color: #324e84;
-  background: #e7efff;
+  color: #263ca9;
+  background: #e9ecff;
   border: 0;
 }

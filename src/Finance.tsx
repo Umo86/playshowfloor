@@ -17,7 +17,7 @@ const panel: React.CSSProperties = {
   marginTop: 12,
 };
 const muted: React.CSSProperties = {
-  color: "#5d665f",
+  color: "#635e54",
   fontSize: 12,
   lineHeight: 1.45,
 };
@@ -58,7 +58,7 @@ function Cashflow({ g }: Pick<Props, "g">) {
           x2="424"
           y1={zeroY}
           y2={zeroY}
-          stroke="#a8afa6"
+          stroke="#b6aea1"
           strokeDasharray="4 4"
         />
         <line
@@ -66,13 +66,13 @@ function Cashflow({ g }: Pick<Props, "g">) {
           x2={todayX}
           y1="10"
           y2="106"
-          stroke="#77827b"
+          stroke="#888074"
           strokeDasharray="3 4"
         />
         <polyline
           points={coords.join(" ")}
           fill="none"
-          stroke="#087e78"
+          stroke="#3045ba"
           strokeWidth="3"
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -81,14 +81,14 @@ function Cashflow({ g }: Pick<Props, "g">) {
           cx={coords.at(-1)?.split(",")[0]}
           cy={coords.at(-1)?.split(",")[1]}
           r="4"
-          fill="#f1ae42"
-          stroke="#26332f"
+          fill="#ed5026"
+          stroke="#211f20"
           strokeWidth="1"
         />
-        <text x="16" y="122" fontSize="10" fill="#5d665f">
+        <text x="16" y="122" fontSize="10" fill="#635e54">
           Week {g.week || 0}
         </text>
-        <text x="424" y="122" textAnchor="end" fontSize="10" fill="#5d665f">
+        <text x="424" y="122" textAnchor="end" fontSize="10" fill="#635e54">
           Show close forecast
         </text>
       </svg>
@@ -266,7 +266,7 @@ export function Finance({ g, edit }: Props) {
           <h3
             style={{
               margin: "2px 0",
-              color: projected < 0 ? "#a9362b" : "#087e78",
+              color: projected < 0 ? "#a9362b" : "#3045ba",
             }}
           >
             {money(projected)}

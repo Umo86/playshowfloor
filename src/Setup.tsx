@@ -1,3 +1,5 @@
+import { Community } from "./Community";
+import { onWebsite } from "./players";
 import { can, showTypes } from "./data/entitlements";
 import React from "react";
 import {
@@ -8,6 +10,7 @@ import {
   Ticket,
   Building2,
 } from "./Icons";
+import { Producer } from "./Producer";
 import { Portrait } from "./Pat";
 import { colours, title, types, roles, traits } from "./data/config";
 import { names, cvs } from "./data/people";
@@ -43,6 +46,7 @@ export function Team({ g }: { g: Game }) {
   return (
     <div>
       <h3>Team · {gb(payroll(g))} a week</h3>
+      {onWebsite && <Community g={g} />}
       {can("customStaff") && (
         <button
           className="primary"
@@ -59,7 +63,7 @@ export function Team({ g }: { g: Game }) {
               <b>{staffName(s)}</b> · {s.skill}
             </div>
             <small>
-              {roles[s.dep][s.role]} · {gb(s.pay)}{" "}
+              {s.communityTitle || roles[s.dep][s.role]} · {gb(s.pay)}{" "}
               {s.wait ? " · joins in " + s.wait + " weeks" : ""}
             </small>
           </div>
@@ -207,7 +211,7 @@ export function Setup({ g }: { g: Game }) {
         </div>
         <div className="badge">
           <div style={{ background: g.brand[1] }} />
-          <Mark logo={g.logo} size={48} />
+          <Portrait id={-2} look={g.avatar} />
           <h3>{g.name}</h3>
           <b>{g.player}</b>
           <p>{g.company}</p>
@@ -236,29 +240,25 @@ export function Setup({ g }: { g: Game }) {
           ))}
         </div>
         <h1>{steps[n]}</h1>
+        <Producer key={n} g={g} />
         {n === 0 && (
           <>
-            {g.edition === 1 && (
-              <>
-                <h3>Launch your first show</h3>
-                <p>
-                  {
-                    [
-                      "Start with " +
-                        gb(g.cash) +
-                        " and 52 weeks to launch your Spring show. After that, plan a new edition every 26 weeks.",
-                      "Inherit 22 unhappy exhibitors and £125,000 in bills.",
-                      "Experiment with unlimited credit.",
-                    ][g.mode]
-                  }
-                </p>
-              </>
-            )}
-            {field("company", "Company name")}
-            {field("player", "Your name")}
-            <button onClick={() => ui({ panel: "Event Director" })}>
-              Customise character
-            </button>
+            <div className="directorPass">
+              <Portrait id={-2} look={g.avatar} />
+              <div>
+                <b>{g.player || "Your avatar"}</b>
+                <small>
+                  {traits[g.avatar[9]]} · {traits[g.avatar[10]]}
+                </small>
+              </div>
+              <button onClick={() => ui({ panel: "Event Director" })}>
+                Customise character
+              </button>
+            </div>
+            <div className="directorFields">
+              {field("player", "Your name")}
+              {field("company", "Company name")}
+            </div>
             <h3>Company logo</h3>
             <LogoEditor
               logo={g.companyLogo}

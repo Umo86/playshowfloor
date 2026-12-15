@@ -28,9 +28,29 @@ try {
     await p.getByText("Play free").waitFor();
     await shot("review");
     await click("Play free");
+    await p.locator(".producer").waitFor();
+    await shot("setup");
+    await click("What does my avatar change?");
+    await p.getByText(/Pick two traits/).waitFor();
     await click("Customise character");
+    await click("Skin tone · Tone 4");
+    await click("Clothes · Coral shirt");
+    await click("Rotate avatar");
     await p.getByLabel("Glasses", { exact: true }).selectOption("1");
+    await shot("character");
     await click("Save character");
+    await click("Customise character");
+    assert.equal(
+      await p.getByLabel("Glasses", { exact: true }).inputValue(),
+      "1",
+    );
+    assert.equal(
+      await p
+        .getByRole("button", { name: "Skin tone · Tone 4" })
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("Cancel");
     await click("Continue");
     await p
       .locator("input[type=file]")
@@ -46,7 +66,20 @@ try {
     await click("Continue");
     assert.equal(await p.locator(".vp-card").count(), 3);
     assert.equal(await p.locator(".vp-week").count(), 13);
+    await click("Which week draws a crowd?");
+    await p.locator(".adviceAction").click();
+    assert.equal(
+      await p
+        .locator('.vp-week[aria-pressed="true"]')
+        .getAttribute("data-kind"),
+      "Peak",
+    );
+    await shot("venue");
+    await click("Undo suggestion");
     await click("Continue");
+    await click("How should I split the budget?");
+    await click("Apply budget");
+    await click("Undo suggestion");
     await click("Book venue");
     await p.getByText("What should we tackle first?").waitFor();
     await shot("decision");

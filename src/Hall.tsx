@@ -240,9 +240,9 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
     { block: b, box, plant, cyl, build } = kit(),
     bad = issues(items, n),
     c = (n - 1) / 2;
-  b(c, -0.125, c, n + 0.1, 0.2, n + 0.1, "#768783");
-  b(c, 0.37, -0.55, n, 0.9, 0.12, "#e7e8d9");
-  b(-0.55, 0.38, c, 0.12, 0.9, n, "#e7e8d9");
+  b(c, -0.125, c, n + 0.1, 0.2, n + 0.1, "#383538");
+  b(c, 0.37, -0.55, n, 0.9, 0.12, "#ded5bc");
+  b(-0.55, 0.38, c, 0.12, 0.9, n, "#ded5bc");
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       const k = i % 4 === 0 || j % 4 === 0;
@@ -258,20 +258,20 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
               .setHSL(0.58 * (1 - heat(items, i, j)), 0.75, 0.63)
               .getStyle()
           : k
-            ? "#65788c"
+            ? "#686570"
             : (i + j) % 2
-              ? "#c6d2dc"
-              : "#d7e0e7",
+              ? "#e9dfc8"
+              : "#f2ecdc",
       );
     }
     if (i % 4 === 2) {
       for (const side of [false, true]) {
         const x = side ? i : -0.53,
           z = side ? -0.53 : i;
-        b(x, 0.72, z, 0.19, 1.44, 0.19, "#455a71");
+        b(x, 0.72, z, 0.19, 1.44, 0.19, "#332f2a");
         b(x, 1.46, z, 0.28, 0.12, 0.28, "#728aa3");
         b(x, 0.23, z, 0.23, 0.32, 0.23, "#f7bf41");
-        b(x, 1.14, z, side ? 3.9 : 0.14, 0.105, side ? 0.14 : 3.9, "#394557");
+        b(x, 1.14, z, side ? 3.9 : 0.14, 0.105, side ? 0.14 : 3.9, "#282431");
         b(
           x + (side ? 0 : 0.09),
           1.15,

@@ -16,3 +16,6 @@ outputs/
 .idea/
 .vscode/
 coverage/
+.showfloor/
+dist-site/
+*.sqlite*

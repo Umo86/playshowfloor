@@ -5,7 +5,8 @@ import { activity, path, type Point, frameClock } from "./engine/office";
 import { avatar, person, office } from "./models";
 import { ui, useGame } from "./store";
 import { moodName, type Game } from "./engine/game";
-export const webgl = !!document.createElement("canvas").getContext("webgl2");
+import { webgl } from "./graphics";
+export { webgl };
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function Camera({ home, solo = false }: { home: boolean; solo?: boolean }) {
   const { camera, size } = useThree();
@@ -53,14 +54,22 @@ function Light({ low, autumn = false }: { low: boolean; autumn?: boolean }) {
     </>
   );
 }
-export function Preview({ a, dep = -1 }: { a: number[]; dep?: number }) {
+export function Preview({
+  a,
+  dep = -1,
+  angle = 0.27,
+}: {
+  a: number[];
+  dep?: number;
+  angle?: number;
+}) {
   const model = useMemo(() => person(a, dep), [a.join(), dep]);
   return webgl ? (
-    <div style={{ height: 164 }}>
+    <div className="avatarModel" style={{ height: 164 }}>
       <Canvas orthographic frameloop="demand">
         <Camera solo home={false} />
         <Light low />
-        <primitive object={model} rotation-y={0.27} />
+        <primitive object={model} rotation-y={angle} />
       </Canvas>
     </div>
   ) : null;

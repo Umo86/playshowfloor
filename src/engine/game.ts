@@ -41,6 +41,7 @@ export function candidate(
 ) {
   return {
     customName: "",
+    communityTitle: "",
     look: [] as number[],
     bio: "",
     pronouns: "",
@@ -118,7 +119,7 @@ export function initial(seed = 1742) {
     player: "Alex Reed",
     name: "Build North",
     strap: "Better places, together.",
-    brand: ["#09675c", "#ffaf50"],
+    brand: ["#3045ba", "#ffb82b"],
     logo: "",
     companyLogo: "",
     avatar: [0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0],

@@ -229,9 +229,9 @@ export function Builder({
             >
               {j === 0 ? (
                 <svg viewBox="0 0 48 36" width="42" height="32">
-                  <path d="M3 24 23 15 45 24 24 35Z" fill="#96aaca" />
+                  <path d="M3 24 23 15 45 24 24 35Z" fill="#958674" />
                   <path d="M5 24V6h30v19H5Z" fill="#fff" />
-                  <path d="M5 6h30v7H5ZM16 20h22v9H16Z" fill="#50c3cd" />
+                  <path d="M5 6h30v7H5ZM16 20h22v9H16Z" fill="#ff654a" />
                 </svg>
               ) : (
                 <svg
@@ -240,7 +240,7 @@ export function Builder({
                   height="32"
                   aria-hidden="true"
                 >
-                  <path fill="#95a9c3" d="m2 24 22-10 22 10-22 11z" />
+                  <path fill="#998e7f" d="m2 24 22-10 22 10-22 11z" />
                   <path
                     fill={["#ff9157", "#7999fb", "#e35d74", "#50b987"][j - 1]}
                     d={

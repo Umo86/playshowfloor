@@ -87,7 +87,7 @@ const wood = "#d8975f",
   cream = "#fff1ce",
   dark = "#233d42",
   white = "#fffdf1",
-  teal = "#147f79";
+  teal = "#293d9c";
 export function person(a: number[], dep = -1, selected = false, sad = false) {
   const { box, orb, cyl, build } = kit(),
     face = skin[a[1]],
@@ -249,7 +249,7 @@ export function avatar(i: number) {
 }
 export function office(up: number[], home: boolean) {
   const { box, orb, cyl, block, plant, build } = kit();
-  block(0, -0.31, 0, 12.4, 0.5, 9.4, "#5b9386");
+  block(0, -0.31, 0, 12.4, 0.5, 9.4, "#313456");
   block(0, -0.1, 0, 12.25, 0.18, 9.25, "#ffdfaf");
   for (let i = 0; i < 24; i++)
     for (let j = 0; j < 3; j++)
@@ -262,8 +262,8 @@ export function office(up: number[], home: boolean) {
         2.98,
         ["#edbd87", "#e8b581", "#f3c991", "#efc18a"][(i * 7 + j) % 4],
       );
-  block(0, 1.87, -4.55, 12.3, 3.85, 0.22, "#ffe6b5");
-  block(-6.04, 1.87, 0, 0.22, 3.85, 9.3, "#8bc5b2");
+  block(0, 1.87, -4.55, 12.3, 3.85, 0.22, "#ffeac2");
+  block(-6.04, 1.87, 0, 0.22, 3.85, 9.3, "#abb7f3");
   block(-6.05, 3.84, 0, 0.28, 0.11, 9.4, cream);
   block(0, 3.84, -4.55, 12.33, 0.11, 0.26, cream);
   for (const z of [-2.38, 1.72]) {
@@ -285,7 +285,7 @@ export function office(up: number[], home: boolean) {
       0.44,
       0.36,
       0.025,
-      ["#ffa954", "#f47750", "#51b7a7", "#f4d754"][i % 4],
+      ["#ffac2c", "#ff5626", "#6086ea", "#fbd55a"][i % 4],
       0,
       Math.sin(i) * 0.15,
     );
@@ -302,7 +302,7 @@ export function office(up: number[], home: boolean) {
   box(3.3, 0.54, -3.77, 4.07, 1.04, 1, teal);
   box(3.3, 1.1, -3.77, 4.23, 0.14, 1.1, cream);
   for (let i = 0; i < 4; i++) {
-    box(1.8 + i, 0.56, -3.255, 0.95, 0.92, 0.055, "#30988b");
+    box(1.8 + i, 0.56, -3.255, 0.95, 0.92, 0.055, "#3046bd");
     box(1.8 + i, 0.89, -3.21, 0.3, 0.05, 0.06, cream);
   }
   box(4.23, 1.54, -3.72, 0.84, 0.8, 0.72, dark);
@@ -337,7 +337,7 @@ export function office(up: number[], home: boolean) {
     box(x, 0.988, z, 0.41, 0.09, 0.29, dark);
     box(x, 1.21, z, 0.09, 0.52, 0.08, dark);
     box(x, 1.43, z, 1.1, 0.69, 0.09, dark);
-    block(x, 1.43, z + 0.051, 0.99, 0.57, 0.02, "#86c9d2");
+    block(x, 1.43, z + 0.051, 0.99, 0.57, 0.02, "#5c76c1");
     for (let i = 0; i < 4; i++)
       block(
         x - 0.18,
@@ -352,8 +352,8 @@ export function office(up: number[], home: boolean) {
     cyl(x + 0.78, 1.06, z + 0.22, 0.19, 0.28, 0.19, "#ea6841");
     plant(x - 0.88, 0.93, z - 0.14, 0.39);
   }
-  box(-1, 0.043, 0.45, 6.25, 0.028, 5.08, "#519790");
-  box(-1, 0.06, 0.45, 6.03, 0.02, 4.85, "#73b5aa");
+  box(-1, 0.043, 0.45, 6.25, 0.028, 5.08, "#3145af");
+  box(-1, 0.06, 0.45, 6.03, 0.02, 4.85, "#6d85df");
   desk(-2.62, -1.31);
   desk(0.1, -1.31);
   if (!home) {
