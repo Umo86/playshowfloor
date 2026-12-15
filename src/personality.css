@@ -1,0 +1,539 @@
+/* First two setup steps use the director's pass and the crew list. */
+.peopleSetup .paper > h1 {
+  font-size: clamp(24px, 2.45vw, 32px);
+  margin: 0 0 8px;
+}
+.peopleSetup .paper > .row.my-4 {
+  margin: 7px 0 10px;
+}
+.peopleSetup .producer {
+  padding: 6px 12px;
+  gap: 11px;
+  margin: 0 0 12px;
+}
+.peopleSetup .producer .julie {
+  width: 54px;
+}
+.peopleSetup .producer p {
+  font-size: 14px;
+  margin: 1px 0;
+}
+.peopleSetup .askJulie {
+  padding-block: 2px;
+  min-height: 22px;
+}
+.peopleSetup .passHolder {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
+}
+.photoPass {
+  transform: rotate(-6deg);
+  position: relative;
+  background: var(--paper);
+  width: min(300px, 100%);
+  border: 2px solid var(--ink);
+  box-shadow:
+    5px 6px 0 var(--ink),
+    12px 21px 42px #34150124;
+  overflow: hidden;
+  border-radius: 12px;
+  padding-bottom: 20px;
+}
+.lanyard {
+  position: absolute;
+  top: -100vh;
+  bottom: 90%;
+  width: 58px;
+  transform: rotate(-6deg);
+  transform-origin: bottom;
+  background: repeating-linear-gradient(
+    150deg,
+    var(--cobalt),
+    var(--cobalt) 19px,
+    #3a54de 19px,
+    #3a54de 36px
+  );
+}
+.passTop {
+  color: white;
+  background: var(--cobalt);
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: -0.055em;
+  padding: 30px 14px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.passTop::before {
+  content: "";
+  background: var(--ink);
+  width: 53px;
+  height: 8px;
+  border-radius: 5px;
+  position: absolute;
+  left: calc(50% - 27px);
+  top: 12px;
+}
+.passTop span,
+.photoPass small,
+.rosterHeading,
+.pointTitle > b {
+  font: 700 11px/1.25 var(--mono);
+  letter-spacing: 0.03em;
+}
+.passTop span {
+  font-size: 10px;
+}
+.passPicture {
+  background:
+    radial-gradient(
+      ellipse 55px 11px at 50% 82%,
+      #e49717 0 89%,
+      transparent 100%
+    ),
+    var(--highlight);
+  padding: 5px;
+  height: 220px;
+  overflow: hidden;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+}
+.passPicture .avatarModel {
+  position: absolute;
+  inset: 5px 0;
+  min-width: 0;
+  width: 100%;
+  height: 210px !important;
+}
+.passPicture > .portrait {
+  width: 145px;
+  height: 145px;
+}
+.photoPass h2 {
+  font-size: 27px;
+  line-height: 1;
+  margin: 19px 10px 5px;
+  overflow-wrap: anywhere;
+}
+.photoPass p {
+  margin: 0;
+  font-weight: 630;
+}
+.photoPass .barcode {
+  width: 66%;
+  height: 24px;
+  margin: 16px auto 8px;
+}
+.avatarChoices {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.avatarChoices button {
+  border: 1px solid var(--line);
+  background: var(--stock);
+  padding: 4px;
+  border-radius: 5px;
+}
+.avatarChoices button[aria-pressed="true"] {
+  background: #e4e9ff;
+  outline: 2px solid var(--cobalt);
+  outline-offset: -2px;
+}
+.avatarChoices .portrait {
+  height: auto;
+  width: 100%;
+  max-width: 44px;
+}
+.startName {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin: 8px 0;
+}
+.startName input {
+  min-width: 0;
+}
+.startName button,
+.pickControls button:first-child {
+  background: var(--cobalt);
+  color: white;
+  border-color: var(--cobalt);
+  font-size: 14px;
+}
+.pointTitle,
+.pickTotal,
+.impact,
+.pickLine,
+.traitLine,
+.startName,
+.stylePresets,
+.departments {
+  align-items: center;
+}
+.pointTitle,
+.pickTotal,
+.impact {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pointTitle h3,
+.pointTitle b {
+  margin: 0;
+}
+.pointTitle h3 {
+  font-size: 20px;
+}
+.pointTitle > b {
+  color: var(--cobalt);
+  font-size: 13px;
+}
+.stylePresets,
+.departments {
+  display: flex;
+  gap: 5px;
+  margin: 8px 0 4px;
+}
+.stylePresets button,
+.departments button {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  padding: 8px 4px;
+  min-height: 33px;
+}
+.stylePresets button[aria-pressed="true"],
+.departments button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.traitHint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 7px 0 4px;
+}
+.traitLine {
+  display: grid;
+  grid-template-columns: minmax(148px, 31%) 1fr 26px 32px;
+  gap: 9px;
+  min-height: 40px;
+  border-top: 1px solid #211f2017;
+  font-size: 14px;
+}
+.traitLine small,
+.pickLine small,
+.styleResult small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+  font-weight: 480;
+}
+.traitLine > b {
+  text-align: center;
+  font: 700 15px var(--mono);
+}
+.traitLine input[type="range"] {
+  min-width: 0;
+  width: 100%;
+  height: 31px;
+  cursor: pointer;
+  accent-color: var(--cobalt);
+  padding: 0;
+  margin: 0;
+}
+.traitLine button {
+  min-height: 30px;
+  padding: 5px;
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+.traitLine button[aria-pressed="true"] {
+  background: var(--highlight);
+  color: var(--ink);
+}
+.traitLine button:hover {
+  border-color: var(--ink);
+}
+.styleResult {
+  margin-top: 7px;
+  background: #eeeae0;
+  padding: 9px 11px;
+  border-left: 3px solid var(--cobalt);
+}
+.styleResult[data-risk="High"],
+.styleResult[data-risk="Raised"],
+.unfilled {
+  border-color: var(--signal);
+  background: #ffe7d5;
+}
+.impact {
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.impact span,
+.pickLine small.roleRating {
+  color: var(--cobalt);
+  font-weight: 660;
+}
+.styleResult[data-risk="High"] strong {
+  color: #a42814;
+}
+.styleResult small {
+  color: #4b4339;
+  margin-top: 3px;
+}
+.peopleSetup footer {
+  margin-top: 12px;
+  padding-top: 9px;
+}
+.pickTotal {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  margin-top: 14px;
+}
+.pickTotal strong {
+  font-size: 16px;
+}
+.departments button {
+  font-size: 14px;
+  gap: 6px;
+}
+.departments button span {
+  background: var(--highlight);
+  padding: 2px 5px;
+  color: var(--ink);
+  border-radius: 2px;
+  font: 700 12px var(--mono);
+}
+.unfilled {
+  font-size: 14px;
+  padding: 6px 10px;
+}
+.rosterHeading {
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 16px 0 5px;
+}
+.pickRow {
+  scroll-margin-block: 12px 82px;
+  border-top: 1px solid var(--line);
+  padding: 11px 0;
+}
+.pickLine {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 11px;
+}
+.pickLine .portrait {
+  width: 100%;
+  height: auto;
+}
+.pickLine div {
+  overflow-wrap: anywhere;
+}
+.pickLine b {
+  display: block;
+  font-size: 16px;
+  line-height: 1.15;
+  margin-bottom: 3px;
+}
+.pickLine small {
+  font-size: 13px;
+}
+.pickControls {
+  display: flex;
+  gap: 6px;
+}
+.pickControls button {
+  font-size: 13px;
+  min-height: 35px;
+  padding: 7px 11px;
+}
+.pickControls button[aria-expanded="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.pickRow .styleEditor {
+  margin: 10px 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.profileReadout {
+  margin: 12px 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+}
+.profileReadout summary {
+  padding: 3px;
+  font-size: 14px;
+}
+.profileReadout > div:not(.styleResult) {
+  display: grid;
+  grid-template-columns: 110px auto 24px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.profileReadout progress {
+  width: 100%;
+  height: 11px;
+  accent-color: var(--cobalt);
+}
+@media (min-width: 761px) {
+  .setup.peopleSetup {
+    padding-block: 10px;
+  }
+  .peopleSetup .paper {
+    max-height: 100%;
+    padding-block: 16px;
+  }
+  .peopleSetup footer {
+    bottom: -16px;
+    margin-top: 8px;
+    padding-bottom: 9px;
+  }
+  .peopleSetup .paper > .split:first-child button {
+    padding: 8px 12px;
+  }
+  .peopleSetup .producer {
+    margin-bottom: 9px;
+  }
+  .peopleSetup .traitLine {
+    min-height: 36px;
+  }
+}
+@media (max-width: 760px) {
+  .peopleSetup aside {
+    display: none;
+  }
+  .peopleSetup .paper {
+    max-height: 100%;
+    padding-block: 11px;
+  }
+  .peopleSetup footer {
+    bottom: -11px;
+    margin-top: 8px;
+    padding-block: 7px;
+  }
+  .peopleSetup .producer {
+    padding: 6px 9px 6px 5px;
+    margin-bottom: 9px;
+    gap: 7px;
+  }
+  .peopleSetup .producer p {
+    font-size: 13px;
+  }
+  .peopleSetup .producer .julie {
+    width: 45px;
+  }
+  .avatarChoices {
+    gap: 4px;
+  }
+  .avatarChoices button {
+    padding: 3px;
+  }
+  .startName {
+    gap: 7px;
+  }
+  .startName button {
+    font-size: 12px;
+    padding: 7px;
+    min-height: 39px;
+  }
+  .stylePresets button {
+    font-size: 12px;
+    min-height: 36px;
+    padding: 6px 1px;
+  }
+  .traitLine {
+    grid-template-columns: 107px minmax(0, 1fr) 21px 30px;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .traitLine small {
+    font-size: 10px;
+  }
+  .traitLine input[type="range"] {
+    height: 38px;
+  }
+  .traitLine button {
+    min-height: 36px;
+  }
+  .pointTitle h3 {
+    font-size: 19px;
+  }
+  .impact {
+    font-size: 12px;
+    justify-content: flex-start;
+    gap: 4px 9px;
+  }
+  .impact strong {
+    width: 100%;
+  }
+  .traitHint {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .pickLine {
+    grid-template-columns: 35px minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .pickLine b {
+    font-size: 15px;
+  }
+  .pickLine small {
+    font-size: 12px;
+  }
+  .pickControls {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .pickControls button {
+    min-height: 33px;
+    font-size: 12px;
+    padding: 6px;
+  }
+  .pickRow .styleEditor {
+    border: none;
+    padding: 0;
+  }
+  .departments button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .departments button span {
+    font-size: 11px;
+    padding: 2px 3px;
+  }
+  .pickTotal {
+    font-size: 16px;
+  }
+}
+@media (max-width: 360px) {
+  .departments button {
+    font-size: 11px;
+  }
+  .traitLine {
+    grid-template-columns: 96px minmax(0, 1fr) 20px 28px;
+    gap: 3px;
+  }
+  .traitLine small {
+    font-size: 9px;
+  }
+  .peopleSetup .paper {
+    padding-inline: 11px;
+  }
+}

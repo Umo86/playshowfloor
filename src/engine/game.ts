@@ -17,6 +17,15 @@ import {
   sizes,
   types,
 } from "../data/config.ts";
+import {
+  workStyle,
+  validStyle,
+  skillFor,
+  leadership,
+  moraleEffect,
+  energyEffect,
+  strain,
+} from "./personality.ts";
 import { tick } from "./office.ts";
 import { offers } from "../data/editions.ts";
 import { layoutBonus } from "./plan.ts";
@@ -40,6 +49,7 @@ export function candidate(
   skill = 35 + ((id * 31) % 58),
 ) {
   return {
+    ...workStyle(id),
     customName: "",
     communityTitle: "",
     look: [] as number[],
@@ -83,8 +93,14 @@ export type Stand = {
   shell: boolean;
   paid: boolean;
 };
+export const directorLook = [0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0];
+export const starterTeam = () =>
+  [0, 0, 0, 1, 1, 2, 2].map((d, i) => candidate(i, d, 60));
 export function initial(seed = 1742) {
   return {
+    director: workStyle(),
+    dismissed: [] as number[],
+    replacement: false,
     brief: -1,
     rulings: [] as {
       week: number;
@@ -122,7 +138,7 @@ export function initial(seed = 1742) {
     brand: ["#3045ba", "#ffb82b"],
     logo: "",
     companyLogo: "",
-    avatar: [0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0],
+    avatar: [...directorLook],
     type: 0,
     venue: 0,
     date: 16,
@@ -134,7 +150,7 @@ export function initial(seed = 1742) {
     low: false,
     sound: false,
     tutorial: true,
-    team: [0, 0, 0, 1, 1, 2, 2].map((d, i) => candidate(i, d, 60)),
+    team: starterTeam(),
     budgets: [...budgets],
     weights: channels.map((a) => a.map(() => 10)),
     spent: [0, 0, 0],
@@ -236,12 +252,13 @@ export const moodName = (s: Staff) =>
 export const power = (s: Staff) =>
   s.wait || s.off
     ? 0
-    : s.skill *
+    : skillFor(s) *
       (1 + clamp((mood(s) - 66) / 180, -0.15, 0.15)) *
       (s.over > 0 ? 1.18 : 1) *
       (s.traits.includes(4) ? (s.dep === 0 ? 1.02 : 0.94) : 1) *
       (1 + clamp(average(Object.values(s.bonds)) / 1000, -0.06, 0.06));
 export const sum = (g: Game, d: number) =>
+  leadership(g, d) *
   g.team.filter((s) => s.dep === d).reduce((a, s) => a + power(s), 0);
 export function share(g: Game, d: number, i: number) {
   return g.weights[d][i] / Math.max(0.001, average(g.weights[d]));
@@ -516,6 +533,7 @@ export function weekly(g: Game) {
   for (const s of g.team.filter((s) => s.dep === 0)) {
     const p =
       power(s) *
+      leadership(g, 0) *
       (s.traits.includes(0) ? 1.08 : leader.includes(0) ? 1.01 : 1) *
       (s.traits.includes(3) ? 1.04 : 1) *
       (s.focus === 0 ? 1 : 0.88);
@@ -569,6 +587,10 @@ export function weekly(g: Game) {
       Math.round(g.regs).toLocaleString("en-GB") +
       " registered.",
   );
+  strain(
+    g.director,
+    g.team.some((s) => s.over > 0 && !s.off && !s.wait),
+  );
   for (const s of [...g.team]) {
     if (s.wait) {
       s.wait--;
@@ -577,6 +599,7 @@ export function weekly(g: Game) {
     const rest = s.off,
       over = s.over > 0,
       perks = g.office;
+    strain(s, over, rest);
     s.needs = s.needs.map((n, i) =>
       clamp(
         0.72 * n +
@@ -594,12 +617,16 @@ export function weekly(g: Game) {
       s.energy +
         (g.avatar.slice(9, 11).includes(5) ? 0.5 : 0) +
         (s.traits.includes(5) && !over ? 1 : 0) +
-        (rest ? 27 : over ? -12 : s.energy < 75 ? 4 : -1),
+        (rest ? 27 : over ? -12 : s.energy < 75 ? 4 : -1) +
+        (energyEffect(s.profile) + energyEffect(g.director.profile)) *
+          (over ? 2 : 1),
     );
     s.morale = clamp(
       s.morale +
         (g.avatar[9] === 7 || g.avatar[10] === 7 ? 1 : 0) +
-        (rest ? 12 : over ? -7 : s.morale < 65 ? 2 : -0.5),
+        (rest ? 12 : over ? -7 : s.morale < 65 ? 2 : -0.5) +
+        moraleEffect(s.profile) +
+        moraleEffect(g.director.profile),
     );
     s.off = false;
     s.away = "";
@@ -615,7 +642,15 @@ export function weekly(g: Game) {
               (s.traits.includes(7) || g.avatar.slice(9, 11).includes(7)
                 ? 3
                 : 0);
-      s.bonds[peer.id] = peer.bonds[s.id] = clamp(old + delta, -70, 70);
+      s.bonds[peer.id] = peer.bonds[s.id] = clamp(
+        old +
+          delta +
+          Math.round(
+            moraleEffect(s.profile) * 2 + moraleEffect(peer.profile) * 2,
+          ),
+        -70,
+        70,
+      );
       if (old <= 25 && old + delta > 25)
         log(
           g,
@@ -698,6 +733,7 @@ export function encode(g: Game) {
 export function decode(raw: string): Game {
   let g = JSON.parse(raw);
   const legacy = g?.season === undefined;
+  const legacyProfiles = g?.director === undefined;
   if (g?.version === 1 && Array.isArray(g.team)) {
     const base = initial(g.seed);
     g = {
@@ -720,6 +756,14 @@ export function decode(raw: string): Game {
       g.season = "Spring";
       if (!calendarWeeks("Spring").includes(g.date)) g.date = 16;
     }
+    if (legacyProfiles) {
+      g.director = workStyle();
+      if (g.phase === "setup" && g.step > 0) g.step++;
+      if (Array.isArray(g.team))
+        g.team = g.team.map((s: Staff) => ({ ...workStyle(), ...s }));
+    }
+    g.dismissed ??= [];
+    g.replacement ??= false;
     g.planningWeeks ??= 52;
     g.career ??= [];
     g.reservePlots ??= [];
@@ -757,6 +801,13 @@ export function decode(raw: string): Game {
         typeof r.label !== "string" ||
         typeof r.title !== "string",
     ) ||
+    !validStyle(g.director) ||
+    typeof g.replacement !== "boolean" ||
+    (g.replacement && g.phase !== "plan") ||
+    !Array.isArray(g.dismissed) ||
+    !g.dismissed.every(Number.isSafeInteger) ||
+    (g.phase === "setup" &&
+      (!Number.isInteger(g.step) || g.step < 0 || g.step > 5)) ||
     !Array.isArray(g.team) ||
     !venues[g.venue] ||
     !types[g.type] ||
@@ -803,7 +854,8 @@ export function decode(raw: string): Game {
     !Array.isArray(g.avatar) ||
     g.avatar.length !== 12 ||
     g.team.some(
-      (s: Staff) => !Array.isArray(s.look) || !Array.isArray(s.needs),
+      (s: Staff) =>
+        !validStyle(s) || !Array.isArray(s.look) || !Array.isArray(s.needs),
     ) ||
     [g.logo, g.companyLogo].some(
       (u) =>

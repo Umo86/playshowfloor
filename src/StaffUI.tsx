@@ -1,4 +1,6 @@
 import React from "react";
+import { ProfileReadout } from "./Personality";
+import { skillFor } from "./engine/personality";
 import {
   costs,
   focus,
@@ -131,7 +133,7 @@ export function Person({ g, id }: { g: Game; id: number }) {
       <div className="split">
         <div>
           <small style={quiet}>
-            {s.communityTitle || roles[s.dep]?.[s.role]} · Skill {s.skill}
+            {s.communityTitle || roles[s.dep]?.[s.role]} · Skill {skillFor(s)}
           </small>
           <h2 style={{ margin: "3px 0" }}>{staffLabel(s)}</h2>
         </div>
@@ -142,6 +144,7 @@ export function Person({ g, id }: { g: Game; id: number }) {
         {s.traits.map((t) => traits[t]).join(" / ")}{" "}
         {s.wait ? `Joining in ${s.wait} weeks.` : ""}
       </p>
+      <ProfileReadout person={s} staff={s} />
       <div className="split">
         <b>{moodName(s)}</b>
         <b>{Math.round(mood(s))} / 100</b>
@@ -315,6 +318,8 @@ export function Person({ g, id }: { g: Game; id: number }) {
               if (confirm("Pay four weeks of notice and let them go?")) {
                 update((a) => {
                   a.team = a.team.filter((t) => t.id !== id);
+                  a.dismissed.push(id);
+                  for (const colleague of a.team) delete colleague.bonds[id];
                   a.cost += s.pay / 13;
                   a.cash -= s.pay / 13;
                 });

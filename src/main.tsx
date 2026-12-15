@@ -70,6 +70,7 @@ import { Preview } from "./World";
 import { avatar } from "./models";
 import { World } from "./World";
 import "./identity.css";
+import "./personality.css";
 document.title = title;
 function Files({ g }: { g: Game }) {
   const [slots, setSlots] = useState<(Game | null)[]>([]);
@@ -214,8 +215,8 @@ function App() {
   const pending = !!briefing(g);
   const [design, setDesign] = useState(false);
   useEffect(() => {
-    if (g.phase !== "plan") setDesign(false);
-  }, [g.phase]);
+    if (g.phase !== "plan" || g.replacement) setDesign(false);
+  }, [g.phase, g.replacement]);
   useEffect(() => {
     if (pending && ready && !home)
       ui({ speed: 0, notice: "", panel: "Director’s desk" });
@@ -224,6 +225,7 @@ function App() {
     if (
       p ||
       pending ||
+      g.replacement ||
       g.card >= 0 ||
       g.incidents.length ||
       !speed ||
@@ -244,7 +246,17 @@ function App() {
         });
     }, 1000);
     return () => clearInterval(t);
-  }, [p, speed, g.phase, home, g.card, g.incidents.length, pending, design]);
+  }, [
+    p,
+    speed,
+    g.phase,
+    home,
+    g.card,
+    g.incidents.length,
+    pending,
+    design,
+    g.replacement,
+  ]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.key === "Escape") panel("");
@@ -253,6 +265,7 @@ function App() {
         e.target === document.body &&
         !document.querySelector(".floorEditor") &&
         !useGame.getState().panel &&
+        !useGame.getState().g.replacement &&
         !briefing(useGame.getState().g)
       ) {
         e.preventDefault();
@@ -312,9 +325,11 @@ function App() {
         } as React.CSSProperties
       }
     >
-      {!home && ((g.phase === "plan" && !design) || g.phase === "post") && (
-        <World g={g} home={home} />
-      )}
+      {!home &&
+        !g.replacement &&
+        ((g.phase === "plan" && !design) || g.phase === "post") && (
+          <World g={g} home={home} />
+        )}
       {home ? (
         <TitleScreen
           g={g}
@@ -324,7 +339,7 @@ function App() {
             ui({ home: false, speed: 0 });
           }}
         />
-      ) : g.phase === "setup" ? (
+      ) : g.phase === "setup" || g.replacement ? (
         <Setup g={g} />
       ) : ["results", "lost"].includes(g.phase) ? (
         <Results g={g} />
@@ -394,7 +409,14 @@ function App() {
             >
               <Portrait id={-2} look={g.avatar} />
               <span>
-                You<small>Event Director</small>
+                You
+                <small>
+                  {g.director.pressure >= 60
+                    ? "Pressure " + g.director.pressure
+                    : g.director.warned
+                      ? "HR warning"
+                      : "Event Director"}
+                </small>
               </span>
             </button>
             {g.team.map((s) => (
@@ -407,7 +429,13 @@ function App() {
                 <Portrait id={s.id} look={s.look} />
                 <span>
                   {staffName(s).split(" ")[0]}
-                  <small>{moodName(s)}</small>
+                  <small>
+                    {!s.off && s.pressure >= 60
+                      ? "Pressure " + s.pressure
+                      : s.warned && !s.off
+                        ? "HR warning"
+                        : moodName(s)}
+                  </small>
                 </span>
               </button>
             ))}

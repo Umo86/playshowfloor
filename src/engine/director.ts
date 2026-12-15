@@ -1,3 +1,4 @@
+import { conductCase, handleCase } from "./hr.ts";
 import { holidayWeek } from "./calendar.ts";
 import { seasonBrief } from "../data/briefings.ts";
 import { stage, resolved, siteIssue, staffIssue } from "./show.ts";
@@ -14,7 +15,7 @@ import { eligible } from "./live.ts";
 import { type Game, log, money, roundState, sold } from "./game.ts";
 import { clamp, capacity } from "./formulas.ts";
 export function briefing(g: Game): Briefing | undefined {
-  if (resolved(g)) return;
+  if (g.replacement || resolved(g)) return;
   if (["build", "open", "close", "post"].includes(g.phase)) return siteIssue(g);
   if (g.phase !== "plan") return;
   if (g.planningWeeks === 26 && g.week === 26) return seasonBrief(g);
@@ -24,6 +25,8 @@ export function briefing(g: Game): Briefing | undefined {
   if (g.week === 51)
     return followUps[g.rulings.find((r) => r.week === 52)?.choice ?? 2];
   if (g.week === 1) return finalBrief;
+  const hr = conductCase(g);
+  if (hr) return hr;
   // The launch has a fixed tutorial. Later shows draw from eligible cases for this week.
   if (g.planningWeeks === 26 && [22, 20, 16, 12, 8, 5, 3].includes(g.week)) {
     const deck = cards.flatMap((c, id) =>
@@ -80,10 +83,11 @@ export function rule(g: Game, index: number) {
     if (s.dep === b.department)
       s.note = "The director’s call was “" + c.label + "”.";
   }
+  if (b.hr !== undefined) handleCase(g, b.hr, index);
   g.rulings.push({
     week: g.week,
     stage: stage(g),
-    staffId: c.leave ?? c.deferred,
+    staffId: b.hr ?? c.leave ?? c.deferred,
     choice: index,
     title: b.title,
     label: c.label,

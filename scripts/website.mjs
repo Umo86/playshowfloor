@@ -115,12 +115,13 @@ try {
     .getByRole("link", { name: /Play the game/ })
     .click();
   await button(p, "Play free");
-  for (let i = 0; i < 4; i++) await button(p, "Continue");
+  await button(p, "Continue");
   await p.locator(".community summary").click();
   await p.locator(".recruit").getByText("Alex Walker").waitFor();
   await p.locator(".recruit button").click();
   await p.locator(".recruit").getByText("Hired", { exact: true }).waitFor();
   await shot(p, "hired");
+  for (let i = 0; i < 4; i++) await button(p, "Continue");
   await button(p, "Book venue");
   await p.getByText("What should we tackle first?").waitFor();
   await p.reload();
@@ -142,6 +143,7 @@ try {
   await p.goto(base + "/#submit");
   await p.getByLabel("Display name").waitFor();
   await link(p, "Sign in");
+  await p.getByRole("heading", { name: "Welcome back." }).waitFor();
   await p.getByLabel("Email address").fill("casey@example.invalid");
   await p.getByLabel("Password").fill(password);
   await button(p, "Sign in");

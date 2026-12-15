@@ -30,8 +30,18 @@ try {
     await click("Play free");
     await p.locator(".producer").waitFor();
     await shot("setup");
+    await click("Avatar 3");
+    await click("Driven");
+    await p.getByText("HR risk · High").waitFor();
+    await click("Lock Drive");
+    await p.getByRole("slider", { name: "Empathy" }).press("ArrowRight");
+    assert.equal(
+      await p.getByRole("slider", { name: "Drive" }).inputValue(),
+      "35",
+    );
+    await click("Balanced");
     await click("What does my avatar change?");
-    await p.getByText(/Pick two traits/).waitFor();
+    await p.getByText(/Pick two specialities/).waitFor();
     await click("Customise character");
     await click("Skin tone · Tone 4");
     await click("Clothes · Coral shirt");
@@ -51,6 +61,20 @@ try {
       "true",
     );
     await click("Cancel");
+    await click("Continue");
+    await p.getByText("Choose your team", { exact: true }).waitFor();
+    await shot("team");
+    await click("Traits for Emily Harris");
+    await click("Driven");
+    await p
+      .locator(".pickRow .styleResult")
+      .getByText("HR risk · High")
+      .waitFor();
+    await shot("points");
+    await click("Balanced");
+    await click("Traits for Emily Harris");
+    await click("Remove Oliver Grant");
+    await click("Hire Oliver Grant");
     await click("Continue");
     await p
       .locator("input[type=file]")

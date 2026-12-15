@@ -97,22 +97,25 @@ export function Producer({ g }: { g: Game }) {
     18000,
   ];
   const before = (
-    n === 3 ? g.date === peak : g.budgets.every((v, i) => v === recommend[i])
+    n === 4 ? g.date === peak : g.budgets.every((v, i) => v === recommend[i])
   )
     ? previous
     : null;
   const after = g.cash - deposit;
   const data = [
     {
-      line:
-        "I’m Julie, your producer. We have " +
-        cost(g.cash) +
-        " and " +
-        g.planningWeeks +
-        " weeks to launch. Let’s make your director pass.",
+      line: g.replacement
+        ? "The board dismissed the previous director. Name their successor. Your team, show and bookings stay with you."
+        : "Split 100 points to shape how you lead.",
       q: "What does my avatar change?",
       answer:
-        "Your look appears in the office and on your pass. Pick two traits to shape how you lead. You can edit your avatar later by selecting yourself in the office.",
+        "Your look appears in the office and on your pass. Pick two specialities in Customise character. Your 100 points affect the whole team. Your working style is fixed once you start.",
+    },
+    {
+      line: "Swap people or tap Traits to split each person’s 100 points.",
+      q: "What can lead to an HR complaint?",
+      answer:
+        "High drive helps someone hit targets. Low empathy and composure can lead to conflict, especially in overtime. At 100 pressure, HR investigates. Repeat misconduct can cost anyone their job, including you.",
     },
     {
       line:
@@ -149,7 +152,7 @@ export function Producer({ g }: { g: Game }) {
       line: active.length
         ? "We’re missing " +
           active.join(", ") +
-          ". Hire below before booking to cover those jobs."
+          ". Choose Edit team to cover those jobs."
         : "After the deposit we’ll have " +
           cost(after) +
           ". Wages and overheads will cost " +
@@ -172,8 +175,8 @@ export function Producer({ g }: { g: Game }) {
       remember(null);
       return;
     }
-    remember(n === 3 ? { date: g.date } : { budgets: [...g.budgets] });
-    edit(n === 3 ? { date: peak } : { budgets: recommend });
+    remember(n === 4 ? { date: g.date } : { budgets: [...g.budgets] });
+    edit(n === 4 ? { date: peak } : { budgets: recommend });
   }
   return (
     <div className="producer">
@@ -194,11 +197,11 @@ export function Producer({ g }: { g: Game }) {
         </button>
         <div id="producerAdvice" hidden={!open}>
           <p>{data.answer}</p>
-          {(before || (n === 3 && dateInfo(g.date) !== "Peak") || n === 4) && (
+          {(before || (n === 4 && dateInfo(g.date) !== "Peak") || n === 5) && (
             <button type="button" className="adviceAction" onClick={apply}>
               {before
                 ? "Undo suggestion"
-                : n === 3
+                : n === 4
                   ? "Use " + calendarDate(peak)
                   : "Apply budget"}
             </button>

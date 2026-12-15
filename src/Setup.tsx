@@ -1,3 +1,11 @@
+import {
+  AvatarStart,
+  DirectorPass,
+  TeamPicker,
+  shortlist,
+  ProfileReadout,
+} from "./Personality";
+import { skillFor, riskLabel } from "./engine/personality";
 import { Community } from "./Community";
 import { onWebsite } from "./players";
 import { can, showTypes } from "./data/entitlements";
@@ -46,6 +54,7 @@ export function Team({ g }: { g: Game }) {
   return (
     <div>
       <h3>Team · {gb(payroll(g))} a week</h3>
+      <ProfileReadout person={g.director} />
       {onWebsite && <Community g={g} />}
       {can("customStaff") && (
         <button
@@ -60,26 +69,21 @@ export function Team({ g }: { g: Game }) {
           <div>
             <div className="row">
               <Portrait id={s.id} look={s.look} />
-              <b>{staffName(s)}</b> · {s.skill}
+              <b>{staffName(s)}</b> · Skill {skillFor(s)}
+              {s.warned
+                ? " · Warning"
+                : s.pressure >= 60
+                  ? " · Pressure " + s.pressure
+                  : ""}
             </div>
             <small>
               {s.communityTitle || roles[s.dep][s.role]} · {gb(s.pay)}{" "}
               {s.wait ? " · joins in " + s.wait + " weeks" : ""}
             </small>
           </div>
-          {g.phase === "setup" ? (
-            <button
-              onClick={() =>
-                edit({ team: g.team.filter((x) => x.id !== s.id) })
-              }
-            >
-              Remove
-            </button>
-          ) : (
-            <button onClick={() => ui({ panel: "Person", selected: s.id })}>
-              Meet
-            </button>
-          )}
+          <button onClick={() => ui({ panel: "Person", selected: s.id })}>
+            Meet
+          </button>
         </div>
       ))}
       {roles.slice(0, g.edition > 1 ? 4 : 3).map((list, d) => (
@@ -87,11 +91,9 @@ export function Team({ g }: { g: Game }) {
           <summary>
             Hire · {["Sales", "Marketing", "Operations", "Leadership"][d]}
           </summary>
-          {Array.from({ length: 24 }, (_, i) => candidate(4 * i + d, d))
-            .filter((s) => !g.team.some((x) => x.id === s.id))
+          {shortlist(g, d)
             .slice(0, 6)
-            .map((s, i) => {
-              s.role = i % list.length;
+            .map((s) => {
               return (
                 <div className="line" key={s.id}>
                   <div className="split">
@@ -99,7 +101,7 @@ export function Team({ g }: { g: Game }) {
                       onClick={() => ui({ panel: "Candidate", selected: s.id })}
                     >
                       <Portrait id={s.id} look={s.look} />
-                      {staffName(s)} · {s.skill}
+                      {staffName(s)} · {skillFor(s)}
                     </button>
                     <button
                       onClick={() =>
@@ -114,7 +116,7 @@ export function Team({ g }: { g: Game }) {
                       Hire · {gb(s.pay)}
                     </button>
                   </div>
-                  {list[s.role]}
+                  {list[s.role]} · {riskLabel(s.profile)} HR risk
                   <small>
                     {s.traits.map((i) => traits[i]).join(" / ")} ·{" "}
                     {cvs[s.id % cvs.length]}
@@ -128,11 +130,12 @@ export function Team({ g }: { g: Game }) {
   );
 }
 const steps = [
-  "You’re the Event Director",
+  "Choose your avatar",
+  "Choose your team",
   "Show identity",
   "Show type",
   "Venue & dates",
-  "Budget & team",
+  "Set your budget",
 ];
 export function Setup({ g }: { g: Game }) {
   const n = g.step,
@@ -146,6 +149,10 @@ export function Setup({ g }: { g: Game }) {
         />
       </label>
     );
+  function go(step: number) {
+    edit({ step });
+    document.querySelector(".setup section")?.scrollTo(0, 0);
+  }
   function surprise() {
     const k = crypto.getRandomValues(new Uint16Array(1))[0],
       i = showTypes[k % showTypes.length];
@@ -153,12 +160,18 @@ export function Setup({ g }: { g: Game }) {
       [
         {
           player: names[k % names.length],
-          company: ["Yard & Co", "Pavilion Works", "Big Door Events"][k % 3],
+
           avatar: can("organiser")
-            ? g.avatar.map((_, i) => (k + i) % 2)
+            ? g.avatar.map((v, i) => (i < 9 ? (k + i) % 2 : v))
             : g.avatar,
         },
         {
+          team: [0, 0, 0, 1, 1, 2, 2].map((d, i) =>
+            candidate((i + k) % names.length, d, 50 + ((k + i * 7) % 24)),
+          ),
+        },
+        {
+          company: ["Yard & Co", "Pavilion Works", "Big Door Events"][k % 3],
           name: [
             "Future Works",
             "Assembly Weekend",
@@ -184,91 +197,82 @@ export function Setup({ g }: { g: Game }) {
             130000 + (k % 5) * 10000,
             10000 + (k % 4) * 5000,
           ],
-          team: [0, 0, 0, 1, 1, 2, 2].map((d, i) =>
-            candidate((i + k) % 100, d, 50 + ((k + i * 7) % 24)),
-          ),
         },
       ][n],
     );
   }
   return (
-    <div className="setup">
+    <div className={"setup" + (n < 2 ? " peopleSetup" : "")}>
       <aside>
-        <div className="word">{title}</div>
-        <div
-          className="banner"
-          style={{
-            background: g.brand[0],
-            color: ink(g.brand[0]),
-            borderBottomColor: g.brand[1],
-          }}
-        >
-          <Mark logo={g.logo} />
-          <div>
-            <strong>{g.name}</strong>
-            <div>{g.strap}</div>
-          </div>
-        </div>
-        <div className="badge">
-          <div style={{ background: g.brand[1] }} />
-          <Portrait id={-2} look={g.avatar} />
-          <h3>{g.name}</h3>
-          <b>{g.player}</b>
-          <p>{g.company}</p>
-          <div className="barcode" />
-          <small>
-            EVENT DIRECTOR · {g.season} {g.year}
-          </small>
-        </div>
-        <div className="row">
-          <Ticket size={18} />
-          {types[g.type].name}
-          <Building2 size={18} />
-          {venues[g.venue].city}
-        </div>
+        {n < 2 ? (
+          <DirectorPass g={g} />
+        ) : (
+          <>
+            <div className="word">{title}</div>
+            <div
+              className="banner"
+              style={{
+                background: g.brand[0],
+                color: ink(g.brand[0]),
+                borderBottomColor: g.brand[1],
+              }}
+            >
+              <Mark logo={g.logo} />
+              <div>
+                <strong>{g.name}</strong>
+                <div>{g.strap}</div>
+              </div>
+            </div>
+            <div className="badge">
+              <div style={{ background: g.brand[1] }} />
+              <Portrait id={-2} look={g.avatar} />
+              <h3>{g.name}</h3>
+              <b>{g.player}</b>
+              <p>{g.company}</p>
+              <div className="barcode" />
+              <small>
+                EVENT DIRECTOR · {g.season} {g.year}
+              </small>
+            </div>
+            <div className="row">
+              <Ticket size={18} />
+              {types[g.type].name}
+              <Building2 size={18} />
+              {venues[g.venue].city}
+            </div>
+          </>
+        )}
       </aside>
       <section className="paper">
         <div className="split">
-          <small>CREATE A SHOW / 0{n + 1} OF 05</small>
+          <small>
+            {g.replacement
+              ? "BOARD DECISION"
+              : "CREATE A SHOW / 0" + (n + 1) + " OF 0" + steps.length}
+          </small>
           <button onClick={surprise}>
             <Dices size={17} /> Surprise me
           </button>
         </div>
         <div className="row my-4">
-          {steps.map((s, i) => (
-            <i key={s} className={"step " + (i <= n ? "done" : "")} />
-          ))}
+          {!g.replacement &&
+            steps.map((s, i) => (
+              <i key={s} className={"step " + (i <= n ? "done" : "")} />
+            ))}
         </div>
-        <h1>{steps[n]}</h1>
+        <h1>{g.replacement ? "Appoint a new director" : steps[n]}</h1>
         <Producer key={n} g={g} />
-        {n === 0 && (
+        {n === 0 && <AvatarStart g={g} />}
+        {n === 1 && <TeamPicker g={g} />}
+        {n === 2 && (
           <>
-            <div className="directorPass">
-              <Portrait id={-2} look={g.avatar} />
-              <div>
-                <b>{g.player || "Your avatar"}</b>
-                <small>
-                  {traits[g.avatar[9]]} · {traits[g.avatar[10]]}
-                </small>
-              </div>
-              <button onClick={() => ui({ panel: "Event Director" })}>
-                Customise character
-              </button>
-            </div>
-            <div className="directorFields">
-              {field("player", "Your name")}
-              {field("company", "Company name")}
-            </div>
+            {field("company", "Company name")}
             <h3>Company logo</h3>
             <LogoEditor
               logo={g.companyLogo}
               change={(companyLogo) => edit({ companyLogo })}
               colours={g.brand}
             />
-          </>
-        )}
-        {n === 1 && (
-          <>
             {field("name", "Show name")}
             {field("strap", "Strapline")}
             <div className="row">
@@ -297,7 +301,7 @@ export function Setup({ g }: { g: Game }) {
             />
           </>
         )}
-        {n === 2 &&
+        {n === 3 &&
           types.map(
             (t, i) =>
               (can("moreTypes") || showTypes.includes(i)) && (
@@ -317,8 +321,8 @@ export function Setup({ g }: { g: Game }) {
                 </button>
               ),
           )}
-        {n === 3 && <VenuePicker g={g} edit={edit} />}
-        {n === 4 && (
+        {n === 4 && <VenuePicker g={g} edit={edit} />}
+        {n === 5 && (
           <>
             <p>
               {area(g, g.gross * 0.48)} to sell · {gb(hire(g) / 4)} due today
@@ -331,33 +335,44 @@ export function Setup({ g }: { g: Game }) {
               </p>
             )}
             <Budgets g={g} edit={edit} />
-            <Team g={g} />
+            <button onClick={() => go(1)}>
+              Edit team · {g.team.length} people · {gb(payroll(g))} per week
+            </button>
           </>
         )}
         <footer className="split">
-          <button
-            onClick={() => (n ? edit({ step: n - 1 }) : ui({ home: true }))}
-          >
-            <ArrowLeft size={17} />
-            Back
-          </button>
+          {g.replacement ? (
+            <span />
+          ) : (
+            <button onClick={() => (n ? go(n - 1) : ui({ home: true }))}>
+              <ArrowLeft size={17} />
+              Back
+            </button>
+          )}
           <button
             className="primary"
             disabled={
-              !g.company.trim() ||
               !g.player.trim() ||
-              !g.name.trim() ||
-              (n === 4 && !g.team.length)
+              (n >= 1 && !g.team.length) ||
+              (n >= 2 && (!g.company.trim() || !g.name.trim()))
             }
             onClick={() => {
-              if (n === 4) {
+              if (g.replacement) {
+                edit({ replacement: false });
+                ui({ speed: 0 });
+                return;
+              }
+              if (n === 5) {
                 update(sign);
                 ui({ speed: 1 });
-              } else edit({ step: n + 1 });
-              document.querySelector(".setup section")?.scrollTo(0, 0);
+              } else go(n + 1);
             }}
           >
-            {n === 4 ? "Book venue" : "Continue"}
+            {g.replacement
+              ? "Take charge"
+              : n === 5
+                ? "Book venue"
+                : "Continue"}
             <ArrowRight size={18} />
           </button>
         </footer>

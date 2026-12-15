@@ -18,7 +18,7 @@ function Camera({ home, solo = false }: { home: boolean; solo?: boolean }) {
     c.position.set(8, 10, 14);
     c.lookAt(0, 1, 0);
     c.zoom = solo
-      ? h / 2.43
+      ? Math.min(h / 2.68, w / 1.9)
       : Math.min(w / (home && !m ? 25.2 : 15.9), h / (home && m ? 22 : 13.8));
     if (home)
       c.setViewOffset(w, h, m ? 0 : -w * 0.172, m ? -h * 0.17 : 0, w, h);
@@ -66,7 +66,7 @@ export function Preview({
   const model = useMemo(() => person(a, dep), [a.join(), dep]);
   return webgl ? (
     <div className="avatarModel" style={{ height: 164 }}>
-      <Canvas orthographic frameloop="demand">
+      <Canvas orthographic resize={{ offsetSize: true }} frameloop="demand">
         <Camera solo home={false} />
         <Light low />
         <primitive object={model} rotation-y={angle} />

@@ -55,7 +55,7 @@ Open the local address printed by Vite. For production run `npm run build`. The 
 
 - `npm test` runs the formula, seeded replay, save migration, access, office and prototype regression tests. The career suite simulates 40 consecutive shows and checks season changes, financial settlement, failures, venue changes and floor plans.
 - `npm run balance` runs 300 seasons per strategy. The first table isolates the supplied equations. The extended tables exercise the earlier simulation prototype and include additional costs, team and event effects.
-- With Chrome installed, run `npm run offline` followed by `npm run test:browser`. Run `node scripts/quick.mjs` to check Quick build separately. Run `node scripts/continuity.mjs` to check cancellation, recovery capital and custom plan retention across import, reload and export. The main test plays through Spring and Autumn at 1366px and 375px, reloads the annual review and opens the following Spring. Captures go under work.
+- With Chrome installed, run `npm run offline` followed by `npm run test:browser`. Run `node scripts/quick.mjs` to check Quick build separately. Run `node scripts/conduct.mjs` to check a hearing, staff dismissal and director replacement across a reload. Run `node scripts/continuity.mjs` to check cancellation, recovery capital and custom plan retention across import, reload and export. The main test plays through Spring and Autumn at 1366px and 375px, reloads the annual review and opens the following Spring. Captures go under work.
 
 ## Build while Sales works
 
@@ -77,9 +77,27 @@ Drag a new stand onto a light block, tap an empty spot or use **Auto-place**. Mo
 
 Run `node scripts/layout.mjs` after the offline build to exercise desktop and touch gestures, pricing, sales and reloads.
 
+## Choose your director and team
+
+Start with **Play free**. Pick a portrait, enter your name or use **Customise character** to change your appearance and two specialities. The next step is **Choose your team**. Switch departments to compare candidates and weekly wages. Hire or remove people and open **Traits** beside anyone you have picked. A starting roster is suggested, and **Quick build** still skips setup.
+
+Each person has 100 points of their own. Drag a slider to move whole points between unlocked traits. Each can hold up to 40, and you can lock up to three. Choosing Balanced, Driven, Planner or Mentor replaces the allocation and releases the locks. The preview shows a director’s effect on each department or a team member’s adjusted skill in their current job.
+
+| Trait | Effect |
+| --- | --- |
+| Drive | Improves output, especially in Sales. A relentless pace can increase pressure. |
+| Organisation | Improves planning and delivery, particularly in Operations. |
+| Sociability | Helps Sales win exhibitors and Marketing reach visitors. |
+| Empathy | Strengthens work relationships, supports morale and reduces conflict. |
+| Composure | Helps people keep their energy under pressure and on site. |
+
+**Team** shows the director’s pressure. Select a person to check theirs. Overtime adds pressure and time off relieves it. At 100, a conduct complaint can reach the director’s desk during planning. HR offers coaching or a written warning. Coaching moves points towards empathy and composure. A repeat incident after a warning can lead to a supervised improvement plan or dismissal. A dismissed employee leaves the hiring list until the next edition. If the board dismisses the director, appoint a successor to continue the same show.
+
+![Choosing the director and assigning points](docs/director.png)
+
 ## Office controls
 
-Choose **Play free** and follow the five steps. Ask Julie for advice at each step. Try her suggested peak week or department budgets and undo her suggestions before booking. Select **Customise character** to rotate your 3D avatar, pick your look and choose two traits. Select your director in the office to change your avatar later. The default 5,000 sqm hire yields 2,400 sqm of stand space. The rest covers circulation and services. Hire includes build-up, open and breakdown days.
+Complete the six setup steps. Ask Julie for advice at each step. Try her suggested peak week or department budgets and undo her suggestions before booking. Select your director in the office to change your appearance later. The default 5,000 sqm hire yields 2,400 sqm of stand space. The rest covers circulation and services. Hire includes build-up, open and breakdown days.
 
 A working week lasts 40 seconds. Pause, play, accelerate or skip a week. The weekly report pauses automatically. Select a colleague in the room or use the roster to check needs, coach them or adjust assignments. Open Finance to adjust allocations and check the cash forecast. The inbox explains the business figures. The review shows the director and two team members at a time, with other staff available from the roster.
 

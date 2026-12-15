@@ -5,7 +5,7 @@ import { briefing } from "./director.ts";
 import { weekly, type Game, log } from "./game.ts";
 import { firms } from "../data/people.ts";
 export function week(g: Game, run = false) {
-  if (g.phase !== "plan" || briefing(g)) return;
+  if (g.phase !== "plan" || g.replacement || briefing(g)) return;
   do {
     income(g);
     weekly(g);

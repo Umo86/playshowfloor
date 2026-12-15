@@ -1,3 +1,4 @@
+import { ProfileReadout } from "./Personality";
 import { can } from "./data/entitlements";
 import React, { useState } from "react";
 import { avatarFields } from "./StaffUI";
@@ -235,7 +236,10 @@ export function Characters({ g, staff = false }: { g: Game; staff?: boolean }) {
           </>
         )}
         <div className="fields">{fields([1, 2, 3, 4, 6, 7, 0, 11, 5, 8])}</div>
-        <h3>Leadership</h3>
+        {!staff && g.phase !== "setup" && !g.replacement && (
+          <ProfileReadout person={g.director} />
+        )}
+        <h3>Specialities</h3>
         <div className="fields">{fields([9, 10])}</div>
         {first === second ? (
           <p role="alert">Choose two different traits.</p>

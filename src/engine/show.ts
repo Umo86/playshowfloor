@@ -1,3 +1,4 @@
+import { energyEffect } from "./personality.ts";
 import { holidayWeek } from "./calendar.ts";
 import { option, request, type Briefing } from "../data/briefings.ts";
 import { cards } from "../data/cards.ts";
@@ -294,7 +295,12 @@ export function advanceStage(g: Game) {
   } else {
     for (const s of g.team) {
       if (s.wait) continue;
-      s.energy = clamp(s.energy + (s.off ? 26 : -4));
+      s.energy = clamp(
+        s.energy +
+          (s.off
+            ? 26
+            : -4 + energyEffect(s.profile) + energyEffect(g.director.profile)),
+      );
       s.off = false;
       s.away = "";
     }

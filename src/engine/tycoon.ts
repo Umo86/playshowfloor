@@ -3,6 +3,7 @@ import { listed, overlaps } from "./layout.ts";
 import { bookListing } from "./game.ts";
 import { venues } from "../data/venues.ts";
 import { firms } from "../data/people.ts";
+import { skillFor, leadership } from "./personality.ts";
 import { types } from "../data/config.ts";
 import { capacity, random } from "./formulas.ts";
 import { money, log, power, sold, type Game } from "./game.ts";
@@ -126,7 +127,12 @@ export function liveSales(g: Game, clock = g.clock) {
     return;
   // One draw per lead, independent of animation speed and time spent in the builder.
   const buyer = random(g.seed + g.week * 331 + g.leads * 811)();
-  const ceiling = types[g.type].reference * (1.25 + 1.25 * buyer ** 4);
+  const rep = team[g.leads % team.length];
+  const skill = skillFor(rep) * leadership(g, 0);
+  const fit = (skillFor(rep) - rep.skill) / 200 + (leadership(g, 0) - 1) / 2;
+  const ceiling =
+    Math.min(2.5, (1.25 + 1.25 * buyer ** 4) * (1 + fit)) *
+    types[g.type].reference;
   if (g.customPlan && !g.items.some(listed)) return;
   if (g.customPlan) {
     g.leads++;
@@ -141,8 +147,7 @@ export function liveSales(g: Game, clock = g.clock) {
   }
   let id = g.offset++;
   while (g.stands.some((a) => a.id === id)) id = g.offset++;
-  const rep = team[g.leads % team.length];
-  const size = Math.min(available, rep.skill >= 70 ? 18 : 12);
+  const size = Math.min(available, skill >= 70 ? 18 : 12);
   const value = Math.round(g.price * size);
   g.stands.push({ id, size, value, shell: true, paid: g.week <= 12 });
   fillPlot(g);

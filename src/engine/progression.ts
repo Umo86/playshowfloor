@@ -101,6 +101,7 @@ export function nextEdition(g: Game, release = false): Game {
     week: 26,
     company: g.company,
     player: g.player,
+    director: g.director,
     bio: g.bio,
     pronouns: g.pronouns,
     avatar: g.avatar,

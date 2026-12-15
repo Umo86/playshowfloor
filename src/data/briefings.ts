@@ -5,11 +5,13 @@ export type Option = Card["choices"][number] & {
   leave?: number;
   deferred?: number;
   energy?: number;
+  outcome?: string;
 };
 export type Briefing = {
   title: string;
   text: string;
   department: number;
+  hr?: number;
   choices: Option[];
 };
 export function option(

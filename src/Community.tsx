@@ -5,7 +5,13 @@ import { candidate, type Game } from "./engine/game";
 import { edit } from "./store";
 import { Portrait } from "./Portrait";
 import { departments } from "./data/config";
-export function Community({ g }: { g: Game }) {
+export function Community({
+  g,
+  onHire,
+}: {
+  g: Game;
+  onHire?: (s: Game["team"][number]) => void;
+}) {
   const [roster, show] = useState<Recruit[]>([]);
   const [note, message] = useState("Loading community characters…");
   const [signed, login] = useState(false);
@@ -38,6 +44,7 @@ export function Community({ g }: { g: Game }) {
       {note && <p>{note}</p>}
       {roster.map((person) => {
         const id = 1000000 + person.id;
+        if (g.dismissed.includes(id)) return null;
         const hired = g.team.some((s) => s.id === id);
         const recruit = {
           ...candidate(id, person.department, 60),
@@ -59,7 +66,10 @@ export function Community({ g }: { g: Game }) {
             </div>
             <button
               disabled={hired}
-              onClick={() => edit({ team: [...g.team, recruit] })}
+              onClick={() => {
+                edit({ team: [...g.team, recruit] });
+                onHire?.(recruit);
+              }}
             >
               {hired
                 ? "Hired"

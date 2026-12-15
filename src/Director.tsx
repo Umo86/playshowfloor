@@ -16,6 +16,7 @@ export function effects(a: Option) {
     a.visitors ? "Turnout " + signed(a.visitors) + "%" : "",
     a.mood ? "Morale " + signed(a.mood) : "",
     a.energy ? "Energy " + signed(a.energy) : "",
+    a.outcome ?? "",
     a.score ? "Exhibitor score " + signed(a.score) : "",
   ]
     .filter(Boolean)
@@ -23,9 +24,10 @@ export function effects(a: Option) {
 }
 export function DirectorDesk({ g }: { g: Game }) {
   const b = briefing(g);
-  const sender = g.team.find(
-    (s) => s.dep === b?.department && !s.wait && !s.off,
-  );
+  const sender =
+    b?.hr !== undefined
+      ? undefined
+      : g.team.find((s) => s.dep === b?.department && !s.wait && !s.off);
   return (
     <>
       <div className="director-meta">
@@ -40,7 +42,9 @@ export function DirectorDesk({ g }: { g: Game }) {
             {sender && <Portrait id={sender.id} look={sender.look} />}
             <b>
               {sender ? staffName(sender) + " · " : ""}
-              {departments[b.department]}
+              {b.hr !== undefined
+                ? "Human Resources"
+                : departments[b.department]}
             </b>
           </div>
           <h2 className="mt-3">{b.title}</h2>
@@ -51,7 +55,7 @@ export function DirectorDesk({ g }: { g: Game }) {
               className="choice ruling"
               onClick={() => {
                 update((s) => rule(s, i));
-                ui({ panel: "", speed: 1 });
+                ui({ panel: "", speed: b.hr !== undefined ? 0 : 1 });
                 if (g.phase === "plan" && g.week > 1)
                   notify(c.label + " · " + effects(c));
               }}
