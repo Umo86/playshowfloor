@@ -1,6 +1,8 @@
 import { cards, type Card } from "./cards.ts";
 export type Option = Card["choices"][number] & {
   sales?: number;
+  leave?: number;
+  deferred?: number;
   energy?: number;
 };
 export type Briefing = {
@@ -9,7 +11,7 @@ export type Briefing = {
   department: number;
   choices: Option[];
 };
-function option(
+export function option(
   label: string,
   cash: number,
   visitors: number,

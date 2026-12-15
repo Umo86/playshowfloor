@@ -1,3 +1,4 @@
+import { ShowDay, Rota } from "./ShowDay";
 import { DirectorDesk } from "./Director";
 import { briefing } from "./engine/director";
 import { can, saveSlots, review } from "./data/entitlements";
@@ -126,17 +127,22 @@ function Files({ g }: { g: Game }) {
                   if (
                     !can("extraModes") &&
                     (loaded.team.some((s) => s.customName) ||
-                      !["plan", "setup", "results", "lost"].includes(
-                        loaded.phase,
-                      ) ||
+                      ![
+                        "plan",
+                        "build",
+                        "open",
+                        "close",
+                        "post",
+                        "setup",
+                        "results",
+                        "lost",
+                      ].includes(loaded.phase) ||
                       loaded.card >= 0 ||
                       loaded.opening > rules.cash ||
                       loaded.mode === 2 ||
                       loaded.deals.length)
                   ) {
-                    notify(
-                      "This save uses content outside the office preview.",
-                    );
+                    notify("This save uses content outside this edition.");
                     return;
                   }
                   restore(loaded);
@@ -188,7 +194,7 @@ function App() {
   const pending = !!briefing(g);
   useEffect(() => {
     if (pending && ready && !home) ui({ speed: 0, panel: "Director’s desk" });
-  }, [pending, g.week, ready, home]);
+  }, [pending, g.phase, g.day, g.period, g.week, ready, home]);
   useEffect(() => {
     if (
       p ||
@@ -275,16 +281,33 @@ function App() {
         } as React.CSSProperties
       }
     >
-      {(home || g.phase === "plan") && <World g={g} home={home} />}
+      {(home || g.phase === "plan" || g.phase === "post") && (
+        <World g={g} home={home} />
+      )}
       {home ? (
         <div className="hero">
           <div className="intro">
-            <span className="eyebrow">EXHIBITION TYCOON · OFFICE PREVIEW</span>
-            <h1>{title}</h1>
+            <span className="eyebrow">
+              <svg
+                width="34"
+                height="28"
+                viewBox="0 0 34 28"
+                aria-hidden="true"
+              >
+                <path
+                  fill="currentColor"
+                  d="M0 7 17 0l17 7-17 7ZM0 11l17 7 17-7v6l-17 7-17-7Z"
+                />
+              </svg>
+              Exhibition tycoon
+            </span>
+            <h1>
+              Show <span>Floor</span>
+            </h1>
             <p>
               You’re the Event Director.
               <br />
-              Lead your team and fill the hall.
+              Take a show from first pitch to final handover.
             </p>
             <button className="primary" onClick={() => ui({ home: false })}>
               Play free <ArrowRight />
@@ -298,6 +321,8 @@ function App() {
         <Setup g={g} />
       ) : ["results", "lost"].includes(g.phase) ? (
         <Results g={g} />
+      ) : g.phase !== "plan" ? (
+        <ShowDay g={g} />
       ) : (
         <>
           <header>
@@ -345,6 +370,9 @@ function App() {
             </button>
           </header>
           <div className="roster">
+            <small className="crewLabel">
+              Office · {g.team.filter((s) => !s.off && !s.wait).length} on duty
+            </small>
             <button
               aria-label="Your character"
               onClick={() => ui({ panel: "Event Director", selected: -2 })}
@@ -356,6 +384,7 @@ function App() {
             </button>
             {g.team.map((s) => (
               <button
+                data-away={s.off || !!s.wait}
                 aria-label={staffName(s) + " · " + moodName(s)}
                 key={s.id}
                 onClick={() => ui({ panel: "Person", selected: s.id })}
@@ -441,7 +470,9 @@ function App() {
       )}
       {p && (
         <div
-          className="centre shade"
+          className={
+            p === "Director’s desk" ? "centre shade deskShade" : "centre shade"
+          }
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) panel("");
           }}
@@ -455,6 +486,8 @@ function App() {
             </div>
             {p === "Director’s desk" ? (
               <DirectorDesk g={g} />
+            ) : p === "Shift rota" ? (
+              <Rota g={g} />
             ) : p === "Files" ? (
               <Files g={g} />
             ) : p === "Finance" ? (

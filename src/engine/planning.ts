@@ -1,5 +1,6 @@
+import { beginSite } from "./show.ts";
 import { briefing } from "./director.ts";
-import { weekly, settle, type Game, log } from "./game.ts";
+import { weekly, type Game, log } from "./game.ts";
 import { firms } from "../data/people.ts";
 export function week(g: Game, run = false) {
   if (g.phase !== "plan" || briefing(g)) return;
@@ -8,9 +9,18 @@ export function week(g: Game, run = false) {
     g.elapsed = 0;
     if ((g as Game).phase === "lost") return;
     if (!g.week) {
-      settle(g);
+      beginSite(g);
       g.running = false;
       return;
+    }
+    if (g.week === 34) {
+      const holiday = g.rulings.find((r) => r.week === 36 && r.choice === 2);
+      const s = g.team.find((s) => s.id === holiday?.staffId);
+      if (s) {
+        s.off = true;
+        s.away = "On holiday";
+        s.note = "Taking the rearranged family trip.";
+      }
     }
     const decision = briefing(g);
     log(g, decision ? "Decision needed · " + decision.title : lead(g));

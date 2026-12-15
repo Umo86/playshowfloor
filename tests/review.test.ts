@@ -1,3 +1,4 @@
+import { advanceStage, stage } from "../src/engine/show.ts";
 import { briefing, rule } from "../src/engine/director.ts";
 import { frameClock } from "../src/engine/office.ts";
 import test from "node:test";
@@ -27,7 +28,24 @@ test("planning can reach results with free controls", () => {
     if (briefing(g)) rule(g, 0);
     week(g, true);
   }
+  assert.equal(g.phase, "build");
+  const seen = new Set();
+  for (let i = 0; i < 20 && String(g.phase) !== "results"; i++) {
+    seen.add(g.phase);
+    const before = stage(g);
+    advanceStage(g);
+    assert.equal(stage(g), before);
+    assert.ok(briefing(g));
+    assert.ok(rule(g, 0));
+    assert.equal(rule(g, 0), false);
+    assert.equal(briefing(decode(encode(g))), undefined);
+    advanceStage(g);
+  }
+  assert.deepEqual([...seen], ["build", "open", "close", "post"]);
   assert.equal(g.phase, "results");
+  const cash = g.cash;
+  advanceStage(g);
+  assert.equal(g.cash, cash);
 });
 
 test("director decisions block skips, persist, branch and apply once", () => {
@@ -68,4 +86,75 @@ test("motion never reverses at second boundaries, speed changes or pauses", () =
     clock += speed;
   }
   assert.ok(Math.abs(frame - clock) < 0.1);
+});
+
+test("holiday cover changes availability and deferred leave survives a reload", () => {
+  for (const choice of [0, 1, 2]) {
+    let g = initial();
+    sign(g);
+    g.week = 36;
+    assert.match(briefing(g)!.title, /holiday/);
+    assert.ok(rule(g, choice));
+    g = decode(encode(g));
+    const person = g.team.find((s) => s.id === g.rulings.at(-1)?.staffId)!;
+    assert.equal(person.off, choice !== 2);
+    week(g);
+    assert.equal(person.off, false);
+    week(g);
+    assert.equal(person.off, choice === 2);
+    week(g);
+    assert.equal(person.off, false);
+  }
+});
+test("overwork triggers a sick call and shared checks trigger a new problem", () => {
+  const g = initial();
+  sign(g);
+  g.week = 25;
+  g.team[0].energy = 8;
+  week(g);
+  assert.match(briefing(g)!.title, /absence/);
+  assert.ok(rule(g, 1));
+  week(g);
+  assert.equal(g.team[0].off, false);
+  g.phase = "build";
+  g.week = 0;
+  g.day = 1;
+  g.period = 1;
+  rule(g, 1);
+  advanceStage(g);
+  assert.equal(g.team.filter((s) => s.away === "Off sick").length, 1);
+  rule(g, 2);
+  advanceStage(g);
+  assert.match(briefing(g)!.title, /missed sign-off/);
+  assert.equal(
+    g.team.some((s) => s.off),
+    false,
+  );
+});
+test("all event days have two calls and breakdown affects the debrief", () => {
+  for (const days of [2, 3, 4]) {
+    const g = initial();
+    sign(g);
+    g.phase = "open";
+    g.days = days;
+    g.week = 0;
+    g.period = 1;
+    for (let i = 0; i < days * 2; i++) {
+      assert.equal(g.phase, "open");
+      assert.ok(rule(g, 0));
+      advanceStage(g);
+    }
+    assert.equal(g.phase, "close");
+    rule(g, 2);
+    advanceStage(g);
+    rule(g, 0);
+    advanceStage(g);
+    assert.equal(g.phase, "post");
+    assert.match(briefing(g)!.text, /midnight/);
+    rule(g, 0);
+    advanceStage(g);
+    rule(g, 2);
+    advanceStage(g);
+    assert.equal(g.push, 2);
+  }
 });

@@ -94,6 +94,7 @@ try {
     await click("Pause");
     await shot("planning");
     for (let i = 0; i < 55; i++) {
+      if (await p.locator(".siteStrip").count()) break;
       if (await p.locator(".ruling").count()) {
         await p.locator(".ruling").first().click();
         continue;
@@ -104,10 +105,22 @@ try {
       }
       break;
     }
-    await p.getByText("Planning complete.").waitFor();
+    for (let i = 0; i < 20; i++) {
+      if (await p.getByText("Show complete.").count()) break;
+      await p.locator(".ruling").first().waitFor();
+      if (i === 1) {
+        await p.reload();
+        await p.getByText("A sick call before the shift").waitFor();
+      }
+      await p.locator(".ruling").first().click();
+      await p.locator(".nextStage").waitFor();
+      if ([0, 3, 7, 9].includes(i)) await shot("site" + i);
+      await p.locator(".nextStage").click();
+    }
+    await p.getByText("Show complete.").waitFor();
     assert.equal(await p.getByText("Next edition", { exact: true }).count(), 0);
     assert.deepEqual(errors, []);
-    console.log(w, "staff, furniture, fast, planning results OK");
+    console.log(w, "staff, furniture, fast, site, post-show results OK");
     await p.close();
   }
 } finally {

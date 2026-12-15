@@ -186,7 +186,19 @@ function build(g: Game, items: Item[], hot: boolean, sel: number) {
 type HallProps = { g: Game; live?: boolean };
 export function Hall({ g, live = false }: HallProps) {
   const n = width(g),
-    base = useMemo(() => arrange(g), [g.items, g.stands, g.gross]),
+    base = useMemo(() => {
+      const all = arrange(g);
+      if (!live) return all;
+      const fraction =
+        g.phase === "build"
+          ? g.day / 3
+          : g.phase === "close" && g.period === 3
+            ? 0.2
+            : 1;
+      const limit = Math.ceil(g.stands.length * fraction);
+      let count = 0;
+      return all.filter((a) => a.id < 0 || count++ < limit);
+    }, [g.items, g.stands, g.gross, live, g.phase, g.day, g.period]),
     [items, set] = useState(base),
     [undo, U] = useState<Item[][]>([]),
     [redo, R] = useState<Item[][]>([]),

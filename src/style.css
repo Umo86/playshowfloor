@@ -1054,3 +1054,422 @@ summary {
     font-size: 16px;
   }
 }
+
+.siteStrip,
+.siteActions {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--paper);
+  padding: 12px 16px;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  width: max-content;
+  max-width: calc(100% - 16px);
+}
+.siteStrip {
+  top: calc(var(--top) + 10px);
+  min-width: min(465px, 95%);
+}
+.siteStrip .row,
+.siteActions .row {
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+.siteStrip .row small {
+  border-top: 4px solid #dce4da;
+  padding: 4px;
+  color: #56716d;
+  white-space: nowrap;
+}
+.siteStrip .row .currentStage {
+  border-color: var(--brand);
+  color: #133935;
+  font-weight: bold;
+}
+.siteActions {
+  bottom: calc(var(--bottom) + 12px);
+  text-align: center;
+}
+.siteActions > small {
+  margin-bottom: 8px;
+  max-width: 460px;
+}
+@media (max-width: 540px) {
+  .siteActions,
+  .siteStrip {
+    padding: 10px;
+    width: calc(100% - 16px);
+  }
+  .siteStrip .row,
+  .siteActions .row {
+    gap: 4px;
+  }
+  .siteStrip .row small {
+    font-size: clamp(9px, 2.75vw, 12px);
+    padding: 4px 1px;
+  }
+  .siteActions button {
+    font-size: 12px;
+    padding: 9px 6px;
+    gap: 3px;
+  }
+  .siteActions svg {
+    display: none;
+  }
+  .siteStrip > small {
+    font-size: 11px;
+  }
+}
+.toast {
+  pointer-events: none;
+  background: #151d2d;
+  width: max-content;
+  max-width: 92%;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.shade ~ .toast {
+  display: none;
+}
+
+:root {
+  font:
+    15px/1.48 "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  --paper: #fcfcfd;
+  --ink: #141b2a;
+  --lime: #cefa63;
+  --muted: #596477;
+  --shadow: 0 8px 30px #18273f16, 0 1px 3px #18273f13;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#root > main,
+.hall.live {
+  background-color: #e2e7ef;
+  background-image:
+    radial-gradient(#64789c25 0.85px, transparent 0.95px),
+    linear-gradient(130deg, #f6f7fb, #d3dce9);
+  background-size:
+    18px 18px,
+    100% 100%;
+}
+#root > main:has(.hero) {
+  background-color: #121927;
+  background-image:
+    radial-gradient(#dbe3ff16 1px, transparent 1px),
+    radial-gradient(ellipse at 75% 54%, #394969, #171f30 55%, #101622);
+  background-size:
+    22px 22px,
+    100% 100%;
+}
+button {
+  font-weight: 600;
+  border-radius: 8px;
+  border-color: #dce1e9;
+}
+button:hover {
+  transform: none;
+  background: #edf1f6;
+}
+.primary,
+button.primary:hover,
+button.active,
+button.active:hover {
+  background: var(--ink);
+  color: white;
+  box-shadow: none;
+}
+button.primary:hover {
+  background: #313d54;
+}
+h1,
+h2,
+h3,
+.word {
+  font-weight: 720;
+  letter-spacing: -0.035em;
+}
+small {
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.paper,
+.badge,
+.siteStrip,
+.siteActions,
+header,
+nav,
+.tip,
+.goals,
+.roster,
+.thought {
+  border-radius: 14px;
+}
+.intro {
+  color: #f9fbff;
+}
+.intro h1 {
+  font:
+    800 clamp(88px, 10.8vw, 184px)/0.87 "Segoe UI Variable Display",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.053em;
+  color: inherit;
+  text-shadow: none;
+  margin: 26px 0 30px;
+}
+.intro h1 span {
+  color: var(--lime);
+}
+.eyebrow,
+.crewLabel,
+.director-meta b,
+.setup .paper > .split small {
+  font:
+    700 11px/1.35 "Consolas",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+.eyebrow {
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--lime);
+}
+.intro p {
+  font-size: clamp(16px, 1.35vw, 22px);
+  font-weight: 400;
+  color: #c5ccdb;
+  max-width: 340px;
+}
+.intro button {
+  background: none;
+  border-color: #ffffff44;
+  padding: 15px 22px;
+}
+.intro .primary,
+nav .primary,
+.siteActions .primary,
+header .active {
+  background: var(--lime);
+  color: var(--ink);
+  border-color: transparent;
+}
+.intro button:hover,
+nav .primary:hover,
+.siteActions .primary:hover {
+  background: white;
+  color: var(--ink);
+}
+header,
+nav,
+.siteActions {
+  background: #151d2d;
+  color: #f9fbff;
+  border: 1px solid #ffffff19;
+  box-shadow: 0 8px 24px #11203d25;
+}
+header button,
+nav button,
+.siteActions button {
+  background: transparent;
+  border: none;
+}
+header button:hover,
+nav button:hover,
+.siteActions button:hover,
+.week:hover {
+  background: #303b51;
+  color: white;
+}
+header small,
+nav small,
+.siteActions small {
+  color: #bdc6d7;
+}
+header button:first-child {
+  gap: 12px;
+  text-align: left;
+}
+header img {
+  border-radius: 6px;
+}
+header progress {
+  accent-color: var(--lime);
+  height: 5px;
+}
+.roster {
+  gap: 0;
+  background: var(--paper);
+  padding: 6px;
+  box-shadow: var(--shadow);
+}
+.crewLabel {
+  padding: 10px;
+  color: var(--muted);
+}
+.roster button {
+  padding: 7px 12px;
+  gap: 10px;
+  font-weight: 600;
+}
+.roster button small,
+.ruling small {
+  color: var(--muted);
+}
+.roster button[data-away="true"] {
+  background: #fff1db;
+}
+.roster button[data-away="true"] small {
+  color: #9b451d;
+}
+.inbox {
+  max-width: 300px;
+}
+.tip,
+.goals {
+  border: 1px solid #13203712;
+}
+.tip b {
+  color: #3445a0;
+}
+.shade {
+  background: #10182759;
+  backdrop-filter: blur(3px);
+}
+.deskShade {
+  background: linear-gradient(90deg, #0a132218, #0a13225c);
+  backdrop-filter: none;
+}
+.deskShade .paper {
+  width: min(460px, 96vw);
+  padding: 24px;
+}
+.deskShade .split h2 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.deskShade .split button {
+  padding: 6px;
+}
+.director-meta {
+  background: #edf0f6;
+  border: 0;
+  border-radius: 7px;
+  color: var(--ink);
+  padding: 12px;
+  margin: 16px 0;
+}
+.director-meta b {
+  color: #404f81;
+}
+.deskShade h2.mt-3 {
+  font-size: 28px;
+  margin: 18px 0 10px;
+}
+.deskShade p {
+  color: #47546b;
+  line-height: 1.55;
+}
+.ruling {
+  background: white;
+  border: 1px solid #d6dae3;
+  gap: 12px;
+  padding: 15px 12px;
+}
+.ruling i {
+  background: #edf0f6;
+  border-radius: 5px;
+  min-width: 26px;
+  text-align: center;
+  font: 600 13px/28px monospace;
+}
+.ruling span {
+  flex: 1;
+}
+.ruling:hover,
+.ruling:focus-visible {
+  border-color: #3849b1;
+  background: #f1f3ff;
+}
+.ruling:hover i {
+  color: white;
+  background: #354697;
+}
+.deskShade details {
+  margin-top: 18px;
+}
+.siteStrip .row .currentStage {
+  border-color: #485bd5;
+  color: #3846a2;
+}
+.siteStrip .row small {
+  border-top-width: 3px;
+}
+.siteActions .row {
+  gap: 6px;
+}
+@media (min-width: 950px) {
+  .deskShade {
+    justify-content: flex-end;
+    padding: 20px;
+  }
+  .deskShade .paper {
+    max-height: calc(100dvh - 40px);
+  }
+  .roster {
+    min-width: 166px;
+  }
+  header > .row {
+    border-left: 1px solid #ffffff33;
+    padding-left: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .intro h1 {
+    font-size: clamp(43px, 15.3vw, 88px);
+    max-width: none;
+    margin: 14px 0 18px;
+  }
+  .intro p {
+    font-size: 15px;
+    margin: 10px 0 16px;
+  }
+  .intro button {
+    padding: 12px 18px;
+  }
+  .crewLabel {
+    display: none;
+  }
+  .roster {
+    padding: 3px;
+  }
+  .roster button {
+    padding: 5px;
+  }
+  .deskShade .paper {
+    padding: 17px;
+  }
+  .deskShade h2.mt-3 {
+    font-size: 24px;
+  }
+  .ruling {
+    gap: 8px;
+    padding: 12px 9px;
+  }
+  .deskShade p {
+    font-size: 14px;
+  }
+  .inbox {
+    max-width: 225px;
+  }
+}

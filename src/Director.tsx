@@ -1,3 +1,4 @@
+import { stage } from "./engine/show";
 import React from "react";
 import { briefing, rule, directorSummary } from "./engine/director";
 import { type Game, staffName } from "./engine/game";
@@ -30,7 +31,7 @@ export function DirectorDesk({ g }: { g: Game }) {
       <div className="director-meta">
         <b>{g.player} · Event Director</b>
         <small>
-          {g.name} · Week {g.week} · {gb(g.cash)} cash
+          {g.name} · {stage(g)} · {gb(g.cash)} cash
         </small>
       </div>
       {b ? (
@@ -51,19 +52,24 @@ export function DirectorDesk({ g }: { g: Game }) {
               onClick={() => {
                 update((s) => rule(s, i));
                 ui({ panel: "", speed: 1 });
-                notify(c.label + " · " + effects(c));
+                if (g.phase === "plan") notify(c.label + " · " + effects(c));
               }}
             >
+              <i aria-hidden="true">{String.fromCharCode(65 + i)}</i>
               <span>
                 {c.label}
-                <small>{effects(c)}</small>
+                <small>
+                  {effects(c)}
+                  {g.phase === "post" && g.period === 3 && i === 2
+                    ? " · Rebooking +8 pts"
+                    : ""}
+                </small>
               </span>
               <ArrowRight size={18} />
             </button>
           ))}
           <small className="mt-3">
-            Time is paused until you decide. Close this sheet to check the team
-            or finances first.
+            Paused for your decision. Close to review the team.
           </small>
         </>
       ) : (
@@ -73,9 +79,9 @@ export function DirectorDesk({ g }: { g: Game }) {
         <details open={!b}>
           <summary>Your decisions · {g.rulings.length}</summary>
           {[...g.rulings].reverse().map((r) => (
-            <div className="line" key={r.week}>
+            <div className="line" key={r.stage ?? r.week}>
               <small>
-                Week {r.week} · {r.title}
+                {r.stage ?? "Week " + r.week} · {r.title}
               </small>
               {r.label}
             </div>

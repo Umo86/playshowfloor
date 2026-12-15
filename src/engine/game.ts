@@ -24,7 +24,7 @@ import {
   salary,
 } from "./formulas.ts";
 export type Phase =
-  "setup" | "plan" | "build" | "open" | "close" | "results" | "lost";
+  "setup" | "plan" | "build" | "open" | "close" | "post" | "results" | "lost";
 export function candidate(
   id: number,
   dep: number,
@@ -48,6 +48,7 @@ export function candidate(
     wait: 0,
     over: 0,
     off: false,
+    away: "",
     bonds: {} as Record<number, number>,
     note: "Ready for the first briefing.",
     busy: 0,
@@ -70,6 +71,8 @@ export function initial(seed = 1742) {
     rulings: [] as {
       week: number;
       choice: number;
+      stage?: string;
+      staffId?: number;
       title: string;
       label: string;
     }[],
@@ -188,7 +191,7 @@ export const moodName = (s: Staff) =>
   s.wait
     ? "Joining soon"
     : s.off
-      ? "Resting"
+      ? s.away || "Resting"
       : mood(s) > 80
         ? "Inspired"
         : mood(s) > 70
@@ -499,6 +502,7 @@ export function weekly(g: Game) {
         (rest ? 12 : over ? -7 : s.morale < 65 ? 2 : -0.5),
     );
     s.off = false;
+    s.away = "";
     s.over = Math.max(0, s.over - 1);
     s.note = thoughts[Math.floor(rng() * thoughts.length)];
     const peer = g.team[Math.floor(rng() * g.team.length)];
@@ -523,6 +527,7 @@ export function weekly(g: Game) {
     }
     if (s.energy < 23) {
       s.off = true;
+      s.away = "Off sick";
       log(g, staffName(s) + " is off sick after too many late nights.");
     }
     if (s.morale < 15) {
@@ -596,11 +601,12 @@ export function decode(raw: string): Game {
   if (
     g?.version !== 2 ||
     !Array.isArray(g.rulings) ||
-    g.rulings.length > 52 ||
+    g.rulings.length > 80 ||
     g.rulings.some(
       (r: Game["rulings"][number]) =>
         !r ||
         !Number.isInteger(r.week) ||
+        (r.stage !== undefined && typeof r.stage !== "string") ||
         !Number.isInteger(r.choice) ||
         typeof r.label !== "string" ||
         typeof r.title !== "string",
@@ -611,9 +617,16 @@ export function decode(raw: string): Game {
     !Array.isArray(g.stands) ||
     !Array.isArray(g.weights) ||
     !Number.isFinite(g.cash) ||
-    !["plan", "setup", "open", "close", "build", "lost", "results"].includes(
-      g.phase,
-    )
+    ![
+      "plan",
+      "setup",
+      "open",
+      "close",
+      "build",
+      "post",
+      "lost",
+      "results",
+    ].includes(g.phase)
   )
     throw Error("This is not a valid game save.");
   if (
