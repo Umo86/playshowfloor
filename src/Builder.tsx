@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Hall } from "./Hall";
 import { gb, area } from "./Setup";
 import { useGame, update, panel, setSpeed } from "./store";
-import { sold, type Game } from "./engine/game";
+import { sold, maxRate, type Game } from "./engine/game";
 import { capacity } from "./engine/formulas";
 import {
   packages,
@@ -132,13 +132,19 @@ export function Builder({
           ? "Sold out · Add stands"
           : !g.customPlan && cap - sqm < 9
             ? "Full · Expand the hall"
-            : lead
-              ? "Next booking in " +
-                Math.ceil(Math.max(1, lead - g.clock) / speed) +
-                "s"
-              : "Next sales round in " +
-                Math.ceil((40 - g.clock) / speed) +
-                "s";
+            : (
+                  g.customPlan
+                    ? unsold.every((a) => a.plot.rate > maxRate(g))
+                    : g.price > maxRate(g)
+                )
+              ? "Lower prices to sell"
+              : lead
+                ? "Next buyer in " +
+                  Math.ceil(Math.max(1, lead - g.clock) / speed) +
+                  "s"
+                : "Next sales round in " +
+                  Math.ceil((40 - g.clock) / speed) +
+                  "s";
   if (editor)
     return (
       <FloorEditor
@@ -163,7 +169,12 @@ export function Builder({
       <div className="builderTop">
         <div className="split">
           <button onClick={office}>← Office</button>
-          <b>Week {g.week}</b>
+          <b className="buildWeek">
+            Week {g.week}
+            <small>
+              {g.season} {g.year}
+            </small>
+          </b>
           <button onClick={() => panel("Finance")}>
             <Landmark size={15} />
             {gb(g.cash)}

@@ -171,7 +171,7 @@ export function Setup({ g }: { g: Game }) {
         {
           venue: k % 2,
           gross: 4000 + (k % 4) * 1000,
-          date: k % 52,
+          date: 9 + (k % 13),
           days: 2 + (k % 3),
         },
         {
@@ -212,7 +212,9 @@ export function Setup({ g }: { g: Game }) {
           <b>{g.player}</b>
           <p>{g.company}</p>
           <div className="barcode" />
-          <small>EVENT DIRECTOR · {g.year}</small>
+          <small>
+            EVENT DIRECTOR · {g.season} {g.year}
+          </small>
         </div>
         <div className="row">
           <Ticket size={18} />
@@ -244,7 +246,7 @@ export function Setup({ g }: { g: Game }) {
                     [
                       "Start with " +
                         gb(g.cash) +
-                        " and 52 weeks to fill a hall. Your team will bring decisions to your desk.",
+                        " and 52 weeks to launch your Spring show. After that, plan a new edition every 26 weeks.",
                       "Inherit 22 unhappy exhibitors and £125,000 in bills.",
                       "Experiment with unlimited credit.",
                     ][g.mode]

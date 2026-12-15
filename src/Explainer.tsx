@@ -23,7 +23,7 @@ export function Explainer({ g }: { g: Game }) {
       <div className="row">
         <Mark logo={g.logo} size={48} />
         <h3>
-          {g.name} · {g.year}
+          {g.name} · {g.season} {g.year}
         </h3>
       </div>
       <p>

@@ -1,3 +1,4 @@
+import type { Game } from "../engine/game.ts";
 import { cards, type Card } from "./cards.ts";
 export type Option = Card["choices"][number] & {
   sales?: number;
@@ -32,6 +33,38 @@ export const kickoff: Briefing = {
     option("Run a team planning day", -900, 0, 5, 2, 0, 4),
   ],
 };
+export function seasonBrief(g: Game): Briefing {
+  const intro = g.returning
+    ? g.returning + " exhibitors are back. "
+    : g.career.at(-1)?.finished
+      ? "Every pitch is open again. "
+      : "Your last show closed early. ";
+  if (g.season === "Autumn")
+    return {
+      title: "The autumn buying season",
+      department: 0,
+      text:
+        intro +
+        "Retail buyers want to place orders before winter. Do you spend the first four weeks filling the hall or give the buyers an exclusive preview?",
+      choices: [
+        option("Run a four-week sales drive", -4500, 0, -1, 0, 24, -4),
+        option("Host a buyer preview", -6200, 5, 1, 3),
+        option("Match buyers to exhibitors in-house", 0, 1, 0, 1, 0, -6),
+      ],
+    };
+  return {
+    title: "A fresh start for Spring",
+    department: 1,
+    text:
+      intro +
+      "A city festival overlaps our campaign. Its organisers have offered us a spot on their programme. Where should the team focus?",
+    choices: [
+      option("Sponsor the festival shuttle", -6800, 8, 1, 0),
+      option("Sell joint stands for four weeks", -2400, 0, 0, 1, 18),
+      option("Run our own local preview", 0, 2, -1, 0, 0, -7),
+    ],
+  };
+}
 export const followUps: Briefing[] = [
   {
     department: 0,

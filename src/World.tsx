@@ -26,12 +26,19 @@ function Camera({ home, solo = false }: { home: boolean; solo?: boolean }) {
   }, [size, home, solo, camera]);
   return null;
 }
-function Light({ low }: { low: boolean }) {
+function Light({ low, autumn = false }: { low: boolean; autumn?: boolean }) {
   return (
     <>
-      <hemisphereLight args={["#fff8ec", "#ffdbc8", 1.65]} />
+      <hemisphereLight
+        args={[
+          autumn ? "#ffebd4" : "#fff8ec",
+          autumn ? "#ffbd98" : "#ffdbc8",
+          1.65,
+        ]}
+      />
       <directionalLight
-        position={[4, 10, 5]}
+        color={autumn ? "#ffdfb8" : "#ffffff"}
+        position={autumn ? [6, 8, 4] : [4, 10, 5]}
         intensity={2.12}
         castShadow={!low}
         shadow-mapSize-width={1024}
@@ -198,7 +205,7 @@ function Room({ g, home }: { g: Game; home: boolean }) {
   return (
     <>
       <Camera home={home} />
-      <Light low={g.low} />
+      <Light low={g.low} autumn={g.season === "Autumn"} />
       <primitive object={room} />
       <Actor i={-1} g={g} home={home} />
       {local.team

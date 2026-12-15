@@ -1,3 +1,5 @@
+import { Goal, Career } from "./Career";
+import { seasonName } from "./engine/calendar";
 import { Builder } from "./Builder";
 import { liveSales } from "./engine/tycoon";
 import { Visitor } from "./Crowd";
@@ -30,12 +32,11 @@ import { capacity } from "./engine/formulas";
 import {
   type Game,
   sign,
-  settle,
+  closeEarly,
   sold,
   report,
   encode,
   decode,
-  money,
   moodName,
 } from "./engine/game";
 import {
@@ -88,7 +89,12 @@ function Files({ g }: { g: Game }) {
             {i} · {slots[j]?.name || "Empty slot"}
             <small>
               {slots[j] &&
-                slots[j]?.phase + " · " + slots[j]?.week + " weeks left"}
+                seasonName(slots[j]!) +
+                  " · " +
+                  slots[j]?.phase +
+                  (slots[j]?.phase === "plan"
+                    ? " · " + slots[j]?.week + " weeks left"
+                    : "")}
             </small>
           </div>
           <div className="row">
@@ -141,7 +147,7 @@ function Files({ g }: { g: Game }) {
                         "lost",
                       ].includes(loaded.phase) ||
                       loaded.card >= 0 ||
-                      loaded.opening > rules.cash ||
+                      (loaded.edition === 1 && loaded.opening > rules.cash) ||
                       loaded.mode === 2 ||
                       loaded.deals.length)
                   ) {
@@ -223,7 +229,7 @@ function App() {
       } else
         update((s) => {
           tick(s, speed);
-          if (design || s.customPlan) liveSales(s);
+          liveSales(s);
         });
     }, 1000);
     return () => clearInterval(t);
@@ -286,6 +292,7 @@ function App() {
   if (!ready) return null;
   return (
     <main
+      data-season={g.season}
       style={
         {
           "--brand": g.brand[0],
@@ -320,7 +327,7 @@ function App() {
             <p>
               You’re the Event Director.
               <br />
-              Take a show from first pitch to final handover.
+              Build your show every Spring and Autumn.
             </p>
             <button className="primary" onClick={() => ui({ home: false })}>
               Play free <ArrowRight />
@@ -355,13 +362,14 @@ function App() {
       ) : (
         <>
           <header>
-            <button onClick={() => panel("Inbox")}>
+            <button
+              onClick={() => panel("Career")}
+              title="Career and season history"
+            >
               <Mark logo={g.logo} size={38} />
               <span>
                 {g.name}
-                <small>
-                  {venues[g.venue].city} · {g.year}
-                </small>
+                <small>{seasonName(g)}</small>
               </span>
             </button>
             <button onClick={() => panel("Finance")}>
@@ -427,13 +435,7 @@ function App() {
             ))}
           </div>
           <Pat g={g} />
-          <button className="goals" onClick={() => panel("Inbox")}>
-            <small>
-              Week · {g.stands.length ? "Keep morale above 60" : "Sign a stand"}
-            </small>
-            <small>Show · Fill {area(g, capacity(g.gross))}</small>
-            <small>Career · Reach 48 reputation</small>
-          </button>
+          <Goal g={g} />
           {g.clock >= 11 && g.clock < 21 && g.team.length > 0 && (
             <button
               className="thought"
@@ -523,7 +525,9 @@ function App() {
                 <X />
               </button>
             </div>
-            {p === "Director’s desk" ? (
+            {p === "Career" ? (
+              <Career g={g} />
+            ) : p === "Director’s desk" ? (
               <DirectorDesk g={g} />
             ) : p === "Visitor" ? (
               <Visitor id={selected} g={g} />
@@ -584,20 +588,10 @@ function App() {
                     onClick={() => {
                       if (
                         confirm(
-                          "Cancel the show? All venue payments are lost and stand deposits returned.",
+                          "Cancel this edition? Venue fees are forfeited, exhibitors get refunds and any loan is repaid with interest. Your career continues.",
                         )
                       ) {
-                        update((a) => {
-                          money(
-                            a,
-                            -a.stands.reduce(
-                              (v, s) => v + s.value * (s.paid ? 1 : 0.25),
-                              0,
-                            ),
-                          );
-                          a.phase = "lost";
-                          a.red = 0;
-                        });
+                        update(closeEarly);
                         panel("");
                       }
                     }}

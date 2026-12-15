@@ -4,6 +4,17 @@
 
 ![Office preview](docs/office.png)
 
+## A career across the seasons
+
+The first Spring show starts with 52 planning weeks. After that you get 26 weeks for each Autumn and Spring edition. There is no final year. Tap the season goal or your show name in the office to see your target, past results and career totals.
+
+- Bring in visitors in Spring and sell floor space in Autumn. Sign at least one exhibitor and reach the target to earn a bonus at settlement. Targets and rewards grow over the first nine years.
+- After the show, compare venues that can fit the current floor. Pick a date, check the effect on turnout, then keep renewals or reopen every stand. The booking preview accounts for hire and exhibitor deposits. Selecting **Start** confirms your choice and autosaves the new edition.
+- The brand, cash, reputation, team, relationships, office, budgets, hall upgrades and custom plan carry forward. Renewals keep their positions and prices. Other designed stands return to Sales at their saved rates, including stands left unsold at build-up.
+- Autumn closes the year with a comparison of both editions and their combined profit, attendance and stand sales. Continue into the next Spring, even after cancellation or a credit crisis. A recovery partner provides capital for a reputation cost when funds after booking would fall below £80,000.
+
+![Annual review and next season booking](docs/year-review.png)
+
 ## Run locally
 
 Use Node 24 and npm. No keys, login or network services are needed to play.
@@ -17,16 +28,16 @@ Open the local address printed by Vite. For production run `npm run build`. The 
 
 ## Test
 
-- `npm test` runs the formula, seeded replay, save migration, access, office and prototype regression tests.
+- `npm test` runs the formula, seeded replay, save migration, access, office and prototype regression tests. The career suite simulates 40 consecutive shows and checks season changes, financial settlement, failures, venue changes and floor plans.
 - `npm run balance` runs 300 seasons per strategy. The first table isolates the supplied equations. The extended tables exercise the earlier simulation prototype and include additional costs, team and event effects.
-- With Chrome installed, run `npm run offline` followed by `npm run test:browser`. Run `node scripts/quick.mjs` to check Quick build separately. The main test plays through a full show at 1366px and 375px and writes captures under work.
+- With Chrome installed, run `npm run offline` followed by `npm run test:browser`. Run `node scripts/quick.mjs` to check Quick build separately. Run `node scripts/continuity.mjs` to check cancellation, recovery capital and custom plan retention across import, reload and export. The main test plays through Spring and Autumn at 1366px and 375px, reloads the annual review and opens the following Spring. Captures go under work.
 
 ## Build while Sales works
 
 Select **Quick build** to start with a booked venue and the default team. For a custom show, use **Play free** and choose **Build show** in the office. Answer the first briefing to start the clock.
 
 - Tap a light tile to reserve a stand or place a facility. **Auto-place** picks an available site. The darker lanes stay clear.
-- Sales fills your reserved plot first and collects a £950 fit-out fee. Your active team also sells other stands each week. The first timed booking comes after six simulation seconds if there is space and a salesperson is available.
+- Sales fills your reserved plot first and collects a £950 fit-out fee. Your active team also sells other stands each week. The first buyer arrives after six simulation seconds. Office, hall and skipped weeks use the same buyer opportunities. More expensive stands attract fewer buyers. Buyers skip unaffordable plots and will pay at most 2.5 times the reference rate. The editor flags rates above this limit.
 - Buy a sales hub for more booking opportunities, a stage for turnout, a café for weekly income or a garden for exhibitor satisfaction. Upgrade each to level three. All prices use the show's in-game cash.
 - **Expand** adds 1,000 sqm up to the venue limit. The button shows the amount due now. The remaining hire follows the venue instalment dates. Sales milestones pay growth awards.
 - To change the roster or run to the next decision, return to **Office**. The weekly clock continues in the builder until a decision is due.
@@ -47,7 +58,7 @@ Choose **Play free** and follow the five steps. Select **Customise character** f
 
 A working week lasts 40 seconds. Pause, play, accelerate or skip a week. The weekly report pauses automatically. Select a colleague in the room or use the roster to check needs, coach them or adjust assignments. Open Finance to adjust allocations and check the cash forecast. The inbox explains the business figures. The review shows the director and two team members at a time, with other staff available from the roster.
 
-Files has autosave, one manual slot, JSON import/export, low detail, sound and units. Saves stay on the current device. Browser storage is specific to the origin or local file. Export before moving files or clearing browser data. Mobile builds also write an app-private copy. Save format 2 migrates earlier format 1 data. Keep a backup of any prototype save that used content outside this review.
+Files has autosave, one manual slot, JSON import/export, low detail, sound and units. Saves stay on the current device. Browser storage is specific to the origin or local file. Export before moving files or clearing browser data. Mobile builds also write an app-private copy. Save format 2 migrates earlier format 1 data. Saves without a season enter the Spring launch, retaining any Spring date and otherwise using April. An older save that already discarded unsold plots at build-up cannot recover them. Keep a backup of any prototype save that used content outside this review.
 
 ## Running the show
 

@@ -1,8 +1,10 @@
+import { midpoint } from "./calendar.ts";
 import { listed, overlaps } from "./layout.ts";
 import { bookListing } from "./game.ts";
 import { venues } from "../data/venues.ts";
 import { firms } from "../data/people.ts";
-import { capacity } from "./formulas.ts";
+import { types } from "../data/config.ts";
+import { capacity, random } from "./formulas.ts";
 import { money, log, power, sold, type Game } from "./game.ts";
 import { arrange, lane, width } from "./plan.ts";
 
@@ -40,7 +42,8 @@ function reward(g: Game) {
 export function expansion(g: Game) {
   const venue = venues[g.venue];
   const price = 1000 * venue.rate * (4 + g.days);
-  const deposit = price * (g.week >= 26 ? 0.25 : g.week >= 6 ? 0.5 : 1);
+  const deposit =
+    price * (g.week >= midpoint(g) ? 0.25 : g.week >= 6 ? 0.5 : 1);
   return { deposit, price, room: g.gross + 1000 <= venue.size };
 }
 export function expand(g: Game) {
@@ -121,11 +124,19 @@ export function liveSales(g: Game, clock = g.clock) {
     clock < (slots[g.leads] ?? Infinity)
   )
     return;
+  // One draw per lead, independent of animation speed and time spent in the builder.
+  const buyer = random(g.seed + g.week * 331 + g.leads * 811)();
+  const ceiling = types[g.type].reference * (1.25 + 1.25 * buyer ** 4);
+  if (g.customPlan && !g.items.some(listed)) return;
   if (g.customPlan) {
-    if (bookListing(g)) {
-      g.leads++;
-      reward(g);
-    }
+    g.leads++;
+    if (bookListing(g, ceiling)) reward(g);
+    else log(g, "A buyer passed on price. Review the remaining rates.");
+    return;
+  }
+  if (g.price > ceiling) {
+    g.leads++;
+    log(g, "A buyer passed on price. Review your rate in Finance.");
     return;
   }
   let id = g.offset++;
@@ -158,16 +169,10 @@ export function fillPlot(g: Game) {
   log(g, "Stand fit-out paid · +£950");
 }
 export function income(g: Game) {
-  if (
-    level(g, 10) ||
-    g.items.some(listed) ||
-    g.items.some((a) => a.id === -500)
-  ) {
-    while (g.leads <= level(g, 10)) {
-      const n = g.leads;
-      liveSales(g, 39);
-      if (g.leads === n) break;
-    }
+  while (g.leads <= level(g, 10)) {
+    const n = g.leads;
+    liveSales(g, 39);
+    if (g.leads === n) break;
   }
   const cash = 180 * level(g, 3);
   if (cash) {

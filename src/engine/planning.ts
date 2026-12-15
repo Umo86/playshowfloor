@@ -1,3 +1,4 @@
+import { holidayWeek } from "./calendar.ts";
 import { income, fillPlot } from "./tycoon.ts";
 import { beginSite } from "./show.ts";
 import { briefing } from "./director.ts";
@@ -16,8 +17,10 @@ export function week(g: Game, run = false) {
       g.running = false;
       return;
     }
-    if (g.week === 34) {
-      const holiday = g.rulings.find((r) => r.week === 36 && r.choice === 2);
+    if (g.week === holidayWeek(g) - 2) {
+      const holiday = g.rulings.find(
+        (r) => r.week === holidayWeek(g) && r.choice === 2,
+      );
       const s = g.team.find((s) => s.id === holiday?.staffId);
       if (s) {
         s.off = true;
@@ -35,6 +38,6 @@ export function lead(g: Game) {
   return [
     firm + " is asking about a corner stand.",
     firm + " will review the quote next week.",
-    firm + " is comparing the visitor forecast with last year’s figures.",
+    firm + " is comparing your forecast with other shows.",
   ][g.week % 3];
 }

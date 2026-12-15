@@ -31,7 +31,7 @@ export function DirectorDesk({ g }: { g: Game }) {
       <div className="director-meta">
         <b>{g.player} · Event Director</b>
         <small>
-          {g.name} · {stage(g)} · {gb(g.cash)} cash
+          {g.season} {g.year} · {stage(g)} · {gb(g.cash)} cash
         </small>
       </div>
       {b ? (

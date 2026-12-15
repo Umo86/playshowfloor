@@ -45,6 +45,7 @@ try {
     await click("Continue");
     await click("Continue");
     assert.equal(await p.locator(".vp-card").count(), 3);
+    assert.equal(await p.locator(".vp-week").count(), 13);
     await click("Continue");
     await click("Book venue");
     await p.getByText("What should we tackle first?").waitFor();
@@ -153,7 +154,71 @@ try {
       await p.locator(".nextStage").click();
     }
     await p.getByText("Show complete.").waitFor();
-    assert.equal(await p.getByText("Next edition", { exact: true }).count(), 0);
+    const fits = async (selector) => {
+      assert.ok(
+        await p
+          .locator(selector)
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        selector + " exceeds viewport",
+      );
+    };
+    await p.getByText("Start Autumn 2027").waitFor();
+    await shot("spring");
+    await fits(".seasonSheet");
+    await p.getByLabel("Next venue").selectOption("1");
+    await p.getByLabel("Show week").selectOption("39");
+    await click("Reopen all");
+    assert.equal(
+      await p
+        .locator(".renewToggle button")
+        .last()
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    await p.locator(".renewToggle button").first().click();
+    await click("Start Autumn 2027");
+    await p.getByText("The autumn buying season", { exact: true }).waitFor();
+    await p.reload();
+    await p.getByText("The autumn buying season", { exact: true }).waitFor();
+    await p.locator(".ruling").first().click();
+    await click("Pause");
+    await shot("autumn");
+    await click("Career");
+    await p.getByText("Show history").waitFor();
+    await fits(".careerPanel");
+    await p
+      .locator(".seasonMini")
+      .getByText(/Harrogate/)
+      .waitFor();
+    await shot("season");
+    await click("Close");
+    for (let i = 0; i < 65; i++) {
+      if (await p.locator(".seasonSheet").count()) break;
+      if (await p.locator(".ruling").count())
+        await p.locator(".ruling").first().click();
+      else if (await p.locator(".nextStage").count())
+        await p.locator(".nextStage").click();
+      else if (await p.getByText("Run to next decision").count())
+        await click("Run to next decision");
+      else await p.waitForTimeout(250);
+    }
+    await p.getByText("2027 in review").waitFor();
+    assert.equal(await p.locator(".seasonScores tbody tr").count(), 2);
+    await p.getByText("Full year").waitFor();
+    await shot("year");
+    await fits(".seasonSheet");
+    await p.reload();
+    await p.getByText("2027 in review").waitFor();
+    await click("Start Spring 2028");
+    await p.getByText("A fresh start for Spring", { exact: true }).waitFor();
+    await click("Close");
+    await click("Career");
+    await p.getByText("Full year").waitFor();
+    await shot("archive");
+    console.log(
+      w,
+      "two seasons, booking selections, reload, year-end totals and next Spring history OK",
+    );
     assert.deepEqual(errors, []);
     console.log(w, "staff, furniture, fast, site, post-show results OK");
     await p.close();

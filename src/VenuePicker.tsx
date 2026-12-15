@@ -2,6 +2,7 @@ import { can, starterVenues } from "./data/entitlements";
 import React from "react";
 import type { Game } from "./engine/game";
 import { venues, disclaimer } from "./data/venues";
+import { calendarWeeks, midpoint, seasonName } from "./engine/calendar";
 import { months, dateInfo } from "./data/config";
 
 type Props = { g: Game; edit: (patch: Partial<Game>) => void };
@@ -69,11 +70,9 @@ export default function VenuePicker({ g, edit }: Props) {
     Math.round(100 + (v - 3) * [2, 2, 5, 3, 2][i]),
   );
   const selectedDate = g.date ?? 0;
-  const weeksByMonth = months.map((_, month) => {
-    const start = Math.round((month * 52) / 12);
-    const end = Math.round(((month + 1) * 52) / 12);
-    return Array.from({ length: end - start }, (_, offset) => start + offset);
-  });
+  const weeksByMonth = months.map((_, month) =>
+    calendarWeeks(g.season).filter((w) => Math.floor((w * 12) / 52) === month),
+  );
 
   const selectVenue = (index: number) => {
     const venue = venues[index];
@@ -105,10 +104,10 @@ export default function VenuePicker({ g, edit }: Props) {
       .vp-hire{margin-top:7px;font-size:10px;line-height:1.45}.vp-hire strong{font-size:14px;color:var(--vp-teal)}.vp-terms{color:#61756e;font-size:9px}
       .vp-rating{display:grid;grid-template-columns:1fr auto;gap:4px 5px;font-size:9px;align-items:center}.vp-rating b{font-size:10px}.vp-stars{color:#aa7729;letter-spacing:1px}.vp-rating small{font-size:9px;color:#526d64}
       .vp-calendar{margin-top:11px}.vp-calendar-title{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px}.vp-calendar-title h4{font-size:12px}.vp-calendar-title span{font-size:10px;color:#61756e}
-      .vp-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.vp-month{min-width:0;background:#f7f0e2;border:1px solid #e8ddc8;border-radius:8px;padding:5px}.vp-month-name{display:block;font-weight:800;font-size:9px;margin-bottom:4px}.vp-week-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.vp-week{border:1px solid transparent;background:#fffdf8;color:#45625b;border-radius:4px;padding:3px 0;font-size:8px;line-height:1;cursor:pointer;position:relative}.vp-week:hover{border-color:var(--vp-teal)}.vp-week[aria-pressed=true]{background:var(--vp-teal);color:white}.vp-week[data-kind=Peak]:not([aria-pressed=true]){background:#f2dfac;color:#684e1f}.vp-week[data-kind=Rival\\ expo]:not([aria-pressed=true]){background:#f2d8cb;color:#8b4a36}.vp-week[data-kind=Holiday]:not([aria-pressed=true]){background:#dbe8dc;color:#496850}
+      .vp-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.vp-month{min-width:0;background:#f7f0e2;border:1px solid #e8ddc8;border-radius:8px;padding:5px}.vp-month-name{display:block;font-weight:800;font-size:9px;margin-bottom:4px}.vp-week-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(22px,1fr));gap:2px}.vp-week{border:1px solid transparent;background:#fffdf8;color:#45625b;border-radius:4px;padding:9px 0;font-size:11px;line-height:1;cursor:pointer;position:relative}.vp-week:hover{border-color:var(--vp-teal)}.vp-week[aria-pressed=true]{background:var(--vp-teal);color:white}.vp-week[data-kind=Peak]:not([aria-pressed=true]){background:#f2dfac;color:#684e1f}.vp-week[data-kind=Rival\\ expo]:not([aria-pressed=true]){background:#f2d8cb;color:#8b4a36}.vp-week[data-kind=Holiday]:not([aria-pressed=true]){background:#dbe8dc;color:#496850}
       .vp-legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:9px;color:#526d64}.vp-key{display:inline-flex;align-items:center;gap:3px}.vp-dot{width:7px;height:7px;border-radius:2px;background:#fffdf8;border:1px solid #d9ceb8}.vp-dot.peak{background:#f2dfac}.vp-dot.rival{background:#f2d8cb}.vp-dot.holiday{background:#dbe8dc}
       .vp-date-info{margin-top:7px;border-left:3px solid var(--vp-gold);padding:5px 7px;background:#fffdf7;border-radius:0 6px 6px 0;font-size:10px;line-height:1.4}.vp-disclaimer{border-top:1px solid #e5dac5;padding-top:7px;margin-top:9px;font-size:9px;line-height:1.35;color:#64756e}
-      @media(max-width:390px){.venue-picker{padding:10px}.vp-card{padding:6px;gap:5px}.vp-card[aria-pressed=true]{padding:5px}.vp-sketch{width:42px;height:42px;flex-basis:42px}.vp-name{font-size:10px}.vp-meta{font-size:9px}.vp-config{grid-template-columns:1fr 1fr;gap:6px}.vp-panel{padding:7px}.vp-months{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.vp-week{font-size:8px;padding:4px 0}.vp-month{padding:4px}}
+      @media(max-width:390px){.venue-picker{padding:10px}.vp-card{padding:6px;gap:5px}.vp-card[aria-pressed=true]{padding:5px}.vp-sketch{width:42px;height:42px;flex-basis:42px}.vp-name{font-size:10px}.vp-meta{font-size:9px}.vp-config{grid-template-columns:1fr 1fr;gap:6px}.vp-panel{padding:7px}.vp-months{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.vp-week{font-size:8px;padding:4px 0}.vp-month{padding:4px}}
       @media(max-width:330px){.vp-venues{gap:5px}.vp-sketch{display:none}.vp-months{gap:3px}.vp-month-name{font-size:8px}}
     `}</style>
 
@@ -199,8 +198,8 @@ export default function VenuePicker({ g, edit }: Props) {
               {hiredDays} charged days: 3 build-up + {openDays} open + 1
               breakdown.
               <br />
-              25% signing · 25% at week 26 · 50% at week 6. Cancellation
-              forfeits payments made.
+              25% signing · 25% at week {midpoint(g)} · 50% at week 6.
+              Cancellation forfeits payments made.
             </span>
           </div>
         </div>
@@ -230,33 +229,36 @@ export default function VenuePicker({ g, edit }: Props) {
       <div className="vp-calendar">
         <div className="vp-calendar-title">
           <h4>Choose show week</h4>
-          <span>Edition calendar · {g.year}</span>
+          <span>{seasonName(g)}</span>
         </div>
         <div className="vp-months">
-          {weeksByMonth.map((weeks, month) => (
-            <div className="vp-month" key={months[month]}>
-              <span className="vp-month-name">{months[month]}</span>
-              <div className="vp-week-grid">
-                {weeks.map((week) => {
-                  const kind = dateInfo(week);
-                  return (
-                    <button
-                      key={week}
-                      type="button"
-                      className="vp-week"
-                      data-kind={kind}
-                      aria-pressed={selectedDate === week}
-                      aria-label={`${months[month]} week ${week + 1}, ${kind}`}
-                      title={`${months[month]} · week ${week + 1} · ${kind}`}
-                      onClick={() => edit({ date: week })}
-                    >
-                      {week + 1}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+          {weeksByMonth.map(
+            (weeks, month) =>
+              !!weeks.length && (
+                <div className="vp-month" key={months[month]}>
+                  <span className="vp-month-name">{months[month]}</span>
+                  <div className="vp-week-grid">
+                    {weeks.map((week) => {
+                      const kind = dateInfo(week);
+                      return (
+                        <button
+                          key={week}
+                          type="button"
+                          className="vp-week"
+                          data-kind={kind}
+                          aria-pressed={selectedDate === week}
+                          aria-label={`${months[month]} week ${week + 1}, ${kind}`}
+                          title={`${months[month]} · week ${week + 1} · ${kind}`}
+                          onClick={() => edit({ date: week })}
+                        >
+                          {week + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ),
+          )}
         </div>
         <div className="vp-legend">
           <span className="vp-key">

@@ -1,3 +1,4 @@
+import { holidayWeek } from "./calendar.ts";
 import { option, request, type Briefing } from "../data/briefings.ts";
 import { cards } from "../data/cards.ts";
 import { eligible } from "./live.ts";
@@ -47,6 +48,7 @@ function absence(g: Game, reason: string) {
   log(g, staffName(s) + " · " + reason);
 }
 export function beginSite(g: Game) {
+  g.reservePlots = g.items.filter((a) => a.id === -500 || (a.plot && a.id < 0));
   g.items = g.items.filter((a) => a.id !== -500 && !(a.plot && a.id < 0));
   g.day = 1;
   g.period = 1;
@@ -55,7 +57,13 @@ export function beginSite(g: Game) {
 }
 export function staffIssue(g: Game): Briefing | undefined {
   const sick = g.team.find((s) => s.off && s.away === "Off sick");
-  if (sick && g.week !== 36 && g.week !== 10 && g.week !== 1 && g.week < 51)
+  if (
+    sick &&
+    g.week !== holidayWeek(g) &&
+    g.week !== 10 &&
+    g.week !== 1 &&
+    g.week < 51
+  )
     return {
       department: sick.dep,
       title: "An unexpected absence",
@@ -71,7 +79,7 @@ export function staffIssue(g: Game): Briefing | undefined {
   const s = tired(g);
   if (!s) return;
   const name = staffName(s);
-  if (g.week === 36)
+  if (g.week === holidayWeek(g))
     return {
       department: s.dep,
       title: "A holiday clashes with the deadline",
@@ -89,7 +97,9 @@ export function staffIssue(g: Game): Briefing | undefined {
         },
         {
           ...option(
-            "Rebook for week 34 and pay the change fee",
+            "Rebook for week " +
+              (holidayWeek(g) - 2) +
+              " and pay the change fee",
             -420,
             0,
             -3,
@@ -158,6 +168,36 @@ export function siteIssue(g: Game): Briefing {
         option("Delay entry for a morning recheck", 0, -4, 0, -2),
       );
   }
+  if (
+    g.planningWeeks === 26 &&
+    g.phase === "open" &&
+    g.day === 1 &&
+    g.period === 1
+  ) {
+    if (g.season === "Autumn")
+      return ops(
+        "Rain at the main entrance",
+        "A downpour is soaking the queue. The covered loading hall is available until the first demonstrations start.",
+        option("Open a staffed indoor check-in", -1700, 4, 1, 2),
+        option("Send hosts out with umbrellas", -450, 1, -1, 1, 0, -4),
+        option("Offer later entry slots", 0, -2, 2, -1),
+      );
+    return ops(
+      "An outdoor pop-up",
+      "A sunny morning has drawn a crowd to the plaza. A local maker offers to run a live demonstration outside the doors.",
+      option("Hire a stage and invite the crowd", -2200, 5, 0, 1),
+      option("Bring the demonstration inside", 0, 2, -2, -1, 0, -5),
+      option("Keep the plaza for arrivals", 0, 0, 2, 1),
+    );
+  }
+  if (g.season === "Autumn" && g.phase === "close" && g.period === 1)
+    return ops(
+      "Can we reuse the displays?",
+      "The Spring team wants to keep the modular displays. The last collection van leaves in an hour.",
+      option("Book overnight storage and a van", -2400, 0, 2, 3),
+      option("Donate them to the local college", -620, 0, 3, 1),
+      option("Have the crew pack them by midnight", 0, 0, -4, 2, 0, -10),
+    );
   if (g.phase === "open" && g.day === 1 && g.period === 1)
     return ops(
       "The queue reaches the street",

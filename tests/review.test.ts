@@ -9,7 +9,7 @@ import { week } from "../src/engine/planning.ts";
 import { venues } from "../src/data/venues.ts";
 test("zero-key review has free speeds, no upgrade and one manual slot", () => {
   assert.ok(can("fast") && can("skip"));
-  assert.ok(!can("customStaff") && !can("furtherEditions"));
+  assert.ok(!can("customStaff") && can("furtherEditions"));
   assert.deepEqual(saveSlots(5), [1]);
   assert.equal(venues.filter((v) => v.tier === "Starter").length, 3);
 });

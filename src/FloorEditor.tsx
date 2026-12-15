@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { type Game, type Item } from "./engine/game";
+import { maxRate, type Game, type Item } from "./engine/game";
 import {
   at,
   bounds,
@@ -412,7 +412,13 @@ export function FloorEditor({
             role="status"
             className={hint || (error && vacant.length) ? "issue" : ""}
           >
-            {hint || error || "Only published stands will be sold."}
+            {hint ||
+              error ||
+              (vacant.some((a) => a.plot.rate > maxRate(g))
+                ? "Buyers won’t exceed " +
+                  gb(maxRate(g)) +
+                  "/m². Lower the asking price to sell."
+                : "Only published stands will be sold.")}
           </small>
           <p>
             Drag a stand onto a light block or tap to place its top-left corner.

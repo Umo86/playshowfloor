@@ -1,7 +1,18 @@
-import { type Game, report, initial, mood } from "./game.ts";
+import {
+  calendarWeeks,
+  following,
+  seasonName,
+  type SeasonRecord,
+} from "./calendar.ts";
+import { arrange, width } from "./plan.ts";
+import { clamp } from "./formulas.ts";
+import { type Game, report, initial, mood, sign, log } from "./game.ts";
+import { starterVenues } from "../data/entitlements.ts";
+import { venues } from "../data/venues.ts";
 import { types } from "../data/config.ts";
 export function achievements(g: Game) {
   const r = report(g);
+  if (g.phase !== "results") return [...g.awards];
   const list: Record<string, boolean> = {
     "Doors open": g.phase === "results",
     "In the black": r.profit > 0,
@@ -28,54 +39,160 @@ export function achievements(g: Game) {
       Object.values(s.bonds).some((x) => x > 25),
     ),
     "No small talk": g.stands.length > 100,
-    "Double act": g.archives.length > 0,
+    "Double act": g.season === "Autumn" && g.career.at(-1)?.finished === true,
+    "Season sponsor": g.seasonBonus > 0,
+    "Perfect pair":
+      g.season === "Autumn" && g.seasonBonus > 0 && !!g.career.at(-1)?.bonus,
+    "A decade on the floor": g.career.filter((s) => s.finished).length >= 19,
   };
   return [
     ...new Set([...g.awards, ...Object.keys(list).filter((k) => list[k])]),
   ];
 }
-export function nextEdition(g: Game, second: boolean): Game {
+export function record(g: Game): SeasonRecord {
   const r = report(g),
-    n = initial(g.seed + 971);
+    finished = g.phase === "results";
   return {
-    ...g,
-    ...n,
+    year: g.year,
+    season: g.season,
+    edition: g.edition,
+    date: g.date,
+    finished,
+    net: g.received - g.cost,
+    cash: g.cash,
+    visitors: finished ? r.visitors : 0,
+    stands: finished ? g.stands.length : 0,
+    sqm: finished ? r.sqm : 0,
+    rep: finished ? r.rep : clamp(g.rep - 10),
+    score: finished ? r.score : 0,
+    bonus: g.seasonBonus,
+    investment: g.investment,
+  };
+}
+export function renewals(g: Game) {
+  return g.phase === "results"
+    ? Math.round(g.stands.length * report(g).rebook)
+    : 0;
+}
+// Build a separate, unsigned edition. Opening the review never mutates the close.
+export function nextEdition(g: Game, release = false): Game {
+  if (g.phase !== "results" && g.phase !== "lost")
+    throw Error("Finish the edition first.");
+  const last = record(g);
+  const retained = g.stands
+    .slice(0, release ? 0 : renewals(g))
+    .map((s) => ({ ...s, paid: false }));
+  const booked = new Set(retained.map((s) => s.id));
+  const floor = [...arrange(g), ...g.reservePlots];
+  const items = floor
+    .filter((a) => a.id < 0 || booked.has(a.id) || a.plot)
+    .map((a) =>
+      a.plot && !booked.has(a.id)
+        ? { ...a, id: -1000 - a.plot.number, k: 0 }
+        : a,
+    );
+  const level = (k: number) =>
+    items.find((a) => a.k === k && a.level)?.level ?? 0;
+  const next: Game = {
+    ...initial((g.seed + 971) >>> 0),
+    ...following(g),
+    edition: g.edition + 1,
+    planningWeeks: 26,
+    week: 26,
     company: g.company,
     player: g.player,
     bio: g.bio,
     pronouns: g.pronouns,
-    companyLogo: g.companyLogo,
     avatar: g.avatar,
-    name: second ? "New horizons" : g.name,
+    companyLogo: g.companyLogo,
+    name: g.name,
     strap: g.strap,
-    brand: g.brand,
     logo: g.logo,
-    year: g.year + 1,
-    edition: g.edition + 1,
-    mode: g.mode === 2 ? 2 : 0,
-    step: 1,
+    brand: g.brand,
     venue: g.venue,
     gross: g.gross,
     days: g.days,
-    date: g.date,
     type: g.type,
     price: g.price,
     ticket: g.ticket,
     cash: g.cash,
-    rep: r.rep,
-    team: g.team.map((s) => ({ ...s, off: false, busy: 0 })),
+    opening: g.cash,
+    rep: last.rep,
+    mode: g.mode === 2 ? 2 : 0,
+    team: g.team.map((s) => ({
+      ...s,
+      off: false,
+      wait: 0,
+      away: "",
+      busy: 0,
+      over: 0,
+      energy: clamp(s.energy + 32),
+      morale: clamp(s.morale + 5),
+      note: "Back from the break and ready for the next show.",
+    })),
     office: g.office,
-    stands: second
-      ? []
-      : g.stands
-          .slice(0, Math.round(g.stands.length * r.rebook))
-          .map((s) => ({ ...s, paid: false })),
+    budgets: g.budgets,
+    weights: g.weights,
+    growth: g.growth,
+    items,
+    manual: g.manual,
+    customPlan: g.customPlan,
+    nextPlot: g.nextPlot,
+    wing: Math.max(g.wing, width(g)),
+    reach: 3 * level(2),
+    bonus: 2 * level(6),
+    stands: retained,
+    returning: retained.length,
     offset: g.offset,
+    career: [...g.career, last],
     awards: achievements(g),
-    archives: second ? [...g.archives, g.name] : g.archives,
+    archives: g.archives,
     low: g.low,
-    sound: g.sound,
     feet: g.feet,
+    sound: g.sound,
     tutorial: false,
   };
+  return structuredClone(next);
+}
+export function startNext(
+  g: Game,
+  release = false,
+  date = following(g).date,
+  venue = g.venue,
+): Game {
+  const n = nextEdition(g, release);
+  if (!calendarWeeks(n.season).includes(date))
+    throw Error("Choose a week in " + n.season);
+  if (
+    venue !== g.venue &&
+    (!starterVenues.includes(venue) || venues[venue].size < g.gross)
+  )
+    throw Error("Choose a venue that fits the floor.");
+  n.venue = venue;
+  n.date = date;
+  sign(n);
+  // A recovery partner provides capital, which is excluded from edition profit.
+  if (n.cash < 80000 && n.mode !== 2) {
+    n.investment = Math.ceil(300000 - n.cash);
+    n.cash += n.investment;
+    n.opening += n.investment;
+    n.history = [n.cash];
+    n.rep = clamp(n.rep - 8);
+    log(
+      n,
+      "Recovery partner · £" +
+        n.investment.toLocaleString("en-GB") +
+        " in capital. Reputation reduced by 8.",
+    );
+  }
+  log(
+    n,
+    seasonName(n) +
+      " · " +
+      n.returning +
+      " exhibitors renewed. " +
+      n.planningWeeks +
+      " weeks to go.",
+  );
+  return n;
 }

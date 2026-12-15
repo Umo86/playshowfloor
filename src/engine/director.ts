@@ -1,3 +1,5 @@
+import { holidayWeek } from "./calendar.ts";
+import { seasonBrief } from "../data/briefings.ts";
 import { stage, resolved, siteIssue, staffIssue } from "./show.ts";
 import {
   kickoff,
@@ -15,12 +17,35 @@ export function briefing(g: Game): Briefing | undefined {
   if (resolved(g)) return;
   if (["build", "open", "close", "post"].includes(g.phase)) return siteIssue(g);
   if (g.phase !== "plan") return;
+  if (g.planningWeeks === 26 && g.week === 26) return seasonBrief(g);
   const issue = staffIssue(g);
   if (issue) return issue;
   if (g.week === 52) return kickoff;
   if (g.week === 51)
     return followUps[g.rulings.find((r) => r.week === 52)?.choice ?? 2];
   if (g.week === 1) return finalBrief;
+  // The launch has a fixed tutorial. Later shows draw from eligible cases for this week.
+  if (g.planningWeeks === 26 && [22, 20, 16, 12, 8, 5, 3].includes(g.week)) {
+    const deck = cards.flatMap((c, id) =>
+      eligible(g, c) &&
+      !g.rulings.some((r) => r.title === c.title) &&
+      (id !== 0 || g.stands.length >= 2) &&
+      (id !== 77 || g.spent[0] >= g.budgets[0])
+        ? [id]
+        : [],
+    );
+    if (deck.length) {
+      const id = deck[(g.seed + g.week * 17) % deck.length];
+      return request(
+        id,
+        [0, 66, 67, 72, 81, 85, 86, 87, 89].includes(id)
+          ? 0
+          : [6, 68, 71, 84].includes(id)
+            ? 2
+            : 1,
+      );
+    }
+  }
   for (const [id, d] of schedule[g.week] ?? []) {
     if (!eligible(g, cards[id]) || (id === 0 && g.stands.length < 2)) continue;
     if (id === 67)
@@ -46,7 +71,7 @@ export function rule(g: Game, index: number) {
     if (s.wait || s.off) continue;
     if (s.id === c.leave) {
       s.off = true;
-      s.away = g.week === 36 ? "On holiday" : "Recovery leave";
+      s.away = g.week === holidayWeek(g) ? "On holiday" : "Recovery leave";
       s.note = s.away;
       continue;
     }

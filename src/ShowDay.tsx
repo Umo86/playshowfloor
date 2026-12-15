@@ -58,7 +58,12 @@ export function ShowDay({ g }: { g: Game }) {
           ))}
         </div>
         <div className="split">
-          <b>{stage(g)}</b>
+          <b>
+            {stage(g)}{" "}
+            <span className="onSiteSeason">
+              · {g.season} {g.year}
+            </span>
+          </b>
           <button aria-label="Files" onClick={() => panel("Files")}>
             <FolderOpen size={18} />
           </button>

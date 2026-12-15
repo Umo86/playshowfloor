@@ -7,7 +7,7 @@ const free = {
   extraModes: false,
   otherVenues: false,
   moreTypes: false,
-  furtherEditions: false,
+  furtherEditions: true,
   contracts: false,
   unlimitedSaves: false,
   hall: true,

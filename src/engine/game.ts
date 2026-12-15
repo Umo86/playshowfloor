@@ -1,5 +1,13 @@
-import { listed, code, sqm, type Plot } from "./layout.ts";
-import { boostWeeks, kickoff } from "../data/briefings.ts";
+import {
+  type Season,
+  type SeasonRecord,
+  challenge,
+  midpoint,
+  validRecord,
+  calendarWeeks,
+} from "./calendar.ts";
+import { listed, code, sqm, type Listing, type Plot } from "./layout.ts";
+import { boostWeeks, kickoff, seasonBrief } from "../data/briefings.ts";
 import {
   budgets,
   channels,
@@ -98,6 +106,13 @@ export function initial(seed = 1742) {
     step: 0,
     mode: 0,
     year: 2027,
+    season: "Spring" as Season,
+    planningWeeks: 52,
+    career: [] as SeasonRecord[],
+    reservePlots: [] as Item[],
+    seasonBonus: 0,
+    investment: 0,
+    returning: 0,
     edition: 1,
     company: "Good Company Events",
     player: "Alex Reed",
@@ -109,7 +124,7 @@ export function initial(seed = 1742) {
     avatar: [0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0],
     type: 0,
     venue: 0,
-    date: 34,
+    date: 16,
     days: 2,
     gross: 5000,
     price: 350,
@@ -271,18 +286,20 @@ export function report(g: Game) {
     sqm,
     t.wanted,
     op.quality,
-    g.price,
+    g.customPlan && sqm ? income / sqm : g.price,
     t.reference,
     g.rep,
   );
-  const score = clamp(
-    r.exhibitorScore * (1 + layoutBonus(g)) +
-      g.bonus -
-      (g.avatar.slice(9, 11).includes(0) ? 1 : 0) +
-      2 * active(2, 1) -
-      (g.push === 2 ? 5 : 0) -
-      g.team.filter((s) => s.dep === 0 && s.traits.includes(0)).length * 2,
-  );
+  const score = !sqm
+    ? 0
+    : clamp(
+        r.exhibitorScore * (1 + layoutBonus(g)) +
+          g.bonus -
+          (g.avatar.slice(9, 11).includes(0) ? 1 : 0) +
+          2 * active(2, 1) -
+          (g.push === 2 ? 5 : 0) -
+          g.team.filter((s) => s.dep === 0 && s.traits.includes(0)).length * 2,
+      );
   const extras = Math.round(
       sqm * rules.extras * (0.65 + Math.min(1, op.quality) * 0.35),
     ),
@@ -333,21 +350,26 @@ export function forecast(g: Game) {
   const weeks = g.week,
     r = report(g),
     t = types[g.type],
-    offersLeft = g.items.filter(listed),
+    offersLeft = g.items
+      .filter(listed)
+      .filter((a) => a.plot.rate <= maxRate(g)),
     listedArea = offersLeft.reduce((v, a) => v + sqm(a), 0),
     asking =
       g.customPlan && listedArea
         ? offersLeft.reduce((v, a) => v + sqm(a) * a.plot.rate, 0) / listedArea
         : g.price,
-    future = Math.min(
-      g.customPlan ? listedArea : capacity(g.gross) - r.sqm,
-      ((weeks * sum(g, 0)) / 60) *
-        12 *
-        0.048 *
-        19 *
-        (t.reference / asking) ** 2 *
-        (0.75 + 0.008 * g.rep),
-    );
+    future =
+      asking > maxRate(g)
+        ? 0
+        : Math.min(
+            g.customPlan ? listedArea : capacity(g.gross) - r.sqm,
+            ((weeks * sum(g, 0)) / 60) *
+              12 *
+              0.048 *
+              19 *
+              (t.reference / asking) ** 2 *
+              (0.75 + 0.008 * g.rep),
+          );
   const committed =
     hire(g) -
     g.paidHire +
@@ -374,6 +396,7 @@ export function forecast(g: Game) {
   return {
     committed,
     profit:
+      g.floorIncome +
       g.deals.reduce((v, i) => v + offers[i].fee, 0) +
       income * 1.12 +
       (future + r.sqm) * rules.extras +
@@ -385,8 +408,12 @@ export function forecast(g: Game) {
       (t.public ? (visitors - r.visitors) * rules.ticketCost : 0),
   };
 }
-export function bookListing(g: Game) {
-  const a = g.items.find(listed);
+// Price-sensitive leads skip unaffordable plots, leaving those plots editable.
+export const maxRate = (g: Game) => Math.round(types[g.type].reference * 2.5);
+export function bookListing(g: Game, limit = maxRate(g)) {
+  const a = g.items.find(
+    (a): a is Listing => listed(a) && a.plot.rate <= limit,
+  );
   if (
     !g.customPlan ||
     !a ||
@@ -425,8 +452,8 @@ export function weekly(g: Game) {
     cap = capacity(g.gross),
     v = venues[g.venue];
   const before = g.stands.length;
-  if (w === 26 || w === 6) {
-    const bill = hire(g) * (w === 26 ? 0.25 : 0.5);
+  if (w === midpoint(g) || w === 6) {
+    const bill = hire(g) * (w === midpoint(g) ? 0.25 : 0.5);
     money(g, -bill);
     g.paidHire += bill;
     log(g, "Venue instalment paid • £" + bill.toLocaleString("en-GB"));
@@ -466,10 +493,11 @@ export function weekly(g: Game) {
   });
   let sqm = sold(g);
   const leader = g.avatar.slice(9, 11);
-  const priority = g.rulings.find((r) => r.week === 52);
+  const priority = g.rulings.find((r) => r.week === g.planningWeeks);
+  const launch = g.planningWeeks === 52 ? kickoff : seasonBrief(g);
   const lift =
-    (priority && w > 52 - boostWeeks
-      ? 1 + (kickoff.choices[priority.choice]?.sales ?? 0) / 100
+    (priority && w > g.planningWeeks - boostWeeks
+      ? 1 + (launch.choices[priority.choice]?.sales ?? 0) / 100
       : 1) *
     (leader.includes(3) ? 1.03 : 1) *
     (leader.includes(4) ? 1.02 : 1) *
@@ -491,14 +519,18 @@ export function weekly(g: Game) {
       (s.traits.includes(3) ? 1.04 : 1) *
       (s.focus === 0 ? 1 : 0.88);
     for (let i = 0; i < 12; i++) {
-      const offer = g.customPlan ? g.items.find(listed) : undefined;
-      if (g.customPlan && !offer) break;
+      const ceiling = maxRate(g);
+      const offer = g.customPlan
+        ? g.items.find((a): a is Listing => listed(a) && a.plot.rate <= ceiling)
+        : undefined;
+      if (g.customPlan ? !offer : g.price > ceiling) break;
+      const quote = offer?.plot.rate ?? g.price;
       if (
         rng() >=
         chance(
           p,
           t.reference,
-          offer?.plot.rate ?? g.price,
+          quote,
           g.rep,
           g.regs,
           cap,
@@ -507,6 +539,7 @@ export function weekly(g: Game) {
           g.stands.length,
           t.pool,
         ) *
+          Math.min(1, ((1.5 * t.reference) / quote) ** 3) *
           lift
       )
         continue;
@@ -607,11 +640,27 @@ export function weekly(g: Game) {
   g.clock = 0;
   g.leads = 0;
   if (!--g.week) g.phase = "build";
-  if (g.red >= 4) g.phase = "lost";
+  if (g.red >= 4) closeEarly(g);
+  roundState(g);
+}
+export function closeEarly(g: Game) {
+  if (g.phase !== "plan" && g.phase !== "build") return;
+  money(g, -g.stands.reduce((v, s) => v + s.value * (s.paid ? 1 : 0.25), 0));
+  if (g.loan) {
+    g.cash -= rules.loan;
+    money(g, -rules.interest);
+  }
+  g.running = false;
+  g.phase = "lost";
   roundState(g);
 }
 export function settle(g: Game) {
+  if (g.phase === "results" || g.phase === "lost") return;
   const r = report(g);
+  const goal = challenge(g, r.visitors, r.sqm);
+  g.seasonBonus = goal.met ? goal.reward : 0;
+  money(g, g.seasonBonus);
+  g.running = false;
   money(g, r.other);
   money(g, -r.charges);
   if (g.loan) g.cash -= rules.loan;
@@ -647,6 +696,7 @@ export function encode(g: Game) {
 }
 export function decode(raw: string): Game {
   let g = JSON.parse(raw);
+  const legacy = g?.season === undefined;
   if (g?.version === 1 && Array.isArray(g.team)) {
     const base = initial(g.seed);
     g = {
@@ -665,6 +715,16 @@ export function decode(raw: string): Game {
     if (g.avatar?.length === 11) g.avatar.push(0);
   }
   if (g?.version === 2) {
+    if (legacy) {
+      g.season = "Spring";
+      if (!calendarWeeks("Spring").includes(g.date)) g.date = 16;
+    }
+    g.planningWeeks ??= 52;
+    g.career ??= [];
+    g.reservePlots ??= [];
+    g.seasonBonus ??= 0;
+    g.returning ??= 0;
+    g.investment ??= 0;
     g.customPlan ??= false;
     g.nextPlot ??= 1;
     g.floorIncome ??= 0;
@@ -676,6 +736,15 @@ export function decode(raw: string): Game {
   if (g?.version === 2 && g.rulings === undefined) g.rulings = [];
   if (
     g?.version !== 2 ||
+    !["Spring", "Autumn"].includes(g.season) ||
+    ![26, 52].includes(g.planningWeeks) ||
+    !Number.isSafeInteger(g.year) ||
+    !Number.isSafeInteger(g.edition) ||
+    g.edition < 1 ||
+    !Array.isArray(g.career) ||
+    !g.career.every(validRecord) ||
+    !Array.isArray(g.reservePlots) ||
+    ![g.seasonBonus, g.returning, g.investment].every(Number.isFinite) ||
     !Array.isArray(g.rulings) ||
     g.rulings.length > 80 ||
     g.rulings.some(
@@ -696,7 +765,7 @@ export function decode(raw: string): Game {
     !Number.isSafeInteger(g.nextPlot) ||
     g.nextPlot < 1 ||
     !Array.isArray(g.items) ||
-    g.items.some(
+    [...g.items, ...g.reservePlots].some(
       (a: Item) =>
         !a ||
         (a.plot &&

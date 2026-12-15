@@ -1,0 +1,603 @@
+#root > main[data-season="Autumn"]:not(:has(.hero)),
+#root > main[data-season="Autumn"] .hall.live {
+  background-image:
+    radial-gradient(#856e6a25 0.85px, transparent 0.95px),
+    linear-gradient(130deg, #fff3df, #ddd5d4);
+}
+[data-season="Spring"] {
+  --leaf: #b7ec6a;
+  --leafInk: #56782b;
+}
+[data-season="Autumn"] {
+  --leaf: #ffb26c;
+  --leafInk: #ac511e;
+}
+.onSiteSeason {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+.buildWeek {
+  text-align: center;
+}
+.buildWeek small {
+  display: block;
+  font-size: 10px;
+  color: inherit;
+  white-space: nowrap;
+}
+button.seasonGoal,
+button.seasonGoal:hover {
+  width: 182px;
+  grid-template-columns: 1fr;
+  justify-content: stretch;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1px solid #ffffff35;
+  background: #151d2d;
+  color: #fff;
+  box-shadow: 0 6px 20px #14244321;
+}
+button.seasonGoal:hover {
+  background: #26334b;
+}
+button.seasonGoal small {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #d3dce9;
+  line-height: 1.3;
+}
+button.seasonGoal small:first-child {
+  font-weight: 650;
+  color: var(--leaf);
+}
+button.seasonGoal b {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.seasonGoal progress,
+.seasonChallenge progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: none;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #445068;
+  margin: 2px 0;
+}
+.seasonGoal progress::-webkit-progress-bar,
+.seasonChallenge progress::-webkit-progress-bar {
+  background: #445068;
+}
+.seasonGoal progress::-webkit-progress-value,
+.seasonChallenge progress::-webkit-progress-value {
+  background: var(--leaf);
+  border-radius: 12px;
+  transition: width 0.35s;
+}
+.seasonGoal progress::-moz-progress-bar,
+.seasonChallenge progress::-moz-progress-bar {
+  background: var(--leaf);
+}
+.centre.results-page {
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 18%, #384c71, #111826 80%);
+  padding: 12px;
+}
+.results-page .paper.seasonSheet {
+  width: min(930px, 97vw);
+  max-height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 18px 80px #0005;
+  background: #fff;
+  scrollbar-width: thin;
+}
+.seasonBanner,
+.seasonMini {
+  background: linear-gradient(120deg, #161f31, #253455);
+  color: #fff;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 32px 34px;
+  min-height: 176px;
+}
+.seasonBanner::before,
+.seasonMini::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#c0d9ff24 0.8px, transparent 0.9px) 0 0/14px 14px;
+  z-index: -2;
+}
+.ticketLabel {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--leaf);
+  max-width: 55%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.seasonBanner h1 {
+  font-size: clamp(34px, 4.6vw, 56px);
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+  margin: 9px 0 13px;
+  color: #fff;
+}
+.seasonByline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 55%;
+  font-size: 15px;
+  color: #d8e0ee;
+  font-weight: 500;
+}
+.seasonByline span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seasonByline img {
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  background: #fff;
+  border-radius: 5px;
+}
+.seasonArt {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 49%;
+  max-height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.seasonCloud {
+  animation: drifting 12s ease-in-out infinite alternate;
+}
+.seasonFlag {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: flying 2.1s ease-in-out infinite alternate;
+}
+@keyframes drifting {
+  to {
+    transform: translateX(-24px);
+  }
+}
+@keyframes flying {
+  to {
+    transform: scaleX(0.8) skewY(-10deg);
+  }
+}
+.seasonWrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+}
+.seasonWrap h2,
+.seasonMini h2 {
+  font-size: 25px;
+  margin: 0;
+  line-height: 1.2;
+}
+.seasonReport,
+.seasonBooking {
+  padding: 26px 30px;
+  min-width: 0;
+}
+.seasonGrade {
+  font-size: 12px;
+  color: var(--leafInk);
+  font-weight: 650;
+}
+.seasonScores {
+  width: 100%;
+  font-size: 14px;
+  border-collapse: collapse;
+  margin: 18px 0;
+  text-align: right;
+}
+.seasonScores th:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+.seasonScores td,
+.seasonScores th {
+  padding: 12px 2px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.seasonScores thead th {
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--muted);
+  padding-block: 6px;
+}
+.seasonScores tbody tr {
+  border-block: 1px solid #e0e6ef;
+}
+.seasonScores tfoot {
+  background: #f1f4f9;
+  font-weight: 720;
+}
+.seasonScores tfoot th {
+  padding-left: 8px;
+}
+.seasonScores tfoot td:last-child {
+  padding-right: 8px;
+}
+.seasonScores i {
+  width: 9px;
+  height: 9px;
+  background: #83bc3c;
+  display: inline-block;
+  border-radius: 7px 1px;
+  margin-right: 6px;
+}
+.seasonScores i[data-leaf="Autumn"] {
+  background: #fa9750;
+}
+.upNet {
+  color: #0c735b;
+}
+.downNet {
+  color: #b34132;
+}
+.seasonReward {
+  color: #384860;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.seasonReward b {
+  color: #12715a;
+}
+.seasonBalance,
+.careerMetrics {
+  display: flex;
+  gap: 18px;
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.seasonBalance span {
+  flex: 1;
+}
+.seasonBalance b,
+.careerMetrics b,
+.careerMetrics strong {
+  display: block;
+  font-size: 19px;
+  letter-spacing: -0.035em;
+  line-height: 1.4;
+}
+.seasonBalance b,
+.careerMetrics strong {
+  color: var(--ink);
+}
+.seasonBooking {
+  background: #f3f6fb;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  justify-content: center;
+}
+.seasonBooking .ticketLabel {
+  color: #586783;
+  max-width: none;
+  font-size: 10px;
+}
+.seasonBooking h2 {
+  margin: -5px 0 2px;
+}
+.seasonBooking label,
+.seasonBooking summary {
+  font-size: 13px;
+  font-weight: 600;
+}
+.seasonBooking label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.seasonBooking select,
+.careerPanel select {
+  min-width: 0;
+  font-weight: 600;
+  font-size: 13px;
+  border: 1px solid #cdd6e4;
+  background: white;
+  padding: 9px;
+  border-radius: 8px;
+}
+.seasonBooking small,
+.careerPanel small {
+  display: block;
+  color: #536178;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.renewToggle {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: #e2e8f1;
+  border-radius: 9px;
+}
+.renewToggle button {
+  background: transparent;
+  flex: 1;
+  border: 0;
+  font-size: 12px;
+  padding: 10px 0;
+  color: #596477;
+}
+.renewToggle button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 2px 4px #1a345520;
+  color: #141b2a;
+}
+.seasonBooking details,
+.seasonBooking summary {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.seasonBooking summary b {
+  float: right;
+}
+.partnerNote {
+  font-size: 12px;
+  background: #ffecd2;
+  padding: 8px;
+  border-radius: 6px;
+  color: #853e12;
+}
+button.startSeason {
+  font-size: 15px;
+  padding: 14px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--ink);
+  background: var(--lime);
+  border: 1px solid #b8e05a;
+  font-weight: 720;
+}
+button.startSeason:hover {
+  background: #bcf542;
+  box-shadow: 0 3px 12px #627a1925;
+}
+.seasonMore {
+  border-top: 1px solid #dce3ec;
+  padding: 20px 30px 24px;
+}
+.seasonMore h3 {
+  margin: 0;
+}
+.seasonMore button {
+  font-size: 13px;
+  padding: 8px 14px;
+}
+.seasonMore summary {
+  font-size: 13px;
+}
+.seasonMore .r-ledger-row {
+  font-size: 12px;
+}
+.seasonMore .r-metric small {
+  display: block;
+}
+.seasonMini {
+  border-radius: 12px;
+  min-height: 125px;
+  padding: 23px 20px;
+  margin: 15px 0;
+  font-size: 13px;
+}
+.seasonMini h2 {
+  margin: 6px 0;
+}
+.seasonChallenge {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #dce3ec;
+}
+.seasonChallenge progress {
+  margin: 10px 0;
+}
+.seasonChallenge p,
+.careerPanel p {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.careerMetrics {
+  margin: 14px 0;
+  background: #f1f4f9;
+  border-radius: 10px;
+  justify-content: space-between;
+  padding: 14px;
+}
+.careerPanel .seasonScores {
+  margin: 8px 0 12px;
+}
+@media (max-width: 800px) {
+  .seasonReport,
+  .seasonBooking {
+    padding: 20px;
+  }
+  .seasonWrap h2 {
+    font-size: 22px;
+  }
+  .seasonScores {
+    font-size: 13px;
+  }
+  .seasonGrade {
+    font-size: 11px;
+  }
+  button.seasonGoal,
+  button.seasonGoal:hover {
+    width: 142px;
+    gap: 2px;
+    padding: 10px;
+  }
+  button.seasonGoal b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .centre.results-page {
+    padding: 6px;
+  }
+  .results-page .paper.seasonSheet {
+    border-radius: 13px;
+  }
+  .seasonBanner {
+    padding: 24px 17px 20px;
+    min-height: 125px;
+  }
+  .seasonBanner h1 {
+    font-size: clamp(24px, 7vw, 36px);
+    margin: 7px 0;
+  }
+  .seasonBanner .ticketLabel {
+    font-size: 9px;
+    letter-spacing: 0.07em;
+  }
+  .seasonByline {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .seasonByline img {
+    width: 18px;
+    height: 18px;
+  }
+  .seasonWrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seasonReport,
+  .seasonBooking,
+  .seasonMore {
+    padding: 16px 17px;
+  }
+  .seasonReport .split {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .seasonScores {
+    margin: 10px 0;
+    font-size: 12px;
+  }
+  .seasonScores td,
+  .seasonScores th {
+    padding: 9px 1px;
+  }
+  .seasonScores thead th {
+    font-size: 10px;
+  }
+  .seasonBalance {
+    margin-top: 8px;
+  }
+  .seasonReward {
+    font-size: 12px;
+  }
+  .seasonBalance b,
+  .careerMetrics b,
+  .careerMetrics strong {
+    font-size: 16px;
+  }
+  .seasonBooking {
+    gap: 7px;
+  }
+  .seasonMini {
+    font-size: 11px;
+    padding: 15px;
+    min-height: 108px;
+  }
+  .seasonMini h2 {
+    font-size: 20px;
+  }
+  .careerMetrics {
+    padding: 9px;
+    gap: 6px;
+  }
+  .careerMetrics small {
+    font-size: 11px;
+  }
+  .careerPanel .seasonScores i {
+    display: none;
+  }
+  .onSiteSeason {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .buildWeek small {
+    font-size: 9px;
+  }
+}
+@media (max-width: 380px) {
+  .seasonReport,
+  .seasonBooking,
+  .seasonMore {
+    padding: 13px;
+  }
+  .seasonScores {
+    font-size: 11px;
+  }
+  .seasonScores i {
+    margin-right: 3px;
+  }
+  .seasonBooking select {
+    max-width: 73%;
+    font-size: 12px;
+  }
+  .careerPanel .seasonScores {
+    font-size: 10px;
+  }
+  .careerMetrics b,
+  .careerMetrics strong {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seasonArt * {
+    animation: none;
+  }
+}
+
+.seasonBooking label {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+.seasonBooking label select {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+.careerPanel .split select {
+  width: 98px;
+  margin: 0;
+}
+.careerPanel .split h3 {
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .seasonBooking label {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .seasonBooking label select {
+    padding: 7px;
+  }
+}

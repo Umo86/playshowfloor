@@ -1,6 +1,13 @@
 import React from "react";
 import { channels, types } from "./data/config.ts";
-import { forecast, hire, payroll, report, type Game } from "./engine/game.ts";
+import {
+  forecast,
+  hire,
+  maxRate,
+  payroll,
+  report,
+  type Game,
+} from "./engine/game.ts";
 
 type Props = { g: Game; edit: (p: Partial<Game>) => void };
 const money = (n: number) => "£" + Math.round(n).toLocaleString("en-GB");
@@ -17,8 +24,11 @@ const muted: React.CSSProperties = {
 const field: React.CSSProperties = { width: 96, maxWidth: "100%" };
 
 function Cashflow({ g }: Pick<Props, "g">) {
-  const points = g.history.length ? g.history.slice(-52) : [g.cash];
-  const nowIndex = Math.min(51, points.length - 1);
+  const points = g.history.length
+    ? g.history.slice(-g.planningWeeks - 1)
+    : [g.cash];
+  const nowIndex = points.length - 1;
+  points[nowIndex] = g.cash;
   const end = forecast(g).profit + g.opening;
   const values = [...points, end];
   const min = Math.min(...values, 0),
@@ -35,7 +45,7 @@ function Cashflow({ g }: Pick<Props, "g">) {
       <svg
         viewBox="0 0 440 126"
         role="img"
-        aria-label={`Cash flow: now ${money(g.cash)}, projected year end ${money(end)}`}
+        aria-label={`Cash flow: now ${money(g.cash)}, projected edition close ${money(end)}`}
         style={{
           width: "100%",
           height: 126,
@@ -79,7 +89,7 @@ function Cashflow({ g }: Pick<Props, "g">) {
           Week {g.week || 0}
         </text>
         <text x="424" y="122" textAnchor="end" fontSize="10" fill="#5d665f">
-          Year end forecast
+          Show close forecast
         </text>
       </svg>
     </div>
@@ -102,6 +112,10 @@ export function Budgets({ g, edit }: Props) {
   return (
     <section>
       <h3>Budgets and pricing</h3>
+      <p style={muted}>
+        Buyers pay up to {money(maxRate(g))}/m². Higher prices attract fewer
+        buyers. Your published stands keep their own rates.
+      </p>
       <p style={muted}>
         Set the overall pots first. Open a department to move its spend between
         channels; the shares scale the pot and do not add extra cost.
@@ -198,7 +212,10 @@ export function Budgets({ g, edit }: Props) {
             step={10}
             value={g.price}
             onChange={(e) =>
-              setValue("price", Math.max(100, Number(e.target.value) || 100))
+              setValue(
+                "price",
+                Math.min(1000, Math.max(100, Number(e.target.value) || 100)),
+              )
             }
             style={field}
           />
@@ -259,7 +276,9 @@ export function Finance({ g, edit }: Props) {
       <div style={panel}>
         <div className="split">
           <h3 style={{ margin: "0 0 4px" }}>Cash flow</h3>
-          <span style={{ fontSize: 12 }}>52 week view</span>
+          <span style={{ fontSize: 12 }}>
+            {g.season} {g.year} · {g.planningWeeks} weeks
+          </span>
         </div>
         <Cashflow g={g} />
         <p style={muted}>
@@ -285,7 +304,7 @@ export function Finance({ g, edit }: Props) {
           likely stand income, extras and visitor income, then subtracts
           remaining venue instalments, budgets, payroll, overheads and known
           charges. Stand conversion uses this show type, price, sales team and
-          reputation; results will vary as the weekly simulation runs.
+          reputation. The season bonus depends on your final results.
         </p>
         <div
           style={{
