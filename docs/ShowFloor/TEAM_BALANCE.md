@@ -6,12 +6,12 @@ In 1,000 matched five-day sales runs per line, James closed over twice as many c
 
 | Sales roster | Won per show | Lost per show | Enquiry win rate | Days without a sale | Discounts per show | Contribution per show |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| James | 23.150 | 81.891 | 22.04% | 0.18% | £3,159.66 | £178,378.41 |
-| Emily | 10.499 | 94.542 | 10.00% | 8.52% | £1,690.50 | £80,463.05 |
-| Both | 31.053 | 73.988 | 29.56% | 0.04% | £4,520.46 | £238,714.68 |
-| Exhausted James | 7.779 | 97.262 | 7.41% | 19.14% | £1,021.86 | £59,392.73 |
+| James | 22.423 | 68.691 | 24.61% | 0.20% | £3,009.72 | £172,799.59 |
+| Emily | 10.270 | 80.844 | 11.27% | 8.90% | £1,656.48 | £78,692.55 |
+| Both | 29.043 | 62.071 | 31.88% | 0.10% | £4,210.50 | £223,185.84 |
+| Exhausted James | 7.504 | 83.610 | 8.24% | 20.36% | £982.80 | £57,264.79 |
 
-Run `node --import tsx scripts/check-sales.ts` with seeds 1 through 1,000. The comparison fixes readiness, published inventory, £350/m² pricing, £100 hourly marketing and approval of exceptions. Each group received the same 105.041 enquiries per edition on average. Contribution deducts discounts, stand fitting and five days of Sales wages and employer costs. It excludes other event costs. The isolated neutral offer check uses 100,000 attempts each and measured 50.204% for James and 28.232% for Emily. Whole-show conversion includes unsuitable, expired and unanswered enquiries.
+Run `node --import tsx scripts/check-sales.ts` with seeds 1 through 1,000. The comparison fixes readiness, published inventory, £350/m² pricing, £100 hourly marketing and approval of exceptions. Each group received the same 91.114 enquiries per edition on average, including a slow day and no extra retargeting campaign. Contribution deducts discounts, stand fitting and five days of Sales wages and employer costs. It excludes other event costs. The isolated neutral offer check uses 100,000 attempts each and measured 50.204% for James and 28.232% for Emily. Whole-show conversion includes unsuitable, expired and unanswered enquiries.
 
 ## How Operations changes costs
 

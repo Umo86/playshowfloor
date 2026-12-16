@@ -10,6 +10,8 @@ import { openDatabase } from "../server/db.mjs";
 import { createApp } from "../server/app.mjs";
 import * as S from "../src/sunset/simulation.ts";
 import * as Ops from "../src/sunset/ops.ts";
+import * as Sales from "../src/sunset/sales.ts";
+import { decline } from "../src/sunset/decisions.ts";
 import type { Career } from "../src/sunset/simulation.ts";
 
 function career(seed: number) {
@@ -234,6 +236,47 @@ async function decision(page: Page, g: Career, n: number) {
   await compare(page, expected);
   await confirmSave(page, expected);
 }
+async function approveOutreach(page: Page) {
+  const g = career(123);
+  g.day = 2;
+  g.elapsed = 24;
+  await restore(page, g);
+  assert.ok(Sales.retarget(g, true));
+  await page
+    .locator(".quiet")
+    .getByRole("button", { name: /Approve/ })
+    .click();
+  await page.locator(".quiet").waitFor({ state: "hidden" });
+  await compare(page, g);
+  await confirmSave(page, g);
+}
+async function refuse(page: Page, deposit: boolean) {
+  const g = career(123);
+  if (deposit) {
+    g.hour = 14;
+    g.elapsed = 5;
+    Ops.opsTick(g);
+    Ops.openOps(g);
+    assert.equal(g.call, "ops");
+  } else {
+    S.nextTopic(g);
+    assert.equal(g.call, "breakfast");
+  }
+  await restore(page, g);
+  const button = page.locator(".answer.reject");
+  if (deposit) assert.match(await button.innerText(), /375/);
+  assert.ok(decline(g));
+  await button.click();
+  await page.locator(".atTable").waitFor();
+  await compare(page, g);
+  await confirmSave(page, g);
+  if (deposit) {
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("button", { name: "Suppliers", exact: true }).click();
+    await page.getByText("Supplier payment schedule").waitFor();
+    assert.equal(await page.locator(".bill").count(), 6);
+  }
+}
 let browser;
 try {
   browser = await chromium.launch({
@@ -248,6 +291,9 @@ try {
     page.on("pageerror", (err) => errors.push(err.message));
     for (const [label, run] of [
       ["automatic sale", () => trade(page, sale)],
+      ["marketing recovery", () => approveOutreach(page)],
+      ["reject employee proposal", () => refuse(page, false)],
+      ["defer supplier deposits", () => refuse(page, true)],
       ["shared lead", () => decision(page, dispute, 2)],
       ["team relief", () => decision(page, request, 0)],
       ["sickness cover", () => decision(page, absence, 0)],

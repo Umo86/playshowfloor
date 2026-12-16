@@ -180,3 +180,35 @@ export function Executive({ person }: { person: Person }) {
     />
   );
 }
+
+export async function executivePortrait(p: Person) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 324;
+  if (p.face && /^data:image\/(jpeg|webp|png);base64,/.test(p.face)) {
+    const image = new Image();
+    image.src = p.face;
+    try {
+      await image.decode();
+      const side = Math.min(image.width, image.height);
+      canvas
+        .getContext("2d")!
+        .drawImage(
+          image,
+          (image.width - side) / 2,
+          (image.height - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          324,
+          324,
+        );
+      return canvas.toDataURL("image/jpeg", 0.94);
+    } catch {
+      /* Fall back to the designed CEO. */
+    }
+  }
+  await sheet().decode();
+  render(canvas, p.look);
+  return canvas.toDataURL("image/jpeg", 0.94);
+}

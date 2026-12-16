@@ -42,6 +42,9 @@ const memory = () => ({
   snoozedUntil: -1,
   snoozedReason: "",
   lastCheck: -1,
+  lowHours: 0,
+  affectedAt: -100,
+  deadline: 0,
 });
 
 export function newPeople(seed: number) {
@@ -55,6 +58,7 @@ export function newPeople(seed: number) {
     windows: [] as number[],
     count: 0,
     lastTick: -1,
+    lastSpread: -100,
     roster: Array.from({ length: 24 }, memory),
     relations: {} as Record<string, { score: number; at: number }>,
     queue: [] as Story[],
@@ -96,6 +100,22 @@ const reasonKeys: Kind[] = [
 export function loadPeople(g: Career) {
   if (g.peopleState === undefined) g.peopleState = newPeople(g.seed);
   const state = g.peopleState;
+  if (state && Array.isArray(state.roster)) {
+    state.lastSpread ??= -100;
+    for (const m of state.roster)
+      if (m) {
+        m.lowHours ??= 0;
+        m.affectedAt ??= -100;
+        m.deadline ??= 0;
+        if (
+          ![0, 1, 2].includes(m.deadline) ||
+          !Number.isSafeInteger(m.lowHours) ||
+          m.lowHours < 0 ||
+          !Number.isSafeInteger(m.affectedAt)
+        )
+          throw Error("Invalid team pressure");
+      }
+  }
   const member = (id: number) => Number.isInteger(id) && id >= 0 && id < 24;
   const valid = (c: Story) =>
     c &&
@@ -124,6 +144,7 @@ export function loadPeople(g: Career) {
         }),
     ) ||
     !Number.isSafeInteger(state.serial) ||
+    !Number.isSafeInteger(state.lastSpread) ||
     ![state.illnesses, state.leave, state.stories].every(
       (n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff,
     ) ||
@@ -152,6 +173,10 @@ export function loadPeople(g: Career) {
 export function carryPeople(g: Career, next: Career) {
   const old = structuredClone(g.peopleState);
   old.day = -1;
+  for (const m of old.roster) {
+    m.deadline = 0;
+    m.lowHours = 0;
+  }
   old.lastTick = -1;
   old.count = 0;
   old.current = null;
@@ -174,6 +199,9 @@ export function depart(g: Career, id: number) {
   Object.assign(s.roster[id], {
     busy: 0,
     missed: 0,
+    lowHours: 0,
+    affectedAt: -100,
+    deadline: 0,
     reviewAt: -1,
     target: 0,
     targetWins: false,
@@ -333,10 +361,176 @@ function applyCare(g: Career, p: Person, i: number) {
   }
   S.log(g, p.name + " · " + S.care[i][0] + " completed.", p.id);
 }
+// Read the outgoing shift before applying any recoveries or handovers.
+// One colleague can be affected at a time and cannot cascade into a new
+// source purely through this effect.
+function moraleAtWork(g: Career, staff: Person[]) {
+  const state = g.peopleState;
+  const upset = staff
+    .filter((p) => p.levels[1] < 55)
+    .sort((a, b) => a.levels[1] - b.levels[1] || a.id - b.id);
+  for (const id of g.team) {
+    const m = state.roster[id];
+    m.lowHours = upset.some((p) => p.id === id) ? m.lowHours + 1 : 0;
+  }
+  if (staff.length < 2 || !upset.length) return;
+  // Direct handovers inside a department are more exposed. Small teams
+  // also work together across departments at the daily show briefing.
+  const source = upset[0],
+    pressure = state.roster[source.id].lowHours;
+  const rank = (p: Person) =>
+    (S.dept(source) === S.dept(p) ? 100 : 0) - p.profile[4];
+  const colleague = staff
+    .filter(
+      (p) =>
+        p.levels[1] > 55 && state.hours - state.roster[p.id].affectedAt >= 8,
+    )
+    .sort((a, b) => rank(b) - rank(a) || a.id - b.id)[0];
+  if (!colleague) return;
+  if (pressure === 1)
+    S.log(
+      g,
+      source.name +
+        " · Morale below 55. Check in before this affects " +
+        colleague.name +
+        ".",
+      source.id,
+    );
+  if (pressure % 4 !== 0 || state.hours - state.lastSpread < 4) return;
+  const loss = Math.min(
+    colleague.levels[1] - 55,
+    colleague.profile[4] > 24 ? 1 : 2,
+  );
+  S.adjust(colleague, 1, -loss);
+  state.roster[colleague.id].affectedAt = state.hours;
+  state.lastSpread = state.hours;
+  S.log(
+    g,
+    source.name +
+      "’s frustration is affecting " +
+      colleague.name +
+      " · Morale −" +
+      loss +
+      ". A chat or time off can break the cycle.",
+    source.id,
+  );
+}
+
+const rushWork = [
+  ["Incorrect buyer terms · urgent contract correction", 680],
+  ["Wrong delivery slot · emergency rebooking", 1250],
+  ["Outdated mailing list · replacement campaign", 960],
+  ["Session times mixed up · emergency programme update", 1100],
+] as const;
+function rushRisk(g: Career, p: Person) {
+  const [skill, , reliability] = p.profile;
+  return (
+    S.readiness(p) +
+      (skill + reliability - 40) / 3 -
+      (handover(g, p) >= 0 ? 12 : 0) <
+    68
+  );
+}
+function checkDeadlines(g: Career, staff: Person[]) {
+  const state = g.peopleState;
+  for (const id of g.team) {
+    const m = state.roster[id];
+    if (!m.deadline) continue;
+    const p = g.staff[id],
+      d = S.dept(p);
+    const [expense, fee] = rushWork[d];
+    // An intervention or a staffed handover allows a second check.
+    if (
+      !staff.includes(p) ||
+      !rushRisk(g, p) ||
+      staff.some((q) => q.id !== id && S.dept(q) === d && S.readiness(q) >= 70)
+    ) {
+      m.deadline = 0;
+      S.log(
+        g,
+        p.name +
+          " · Workload reviewed. We avoided a " +
+          S.money(fee) +
+          " rush fee.",
+        id,
+      );
+      continue;
+    }
+    if (--m.deadline > 0) continue;
+    const key = "rework-" + d + "-" + id + "-" + state.hours;
+    if (S.post(g, key, p.name + " · " + expense, -fee)) {
+      if (d === 1) recordOpsExpense(g, key);
+      S.log(
+        g,
+        p.name +
+          " · " +
+          expense +
+          ". Paid " +
+          S.money(fee) +
+          " after two hours without support.",
+        id,
+      );
+    }
+  }
+  // A print run and a live programme have real sign-off deadlines.
+  const lastWeekday = g.planning - Math.max(0, ((g.planning + 6) % 7) - 4);
+  const printing = g.phase === 0 && g.day === lastWeekday;
+  const live = g.phase === 2 && g.day === 1;
+  if ((!printing && !live) || ![11, 15].includes(g.hour)) return;
+  const crew = S.team(g).filter((p) => S.dept(p) === 3);
+  const covered = crew.some((p) => p.away && p.cover);
+  const editors = crew.filter((p) => staff.includes(p));
+  const ready =
+    covered || editors.some((p) => !rushRisk(g, p)) || editors.length >= 2;
+  const title = printing ? "Printed agenda" : "Stage timetable";
+  const key = printing ? "agenda-print" : "stage-correction";
+  const fee = printing ? 1450 : 900;
+  const owner = editors[0]?.id ?? -1;
+  if (g.hour === 11) {
+    if (!ready)
+      S.log(
+        g,
+        title +
+          " needs a second check by 15:00. Arrange Content cover or risk " +
+          S.money(fee) +
+          " in corrections.",
+        owner,
+      );
+    return;
+  }
+  if (
+    ready ||
+    state.roster.some((m, i) => S.dept(g.staff[i]) === 3 && m.deadline)
+  )
+    return;
+  // If Content has just paid for a rushed update today, that covers the recheck.
+  if (
+    g.movements.some(
+      (r) => r.day === S.tradingDay(g) && r.key.startsWith("rework-3-"),
+    )
+  )
+    return;
+  const issue = printing
+    ? "Incorrect agenda · express reprint"
+    : "Stage timetable errors · emergency technician";
+  if (S.post(g, key, issue, -fee))
+    S.log(
+      g,
+      issue + ". Paid " + S.money(fee) + ". Keep Content staffed for sign-off.",
+      owner,
+    );
+}
 export function workHour(g: Career, work: boolean) {
   const state = g.peopleState,
     extra = assignments(g);
-  if (work) state.hours++;
+  if (work) {
+    state.hours++;
+    if (!g.practice && g.step === 6 && g.phase < 4) {
+      const staff = atWork(g);
+      moraleAtWork(g, staff);
+      checkDeadlines(g, staff);
+    }
+  }
   for (const p of g.staff) {
     if (p.notice > 0) p.notice--;
     if (!g.team.includes(p.id)) continue;
@@ -819,8 +1013,8 @@ export function peopleCall(g: Career): Call | undefined {
           other.name +
           " closed the sale and took all the credit. Can we agree who earned it?",
         [
-          ["Share existing credit · 40 / 60 · no extra fee", 0, 0],
-          ["Back the closer", 0, 0],
+          ["Recognise both · £50 voucher each", 2 * S.care[2][1], 0],
+          ["Reward the closer alone · £50 voucher", S.care[2][1], 0],
           ["Julie mediates · one hour each", 0, 0],
         ],
       ];
@@ -852,7 +1046,13 @@ export function peopleCall(g: Career): Call | undefined {
         [
           ["Temporary help · +12 energy", 850, 2],
           ["Reduce scope · −10 stress", 0, -1, -130],
-          ["Keep the deadline · +8 stress", 0, -2],
+          [
+            "Keep deadline · +8 stress · risk " +
+              S.money(rushWork[dept][1]) +
+              " in corrections",
+            0,
+            -2,
+          ],
         ],
       ];
     case "retention":
@@ -902,7 +1102,15 @@ export function resolvePeople(g: Career, n: number) {
     other = g.staff[c.other],
     m = state.roster[p.id];
   const key = "people-" + c.id;
-  if (cost && !S.post(g, key, p.name + " · " + call[1], -cost)) return false;
+  const expense =
+    c.kind === "credit"
+      ? "Recognition · " +
+        (n === 0 ? p.name + " and " : "") +
+        other.name +
+        " · S" +
+        c.stand
+      : p.name + " · " + call[1];
+  if (cost && !S.post(g, key, expense, -cost)) return false;
   g.quality += quality;
   g.registrations = Math.max(0, g.registrations + regs);
   let result = label;
@@ -939,6 +1147,10 @@ export function resolvePeople(g: Career, n: number) {
       break;
     }
     case "credit":
+      if (n < 2) {
+        state.roster[other.id].recognition = state.roster[other.id].wins;
+        result = expense + " · " + S.money(cost) + " paid.";
+      }
       if (n === 0) {
         relation(2);
         S.adjust(p, 1, 5);
@@ -1015,6 +1227,14 @@ export function resolvePeople(g: Career, n: number) {
     case "strain":
       S.adjust(p, 0, [12, 5, -6][n]);
       S.adjust(p, 4, [-8, -10, 8][n]);
+      if (n === 2) {
+        m.deadline = 2;
+        result =
+          "Two hours to check my work. Offer support via Team or risk " +
+          S.money(rushWork[S.dept(p)][1]) +
+          " in rush fees.";
+        break;
+      }
       follow(
         [
           "That extra help gave me time to recover.",

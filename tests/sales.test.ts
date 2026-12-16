@@ -265,7 +265,9 @@ test("An hour of James and Marcus mediating cannot remove an entire show's tradi
   for (const id of [0, 2, 6, 12, 18]) S.hire(live, id);
   live.step = 5;
   S.launch(live);
-  S.advance(live, 0, true, 6);
+  S.advance(live, 0, true, 5);
+  assert.ok(S.resolve(live, "ops", 0));
+  S.advance(live, 0, true, 1);
   assert.equal(live.peopleState.current?.kind, "credit");
   assert.equal(live.hour, 15);
   const quote = A.salesForecast(live);

@@ -14,8 +14,8 @@ export const actions = [
   {
     key: "praise",
     label: "Recognise good work",
-    price: 0,
-    detail: "Next hour · +1 morale and +1 recognition.",
+    price: 50,
+    detail: "Voucher · Next hour · +1 morale and +1 recognition.",
   },
   {
     key: "checkin",

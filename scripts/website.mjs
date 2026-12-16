@@ -8,10 +8,14 @@ import { join } from "node:path";
 import assert from "node:assert/strict";
 import { openDatabase } from "../server/db.mjs";
 import { createApp } from "../server/app.mjs";
+import { activate } from "../server/academy.mjs";
 mkdirSync("work", { recursive: true });
 const dir = mkdtempSync(join(tmpdir(), "show-site-"));
 const db = openDatabase(dir);
-const server = createApp({ db, secure: false }).listen(0, "127.0.0.1");
+const server = createApp({ db, secure: false, billing: { env: {} } }).listen(
+  0,
+  "127.0.0.1",
+);
 await once(server, "listening");
 const base = "http://127.0.0.1:" + server.address().port;
 const errors = [];
@@ -55,6 +59,19 @@ async function register(width, email, name) {
   }
   await p.waitForTimeout(900);
   await shot(p, "website");
+  await link(p, "Passes");
+  await p.locator(".passShop h1").waitFor();
+  await p.getByText("Checkout unavailable", { exact: true }).first().waitFor();
+  assert.equal(await p.locator(".passGrid article").count(), 4);
+  assert.match(await p.locator(".passPro").innerText(), /£14.99/);
+  assert.match(await p.locator(".passStudio").innerText(), /£6.99/);
+  assert.match(await p.locator(".certPitch").innerText(), /LinkedIn/);
+  await shot(p, "passes");
+  await link(p, "Team licences");
+  await p.getByRole("link", { name: "Sign in to enquire" }).waitFor();
+  await shot(p, "academy");
+  await p.goto(base);
+  await p.locator(".sunHero").waitFor();
   await link(p, "Register");
   await p.getByLabel("Display name").waitFor();
   await shot(p, "register");
@@ -177,6 +194,67 @@ try {
   await button(p, "Operations · 1/3");
   await p.getByText("Alex Walker", { exact: false }).first().waitFor();
   assert.equal(await p.locator('img[src$="/face"]').count(), 0);
+  await p.goto(base + "/#academy");
+  await p.getByLabel("Organisation").fill("Bowden Events");
+  await p.getByRole("radio", { name: /50 seats/ }).check();
+  await button(p, "Request a quote");
+  await p.locator(".pendingEnquiry").waitFor();
+  await button(p, "Withdraw enquiry");
+  await p.getByLabel("Organisation").fill("Bowden Events");
+  await p.getByRole("radio", { name: /10 seats/ }).check();
+  await button(p, "Request a quote");
+  await p.locator(".pendingEnquiry").waitFor();
+  const id = db
+    .prepare("SELECT id FROM players WHERE email=?")
+    .get("casey@example.invalid").id;
+  activate(db, id, "test-academy-invoice");
+  await p.reload();
+  await button(p, "Create invitation link");
+  const invite = await p
+    .getByLabel("Invitation link", { exact: true })
+    .inputValue();
+  assert.ok(invite.startsWith(base + "/#academy/join/"));
+  await button(r, "Sign out");
+  await r.goto(invite);
+  await r.getByLabel("Email address").fill("reviewer@example.invalid");
+  await r.getByLabel("Password").fill(password);
+  await button(r, "Sign in");
+  await r.getByRole("heading", { name: /Join Bowden Events/i }).waitFor();
+  await button(r, "Join Academy");
+  await r.getByText(/2 of 10 seats/).waitFor();
+  await shot(r, "member");
+  const posted = await r.request.post(base + "/api/academy/report", {
+    headers: { "X-Show-Floor": "player" },
+    data: {
+      owner: id,
+      consent: true,
+      show: "Wave Expo",
+      season: "Spring 2027",
+      profit: 12015,
+      team: 77,
+      exhibitors: 82,
+      visits: 9800,
+      sold: 28,
+      decisions: 19,
+    },
+  });
+  assert.ok(posted.ok(), await posted.text());
+  await p.reload();
+  await p.getByText(/£12,015 profit/).waitFor();
+  await shot(p, "academyOwner");
+  await r.reload();
+  await button(r, "Withdraw result");
+  await r.getByText("No result shared").waitFor();
+  await p.reload();
+  await p.getByText(/2 of 10 seats/).waitFor();
+  assert.equal(await p.locator(".classReport").count(), 0);
+  p.once("dialog", (d) => d.accept());
+  await button(p, "Remove learner");
+  await p.getByText(/1 of 10 seats/).waitFor();
+  assert.equal(await p.getByText("Cancel link", { exact: true }).count(), 0);
+  console.log(
+    "Passes, Academy quote, licence, invitation, shared report, withdrawal and removal OK",
+  );
   assert.deepEqual(errors, []);
   console.log("Approved hiring, persistence, sign in and withdrawal OK");
 } catch (error) {

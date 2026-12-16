@@ -36,6 +36,27 @@ export function openDatabase(dir = process.env.SHOWFLOOR_DATA || ".showfloor") {
     );
     CREATE INDEX IF NOT EXISTS by_owner ON characters(owner);
     CREATE INDEX IF NOT EXISTS by_review ON characters(status);
+    CREATE TABLE IF NOT EXISTS academy_requests (
+      owner INTEGER PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+      organisation TEXT NOT NULL, seats INTEGER NOT NULL CHECK(seats IN (0,10,50,100)),
+      created INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS academy_licences (
+      owner INTEGER PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+      organisation TEXT NOT NULL, seats INTEGER NOT NULL CHECK(seats BETWEEN 10 AND 1000),
+      expires INTEGER NOT NULL, invitation TEXT UNIQUE, invite_expires INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS academy_seats (
+      player INTEGER PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+      owner INTEGER NOT NULL REFERENCES academy_licences(owner) ON DELETE CASCADE,
+      report TEXT
+    );
+    CREATE INDEX IF NOT EXISTS academy_roster ON academy_seats(owner);
+    CREATE TABLE IF NOT EXISTS academy_invoices (
+      reference TEXT PRIMARY KEY COLLATE NOCASE,
+      owner INTEGER REFERENCES players(id) ON DELETE SET NULL,
+      seats INTEGER NOT NULL, activated INTEGER NOT NULL, expires INTEGER NOT NULL
+    );
   `);
   return db;
 }

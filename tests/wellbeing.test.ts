@@ -137,6 +137,10 @@ test("Modest gestures affect different needs, cost money once and survive a relo
   const colleague = saved.team[1];
   const morale = colleague.morale;
   assert.ok(doAction(saved, colleague.id, "praise"));
+  assert.equal(saved.cash, cash - 35 - 50);
+  assert.equal(saved.cost, cost + 35 + 50);
+  assert.ok(!doAction(saved, colleague.id, "praise"));
+  assert.equal(saved.cash, cash - 35 - 50);
   assert.equal(colleague.morale, morale);
   tick(saved, 1);
   assert.equal(colleague.morale, morale + 1);

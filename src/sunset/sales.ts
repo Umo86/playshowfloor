@@ -58,6 +58,7 @@ export type SalesState = {
   handed: number;
   hour: number;
   calls: number;
+  cycle?: number;
 };
 export function freshSales(seed: number): SalesState {
   return {
@@ -76,6 +77,7 @@ export function freshSales(seed: number): SalesState {
     handed: 0,
     hour: 0,
     calls: 0,
+    cycle: seed >>> 0,
   };
 }
 const clamp = (v: number, lo: number, hi: number) =>
@@ -170,6 +172,68 @@ function newLead(g: Career, source: Buyer["source"]) {
     delay: rnd() < 0.23,
   });
   st.generated++;
+  return true;
+}
+// One quiet trading day in each full planning week. The timing is stable across saves.
+export function quiet(g: Career) {
+  if (g.phase || g.practice || g.hour < 9 || g.hour >= 17) return false;
+  const week = Math.floor((g.day - 1) / 7);
+  const start = 2 + ((((g.sales.cycle ?? g.seed) >>> 0) + week * 7) % 3);
+  return g.day === week * 7 + start;
+}
+const campaignKey = (g: Career) => "retarget-" + g.day;
+export const campaignSpend = (g: Career) =>
+  g.ledger.some((r) => r.key === campaignKey(g)) ? 900 : 0;
+export const pitchId = (g: Career) =>
+  S.team(g).find((p) => S.dept(p) === 2 && !p.away && output(g, p) > 0)?.id ??
+  -1;
+export function campaignOpen(g: Career) {
+  return (
+    quiet(g) &&
+    g.step === 6 &&
+    !g.call &&
+    g.plan.some(available) &&
+    !campaignSpend(g) &&
+    !g.outcomes.includes(campaignKey(g)) &&
+    g.sales.generated < maxBuyers(g) &&
+    g.sales.leads.length < 32
+  );
+}
+export function retarget(g: Career, approve: boolean) {
+  if (!campaignOpen(g)) return false;
+  const id = pitchId(g);
+  if (id < 0) return false;
+  const key = campaignKey(g);
+  if (approve) {
+    if (
+      S.totals(g).balance < 900 ||
+      !S.post(g, key, "Marketing · buyer retargeting", -900)
+    )
+      return false;
+    let leads = 0;
+    const capacity = clamp(Math.round(S.capacity(g, 2) * 3), 1, 5);
+    for (let i = 0; i < capacity; i++) if (newLead(g, "marketing")) leads++;
+    S.log(
+      g,
+      "Buyer campaign · " +
+        leads +
+        " qualified leads passed to Sales. Follow-up starts this hour.",
+      id,
+    );
+  } else {
+    S.team(g)
+      .filter((p) => !p.away)
+      .forEach((p) => S.adjust(p, 1, p.id === id ? -6 : -2));
+    S.log(
+      g,
+      "CEO rejected the buyer campaign. Morale −6 for " +
+        g.staff[id].name +
+        ", −2 for colleagues on duty.",
+      id,
+    );
+  }
+  g.outcomes.push(key);
+  g.caseCount++;
   return true;
 }
 export function salesMarketing(g: Career, spend: number): number {
@@ -487,7 +551,7 @@ export function salesHour(g: Career) {
   const reps = team(g).filter((p) => output(g, p) > 0);
   const slots = g.plan.filter(available);
   if (slots.length) {
-    const count = scale(g) * market(g);
+    const count = scale(g) * market(g) * (quiet(g) ? 0.2 : 1);
     const incoming = Math.floor(count + draw(st, "demand"));
     for (let j = 0; j < incoming; j++)
       newLead(
@@ -680,7 +744,9 @@ export function salesForecast(g: Career): number {
   const newBuyers = Math.max(0, maxBuyers(g) - st.generated);
   const arrivals = Math.min(
     newBuyers,
-    scale(g) * hours * (market(g) + 0.46 * Math.sqrt(g.adBudget / 800)),
+    scale(g) *
+      (hours * (market(g) + 0.46 * Math.sqrt(g.adBudget / 800)) -
+        (quiet(g) ? Math.max(0, 17 - g.hour) * market(g) * 0.8 : 0)),
   );
   const expected = Math.min(
     Math.max(0, work - outstanding),

@@ -1,4 +1,6 @@
 import { commerce } from "./commerce.mjs";
+import { academy } from "./academy.mjs";
+import { certificates } from "./certificates.mjs";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
@@ -157,6 +159,8 @@ export function createApp({
     });
   }
   const small = express.json({ limit: "12kb" });
+  academy({ api, logged, small, db, fail, text });
+  certificates({ app, api, logged, small, db, fail, text, env: billing.env });
   commerce({
     app,
     api,

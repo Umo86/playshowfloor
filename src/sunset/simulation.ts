@@ -15,6 +15,12 @@ export const shows = [
   "Adventure travel",
 ];
 export const halls = ["Sunset Quay", ...venues.map((v) => v.name)];
+export const freeHalls = halls.length;
+halls.push(
+  "Coral Point · Miami",
+  "Glass Harbour · Dubai",
+  "Neon Ridge · Las Vegas",
+);
 export const traits = [
   "Leadership",
   "Negotiation",
@@ -81,7 +87,7 @@ export const people = roster.candidates;
 export const care = [
   ["Tea and a breather", 5, "+1 Energy"],
   ["Have a proper chat", 0, "−1 Stress · −1 Focus · trust"],
-  ["Recognise good work", 0, "+1 Happiness · +1 Motivation"],
+  ["Recognise good work", 50, "Voucher · +1 Happiness · +1 Motivation"],
   ["Team lunch", 25, "+2 Happiness each · per person"],
   ["Motivational talk", 0, "+2 Motivation each if rested"],
   ["Spot bonus", 250, "+3 Motivation"],
@@ -294,6 +300,7 @@ export function freshCareer(pro = false, seed = 123) {
     name: "Wave Expo",
     format: 0,
     hall: 0,
+    theme: 0,
     date: "2027-04-15",
     days: 2,
     year: 2027,
@@ -616,19 +623,21 @@ export function capacity(g: Career, d: number) {
     (1 + (g.ceo.profile[0] - 20) / 180)
   );
 }
-export function action(g: Career, id: number, i: number) {
-  let p = g.staff[id];
+function carePlan(g: Career, id: number, i: number) {
+  const p = g.staff[id];
   if (
     !p ||
     !g.team.includes(id) ||
     !care[i] ||
+    !Number.isInteger(i) ||
+    g.step !== 6 ||
     g.phase > 3 ||
     p.pending >= 0 ||
     p.cool > 0 ||
     p.away ||
     (i === 7 && p.raised > 0)
   )
-    return false;
+    return;
   const list = [3, 4].includes(i) ? team(g).filter((m) => !m.away) : [p];
   if (
     list.some(
@@ -636,20 +645,31 @@ export function action(g: Career, id: number, i: number) {
         m.pending >= 0 || m.cool > 0 || g.peopleState.roster[m.id]?.busy > 0,
     )
   )
-    return false;
-  let amount = care[i][1] * list.length;
-  if (
-    amount > totals(g).balance ||
-    !post(g, "care" + g.elapsed + "-" + id, care[i][0], -amount)
-  )
-    return false;
+    return;
+  const amount = care[i][1] * list.length;
+  if (amount && amount > totals(g).balance) return;
+  return { list, amount, p };
+}
+export function canAct(g: Career, id: number, i: number) {
+  return !!carePlan(g, id, i);
+}
+export function action(g: Career, id: number, i: number) {
+  const plan = carePlan(g, id, i);
+  if (!plan) return false;
+  const { list, amount, p } = plan;
+  const label = i === 2 ? p.name + " · Recognition voucher" : care[i][0];
+  if (!post(g, "care" + g.elapsed + "-" + id, label, -amount)) return false;
   for (let m of list) {
     m.pending = i;
     m.cool = 1;
   }
   log(
     g,
-    p.name + " · " + care[i][0] + " booked for the next working hour.",
+    p.name +
+      " · " +
+      care[i][0] +
+      " booked for the next working hour." +
+      (amount ? " Paid " + money(amount) + "." : ""),
     id,
   );
   return true;
@@ -981,7 +1001,7 @@ export function questions(g: Career): Record<string, Call> {
       [
         ["Book the remote guest", 2100, 3],
         ["Promote a panel", 500, 1],
-        ["Cancel and email attendees", 0, -3, -170],
+        ["Cancel · pay AV cancellation fee", g.practice ? 0 : 750, -3, -170],
       ],
     ],
     press: [
@@ -1056,7 +1076,14 @@ export function questions(g: Career): Record<string, Call> {
       [
         ["Open two desks", 1200, 4, 190],
         ["Move the sales team", 0, 0, 80],
-        ["Wait and review", 0, -3, -220],
+        [
+          g.practice
+            ? "Wait and review"
+            : "Wait · pay queue-related service refunds",
+          g.practice ? 0 : 2200,
+          -3,
+          -220,
+        ],
       ],
     ],
     aisle: [
@@ -1201,7 +1228,8 @@ export function resolve(g: Career, key: string, n: number) {
     opt = item?.[3][n];
   if (!opt) return false;
   let [label, c, q, regs = 0] = opt;
-  if (c > 0) post(g, "decision" + key + "-" + g.elapsed, item[1], -c);
+  if (c > 0)
+    post(g, "decision" + key + "-" + g.elapsed, item[1] + " · " + label, -c);
   g.registrations = Math.max(0, g.registrations + regs);
   g.quality += q;
   const morale: Record<string, number[]> = {
@@ -1612,6 +1640,7 @@ export function nextSeason(g: Career, keep: boolean) {
     brand: g.brand,
     logo: g.logo,
     hall: g.hall,
+    theme: g.theme,
     days: g.days,
     ticket: g.ticket,
     rate: g.rate,
@@ -1638,6 +1667,14 @@ export function parseCareer(data: string): Career {
   let g: Career = JSON.parse(data);
   if (g?.version !== 31 || g.practice) throw Error("Unsupported career");
   g.practice = false;
+  g.theme ??= 0;
+  if (
+    ![0, 1, 2].includes(g.theme) ||
+    !Number.isInteger(g.hall) ||
+    g.hall < 0 ||
+    g.hall >= halls.length
+  )
+    throw Error("Invalid venue or office");
   g.caseCount ??= g.outcomes?.length ?? 0;
   g.scheduleSeed ??= (g.seed ^ 0x34a81d) >>> 0;
   g.notices ??= [];
@@ -2081,7 +2118,7 @@ export function dailyReport(g: Career, label: string): DayReport {
     cash: cash(today.balance - last.balance),
     stands: sold(g).length - last.sold,
     visits: g.visitors - last.visitors,
-    marketing: g.adSpent,
+    marketing: g.adSpent + Sales.campaignSpend(g),
     registrations: g.registrations - last.registrations,
     forecast: today.forecast,
     watch,
@@ -2091,7 +2128,7 @@ export function dailyReport(g: Career, label: string): DayReport {
 }
 function finishDay(g: Career) {
   const label = phases[g.phase] + " · Day " + g.day;
-  const spend = g.adSpent,
+  const spend = g.adSpent + Sales.campaignSpend(g),
     day = tradingDay(g);
   const highlight = g.timeline
     .filter((t) => t.owner >= 0 && t.time.startsWith("D" + day + " "))
@@ -2136,6 +2173,12 @@ function activity(g: Career, minute: number) {
         g.adSpent += spend;
       g.registrations += signups;
       const qualified = Sales.salesMarketing(g, spend);
+      if (g.hour === 9 && Sales.quiet(g) && available(g).length)
+        log(
+          g,
+          "Slow market · organic stand enquiries down 80% today. Consider a targeted buyer campaign.",
+          Sales.pitchId(g),
+        );
       log(
         g,
         "Marketing · " +

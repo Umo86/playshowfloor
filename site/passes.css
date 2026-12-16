@@ -1,0 +1,481 @@
+/* Perforated passes take their colours from the boardroom art. */
+.passShop,
+.classroom {
+  --berry: #981047;
+  --night: #250f26;
+  --foam: #68f6d8;
+  --rule: #33152938;
+  padding: clamp(26px, 5vw, 90px) 1vw;
+}
+.classroom {
+  padding-top: 0;
+  overflow-wrap: anywhere;
+}
+.passShop > :is(h1, h2),
+.classroom h1,
+.certPitch h2 {
+  font-size: clamp(48px, 5vw, 88px);
+  margin: 12px 0 16px;
+}
+.passShop > p,
+.certPitch p,
+.classroom p {
+  max-width: 60ch;
+  font-size: clamp(16px, 1.3vw, 19px);
+  margin: 0 0 1em;
+}
+.passShop > .kicker,
+.licenceSplit .kicker,
+.pendingEnquiry .kicker,
+.myPass .kicker,
+.classHub .kicker {
+  color: var(--blue);
+}
+.passGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.25vw, 24px);
+  margin: clamp(25px, 3vw, 48px) 0 14px;
+}
+.passGrid article {
+  --pass: #2a1028;
+  --tint: #ffe6c9;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 1.7vw, 34px);
+  background: var(--tint);
+  color: var(--pass);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.passGrid .passPro {
+  --pass: #fff1d9;
+  --tint: #291128;
+}
+.passGrid .passStudio {
+  --tint: #ffbfcb;
+}
+.passGrid .passAcademy {
+  --tint: #92edda;
+}
+.passTop,
+.certBrand,
+.certScores,
+.inviteUrl,
+.classPerson {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.passTop,
+.certBrand {
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+}
+.passPro .passTop {
+  color: var(--foam);
+}
+.passGrid h3 {
+  font-size: clamp(39px, 3.8vw, 64px);
+  margin: 26px 0 12px;
+}
+.passPrice {
+  font-size: clamp(24px, 1.95vw, 35px);
+  font-weight: 730;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  min-height: 2.4em;
+}
+.passPrice small,
+.sampleCert small {
+  color: inherit;
+  margin-top: 4px;
+  font-weight: 540;
+}
+.passGrid ul {
+  padding: 0;
+  list-style: none;
+  font-size: clamp(14px, 1.07vw, 17px);
+  margin: 18px 0 26px;
+  line-height: 1.34;
+}
+.passGrid li {
+  padding-left: 16px;
+  position: relative;
+}
+.passGrid li:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  position: absolute;
+  left: 0;
+  top: 0.43em;
+}
+.passGrid li + li {
+  margin-top: 10px;
+}
+.tear {
+  position: relative;
+  border-top: 1px dashed currentColor;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.tear:before,
+.tear:after {
+  position: absolute;
+  content: "";
+  background: var(--stock);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  top: -14px;
+}
+.tear:before {
+  left: calc(-14px - clamp(18px, 1.7vw, 34px));
+}
+.tear:after {
+  right: calc(-14px - clamp(18px, 1.7vw, 34px));
+}
+.tear .button,
+.closedPass {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 4px;
+  font-size: 15px;
+  padding: 12px 14px;
+  min-height: 48px;
+  line-height: 1.2;
+}
+.closedPass {
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 550;
+  justify-content: center;
+}
+.passPro .button {
+  background: var(--foam);
+  color: var(--night);
+}
+.passPro .button:hover {
+  color: white;
+}
+.passGrid.focus-studio .passStudio,
+.passGrid.focus-pro .passPro {
+  outline: 2px solid var(--berry);
+  outline-offset: 4px;
+}
+.certPitch,
+.classHero {
+  color: #fff4dc;
+  border-radius: 10px;
+  background:
+    linear-gradient(90deg, #240f26 0%, #260e27ed 36%, #270e2740 110%),
+    url(../docs/ShowFloor/boardroom.png) center/cover;
+  padding: clamp(22px, 4vw, 80px);
+}
+.certPitch {
+  display: grid;
+  grid-template-columns: 1fr minmax(328px, 39%);
+  align-items: center;
+  gap: 5vw;
+}
+.certPitch .kicker,
+.certPitch a,
+.classHero .kicker {
+  color: #77f9dc;
+}
+.certPitch .textLink:hover {
+  color: white;
+}
+.sampleCert {
+  color: var(--ink);
+  background: var(--stock);
+  border-top: 10px solid var(--signal);
+  outline: 1px solid var(--ink);
+  outline-offset: -10px;
+  padding: clamp(24px, 2.6vw, 47px);
+  box-shadow: 0 14px 55px #19091877;
+}
+.sampleCert strong {
+  display: block;
+  font:
+    400 clamp(28px, 3vw, 46px)/1.1 Anton,
+    Impact,
+    sans-serif;
+  text-transform: uppercase;
+  margin-top: 30px;
+}
+.certScores {
+  border-top: 1px solid #87163a57;
+  margin-top: 24px;
+  padding-top: 14px;
+  font-size: clamp(16px, 1.6vw, 28px);
+}
+.myPass {
+  margin: 36px 0;
+  padding: 22px 0;
+  border-block: 1px solid #90194148;
+}
+.passLinks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 16px 0;
+}
+.passLinks a {
+  display: block;
+  padding: 16px 18px;
+  background: #ffe4cc;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.passLinks a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.passLinks :first-child:is(a) {
+  color: #fff4de;
+  background: var(--ink);
+}
+.passLinks a:last-child {
+  background: #92edda;
+}
+.passLinks b {
+  display: block;
+  font: 400 28px/1.2 Anton;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.classHero {
+  min-height: 300px;
+  display: grid;
+  align-content: center;
+}
+.classHero h1 {
+  font-size: clamp(58px, 6.8vw, 104px);
+}
+.licenceSplit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6vw;
+  padding: clamp(32px, 5vw, 70px) 0;
+  align-items: start;
+}
+.licenceSplit h2,
+.classHub h2,
+.pendingEnquiry h2 {
+  font-size: clamp(34px, 3.1vw, 66px);
+  margin: 16px 0;
+}
+.classRates {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.classRates label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.classRates label:has(:checked) {
+  background: var(--night);
+  color: var(--stock);
+  border-color: var(--night);
+}
+.classRates input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: #e1185a;
+  flex: none;
+}
+.classRates label b {
+  margin-left: auto;
+  text-align: right;
+}
+.licenceSplit .button,
+.classHub .button,
+.classInvite .button {
+  gap: 12px;
+}
+.classroom .actions {
+  margin: 12px 0;
+}
+.classInvite {
+  max-width: 630px;
+  margin: 8vh auto;
+  padding: clamp(20px, 4vw, 54px);
+}
+.classInvite h1 {
+  margin: 0;
+}
+.classHub,
+.pendingEnquiry {
+  margin-top: 32px;
+  padding: clamp(20px, 3.5vw, 50px);
+  background: var(--paper);
+  border-radius: 9px;
+}
+.pendingEnquiry {
+  border-left: 6px solid var(--berry);
+}
+.inviteTools {
+  margin: 34px 0;
+  border-block: 1px solid var(--rule);
+  padding: 8px 0 20px;
+}
+.inviteUrl {
+  max-width: 640px;
+}
+.inviteUrl button {
+  padding: 12px;
+}
+.classPerson {
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+  align-items: flex-start;
+}
+.classReport {
+  flex: 1;
+  min-width: 0;
+}
+.classPerson > b {
+  flex: 0 0 22%;
+}
+@media (max-width: 1050px) {
+  .passGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .passGrid.focus-studio .passStudio,
+  .passGrid.focus-pro .passPro {
+    order: -1;
+  }
+  .passGrid ul {
+    font-size: 16px;
+  }
+  .shell nav {
+    gap: 16px;
+  }
+}
+@media (max-width: 820px) {
+  .shell nav {
+    gap: 12px;
+  }
+  .shell .submitNav {
+    display: none;
+  }
+  .licenceSplit,
+  .certPitch {
+    grid-template-columns: 1fr;
+  }
+  .classPerson {
+    display: grid;
+    gap: 8px;
+  }
+  .classPerson button {
+    text-align: left;
+  }
+  .passLinks {
+    grid-template-columns: 1fr;
+  }
+  .certPitch .sampleCert {
+    width: min(100%, 440px);
+  }
+}
+@media (max-width: 650px) {
+  .shell nav {
+    font-size: 13px;
+    gap: 10px;
+  }
+  .shell nav .mini {
+    padding: 8px 10px;
+    min-height: 38px;
+  }
+  .shell .academyNav {
+    display: none;
+  }
+  .passGrid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .passGrid h3 {
+    font-size: 40px;
+    margin-top: 12px;
+  }
+  .passGrid article {
+    padding: 22px;
+  }
+  .passGrid ul {
+    margin: 8px 0 22px;
+    font-size: 15px;
+  }
+  .passShop,
+  .classroom {
+    padding-inline: 0;
+  }
+  .passShop > :is(h1, h2),
+  .certPitch h2 {
+    font-size: 42px;
+  }
+  .certScores small {
+    font-size: 12px;
+  }
+  .classHero {
+    min-height: 236px;
+  }
+  .classroom .actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .classRates label {
+    padding: 11px 10px;
+    gap: 6px;
+  }
+  .classRates label b {
+    font-size: 14px;
+  }
+  .shell .logo {
+    flex: none;
+  }
+}
+@media (max-width: 390px) {
+  .shell .logo {
+    font-size: 18px;
+    gap: 5px;
+  }
+  .shell nav {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .shell .stamp i {
+    width: 5px;
+  }
+  .certPitch {
+    padding: 18px;
+  }
+  .sampleCert {
+    padding: 20px;
+  }
+  .certScores {
+    gap: 5px;
+    font-size: 15px;
+  }
+  .classRates label {
+    font-size: 14px;
+  }
+}
+
+.passShop:not(.homePass):first-child {
+  padding-top: clamp(16px, 2vw, 36px);
+}

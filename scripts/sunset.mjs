@@ -11,7 +11,11 @@ import { createApp } from "../server/app.mjs";
 mkdirSync("work", { recursive: true });
 const dir = mkdtempSync(join(tmpdir(), "show-site-"));
 const db = openDatabase(dir);
-const server = createApp({ db, secure: false }).listen(0, "127.0.0.1");
+const server = createApp({
+  db,
+  secure: false,
+  billing: { env: { SITE_URL: "https://preview.example.org" } },
+}).listen(0, "127.0.0.1");
 await once(server, "listening");
 const base = "http://127.0.0.1:" + server.address().port;
 const errors = [];
@@ -58,6 +62,28 @@ try {
       .getByText("Your character", { exact: true })
       .waitFor({ timeout: 18000 });
     await snap("start");
+    await click("Careers");
+    await p.locator(".saves button").nth(2).waitFor();
+    assert.equal(
+      await p.locator(".saves button").nth(2).isDisabled(),
+      width === 390,
+    );
+    if (width === 390) {
+      const prices = await p.locator(".productGrid").innerText();
+      assert.match(prices, /£14\.99/);
+      assert.match(prices, /£6\.99/);
+      assert.doesNotMatch(prices, /£1,499/);
+    }
+    await snap("careers");
+    if (width === 1366) {
+      await click("Midnight");
+      await p.locator(".saves button").nth(1).click();
+      await p.waitForURL(/slot=32/);
+      await click("Careers");
+      await p.locator(".saves button").first().click();
+      await p.waitForURL(/slot=31/);
+      await p.locator(".sf[data-theme='1']").waitFor();
+    } else await click("Close");
     const face = p.locator(".identity3 canvas");
     const before = await face.screenshot();
     await p.getByLabel("Sex").selectOption("1");
@@ -184,7 +210,30 @@ try {
         } else await click("Next decision");
       }
       assert.ok(movie && opened && report);
+      await p.locator(".certificate img.award").waitFor({ timeout: 13000 });
+      const art = await p.locator(".certificate img.award").getAttribute("src");
+      const png = sharp(Buffer.from(art.split(",")[1], "base64"));
+      assert.equal((await png.metadata()).width, 1600);
+      await png.resize(960).png().toFile("work/award-preview.png");
       await snap("results");
+      const download = p.waitForEvent("download");
+      await click("Download certificate");
+      assert.match((await download).suggestedFilename(), /Show Floor.*png$/);
+      await p.getByText("Create a public link for LinkedIn").click();
+      await click("Publish my result");
+      await p.locator('a[href*="sharing/share-offsite"]').waitFor();
+      const share = new URL(
+        await p
+          .locator('a[href*="sharing/share-offsite"]')
+          .getAttribute("href"),
+      );
+      assert.equal(share.host, "www.linkedin.com");
+      const pub = new URL(share.searchParams.get("url"));
+      assert.equal(pub.host, "preview.example.org");
+      assert.equal((await p.request.get(base + pub.pathname)).status(), 200);
+      await click("Remove public link");
+      await p.getByText("Public link removed.").waitFor();
+      assert.equal((await p.request.get(base + pub.pathname)).status(), 404);
       await click("Start Autumn with renewals →");
       await click("Book venue →");
       await p

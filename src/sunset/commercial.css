@@ -1,0 +1,192 @@
+.sf[data-theme="1"] {
+  --mint: #7adcff;
+  --pink: #9d8bff;
+  background-color: #253975;
+  background-blend-mode: luminosity;
+}
+.sf[data-theme="1"]:before {
+  background: linear-gradient(115deg, #100a40bf, #0e567633, #090a31cc);
+}
+.sf[data-theme="2"] {
+  --mint: #ffdc86;
+  --pink: #ff7955;
+  background-color: #f7b84466;
+  background-blend-mode: soft-light;
+}
+.sf[data-theme="2"]:before {
+  background: linear-gradient(#30182a29, #410d24a8);
+}
+.sf .setupbar .careersBtn {
+  padding: 7px 11px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sf .certificate {
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
+  margin: 20px 0;
+}
+.sf .certificate .award {
+  width: 100%;
+  display: block;
+  border-radius: 7px;
+  margin: 10px auto;
+}
+.sf .certificate h2 {
+  font-size: clamp(22px, 4vw, 40px);
+}
+.sf .certificate p,
+.sf .productGrid p {
+  font-size: 14px;
+}
+.sf .professional {
+  background: #0a66c2;
+  color: white;
+}
+.sf .certificate a:not(.sfbtn) {
+  color: var(--mint);
+}
+.sf .saves,
+.sf .productGrid {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 22px;
+}
+.sf .saves button {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  grid-template-columns: 24px 1fr auto;
+  text-align: left;
+}
+.sf .saves button:disabled {
+  opacity: 0.72;
+}
+.sf .productGrid {
+  grid-template-columns: 1fr 1fr;
+}
+.sf .productGrid section {
+  border: 1px solid var(--line);
+  padding: 18px;
+  border-radius: 8px;
+  background: #1c0c20;
+}
+.sf .productGrid section:nth-child(2) {
+  border-color: var(--mint);
+}
+.sf .productGrid h3 {
+  font-size: 26px;
+  margin: 0;
+}
+.sf .reject {
+  border-color: #ff96a5;
+  color: #ffd3d2;
+  background: #421429;
+}
+.sf .reject span small {
+  font-size: 12px;
+  padding-top: 3px;
+  color: #ffe6d9;
+}
+.sf .reject .impact {
+  font-size: 13px;
+}
+.sf .atTable .quiet {
+  grid-template-columns: 76px 1fr;
+  border-color: #ffc96e;
+}
+.sf .quiet .sftools {
+  justify-content: start;
+  flex-wrap: wrap;
+}
+@media (max-width: 680px) {
+  .sf .productGrid {
+    grid-template-columns: 1fr;
+  }
+  .sf .setupbar .careersBtn {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .sf .atTable .quiet {
+    grid-template-columns: 48px 1fr;
+  }
+  .sf .saves button {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .sf .saves small {
+    font-size: 11px;
+  }
+  .sf .certificate .sftools > * {
+    flex: 1 1 auto;
+  }
+  .sf .answer.reject {
+    display: grid;
+    grid-template-columns: 1fr 95px;
+    gap: 6px;
+  }
+}
+.sf button.answer.reject b.impact {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sf .answer.reject span small {
+  display: block;
+}
+.sf .setupbar .careersBtn {
+  display: inline-flex;
+}
+
+.sf .bill {
+  padding: 8px 0;
+}
+.sf .bill small {
+  display: block;
+  padding-top: 6px;
+}
+.sf .bill p {
+  font-size: 13px;
+  margin: 3px 0;
+}
+.sf .checkIn .reject {
+  margin: 4px 0;
+}
+@media (max-width: 760px) {
+  .sf .sfscene:has(.meeting) {
+    gap: 7px;
+    padding-block: 6px;
+  }
+  .sf .sfscene:has(.meeting) .sfcontext {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 7px;
+    width: 100%;
+  }
+  .sf .sfscene:has(.meeting) .sfcontext small {
+    display: none;
+  }
+  .sf .meeting .speaker {
+    grid-template-columns: 81px 1fr;
+  }
+  .sf .meeting .speaker .sfportrait {
+    width: 81px;
+  }
+  .sf .meeting .question {
+    padding: 10px 12px;
+  }
+  .sf .meeting .question h2 {
+    font-size: 26px;
+    margin: 5px 0;
+  }
+  .sf .meeting .question p {
+    font-size: 14px;
+  }
+  .sf .meeting button.answer {
+    padding: 7px;
+    margin-top: 5px;
+  }
+  .sf .meeting .answer.reject {
+    grid-template-columns: minmax(0, 1fr) 120px;
+  }
+}

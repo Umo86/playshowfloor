@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Expo } from "../src/Expo";
-import { Wordmark } from "../src/Wordmark";
 import { FaceCrop } from "../src/FaceEditor";
-import { Portrait } from "../src/Portrait";
-import { ArrowRight, Users, Ticket, Building2, LayoutGrid } from "../src/Icons";
+import { ArrowRight, Users, Ticket } from "../src/Icons";
 import { Portrait as PersonPhoto } from "../src/sunset/Portrait";
 import {
   departments as teamNames,
@@ -17,6 +14,9 @@ const slot = (d: number, i: number) => character([0, 2, 1, 3][d] * 6 + i);
 import { request, type Player, type Nomination } from "../src/players";
 import "./club.css";
 import "./sunset.css";
+import "./passes.css";
+import { PassSummary, Plans, CertificatePitch } from "./Plans";
+import { Academy } from "./Academy";
 
 const play = "/play/";
 const route = () => location.hash.slice(1) || "home";
@@ -32,7 +32,7 @@ function Stamp() {
     </span>
   );
 }
-function Home() {
+function Home({ player }: { player: Player | null }) {
   const [d, change] = useState(0),
     [selected, pick] = useState(0);
   const candidate = people[selected];
@@ -47,8 +47,9 @@ function Home() {
             FLOOR
           </h1>
           <p>
-            Pick your team and try an eight-decision show. Can you turn a
-            £50,000 profit before the doors close?
+            You’re the CEO. Hire your team, sell the floor and keep exhibitors
+            coming back. Can you turn a £50,000 profit in your first practice
+            show?
           </p>
           <div className="actions">
             <a className="button" href={play}>
@@ -134,6 +135,8 @@ function Home() {
           </a>
         </div>
       </section>
+      <Plans focus="home" player={player} />
+      <CertificatePitch />
       <section className="join3">
         <div>
           <h2>Be in the game</h2>
@@ -146,71 +149,17 @@ function Home() {
           </a>
         </div>
         <div>
-          <h3>Make it yours</h3>
+          <h3>Train your event team</h3>
           <p>
-            Design your character free. Optional photo styling costs £6.99
-            separately from Pro. Pro adds faster time, extra funding and
-            sponsorship deals.
+            Give colleagues the same challenge and compare their decisions with
+            Show Floor Academy.
           </p>
-          <a href="#register">Create an account →</a>
+          <a href="#academy" className="textLink">
+            Explore Academy →
+          </a>
         </div>
       </section>
     </>
-  );
-}
-function Purchases() {
-  const [access, set] = useState({
-      photo: false,
-      pro: false,
-      checkout: false,
-      proPence: 0,
-    }),
-    [msg, say] = useState("");
-  useEffect(() => {
-    request<typeof access>("access")
-      .then(set)
-      .catch((e) => say(e.message));
-  }, []);
-  async function buy(product: string) {
-    try {
-      let { url } = await request<{ url: string }>("checkout", { product });
-      location.assign(url);
-    } catch (e) {
-      say(message(e));
-    }
-  }
-  return (
-    <div className="purchases">
-      <h3>Game access</h3>
-      <p>
-        {access.photo
-          ? "Photo styling unlocked"
-          : "Style an upper-body photo · £6.99 once"}
-      </p>
-      {access.checkout && !access.photo && (
-        <button className="button" onClick={() => buy("photo")}>
-          Buy photo styling · £6.99
-        </button>
-      )}
-      <p>
-        {access.pro
-          ? "Pro unlocked"
-          : "Pro · more funding, fast-forward and sponsorships"}
-      </p>
-      {!!access.proPence && !access.pro && (
-        <button className="button" onClick={() => buy("pro")}>
-          Get Pro · {money(access.proPence / 100)}
-        </button>
-      )}
-      {!access.checkout && (
-        <p>Checkout is unavailable. Manual character design is free.</p>
-      )}
-      <small>
-        Sign in with the purchasing account to restore access. If you just
-        checked out, refresh once payment clears.
-      </small>
-      {msg && <p role="alert">{msg}</p>}
-    </div>
   );
 }
 function Auth({
@@ -251,11 +200,15 @@ function Auth({
         </div>
         <h1>{register ? "Get your pass." : "Welcome back."}</h1>
         <p>
-          {next === "submit"
-            ? register
-              ? "Register to nominate yourself or a colleague for the game."
-              : "Sign in to put yourself or a colleague forward for the game."
-            : "Manage your nominations and hire community characters in your shows."}
+          {next.startsWith("academy")
+            ? "Sign in or create an account to manage your Academy licence or join a team."
+            : next === "pro" || next === "studio" || next === "plans"
+              ? "Your purchases follow your account. Sign in before choosing a pass."
+              : next === "submit"
+                ? register
+                  ? "Register to nominate yourself or a colleague for the game."
+                  : "Sign in to put yourself or a colleague forward for the game."
+                : "Manage your nominations and hire community characters in your shows."}
         </p>
         <p className="fine">
           Your game saves stay in this browser, separate for each player and
@@ -307,7 +260,10 @@ function Auth({
         </button>
         <p className="fine">
           {register ? "Already a player?" : "New to Show Floor?"}{" "}
-          <a className="textLink" href={register ? "#login" : "#register"}>
+          <a
+            className="textLink"
+            href={(register ? "#login/" : "#register/") + next}
+          >
             {register ? "Sign in" : "Register"}
           </a>
         </p>
@@ -583,10 +539,12 @@ function Submit({
   );
 }
 function Dashboard({
+  page,
   player,
   review,
   notice,
 }: {
+  page: string;
   player: Player;
   review: boolean;
   notice: string;
@@ -641,7 +599,7 @@ function Dashboard({
           </a>
         )}
       </div>
-      <>{!review && <Purchases />}</>
+      {!review && <PassSummary player={player} page={page} />}
       <h2>{review ? "Pending characters" : "My submissions"}</h2>
       {notice && (
         <p className="notice" role="status">
@@ -728,8 +686,7 @@ function App() {
     [player, identify] = useState<Player | null>(null),
     [ready, done] = useState(false);
   const [notice, say] = useState(""),
-    [error, alert] = useState(""),
-    [next, after] = useState(page === "submit" ? "submit" : "account");
+    [error, alert] = useState("");
   useEffect(() => {
     request<{ player: Player | null }>("session")
       .then((r) => identify(r.player))
@@ -739,8 +696,6 @@ function App() {
       const name = route();
       view(name);
       if (name !== "account") say("");
-      if (!["login", "register"].includes(name))
-        after(name === "submit" ? "submit" : "account");
       window.scrollTo(0, 0);
     }
     addEventListener("hashchange", change);
@@ -757,6 +712,17 @@ function App() {
     }
   }
   const home = page === "home";
+  const target = page.replace(/^(register|login)\//, "");
+  const next =
+    /^(plans|studio|pro|submit|academy(\/(join\/[a-f0-9]{32}|10|50|100|0))?)$/.test(
+      target,
+    )
+      ? target
+      : "account";
+  const code = page.startsWith("academy/join/")
+    ? page.slice("academy/join/".length)
+    : "";
+  const plans = ["plans", "pro", "studio"].includes(page);
   return (
     <div className="shell">
       <header>
@@ -765,6 +731,10 @@ function App() {
           Show Floor
         </a>
         <nav>
+          <a href="#plans">Passes</a>
+          <a href="#academy" className="academyNav">
+            Academy
+          </a>
           <a className="submitNav" href="#submit">
             Submit a character
           </a>
@@ -777,8 +747,8 @@ function App() {
             </>
           ) : (
             <>
-              <a href="#login">Sign in</a>
-              <a className="mini" href="#register">
+              <a href={"#login/" + next}>Sign in</a>
+              <a className="mini" href={"#register/" + next}>
                 Register
               </a>
             </>
@@ -788,12 +758,24 @@ function App() {
       {error && <p role="alert">{error}</p>}
       <main>
         {home ? (
-          <Home />
+          <Home player={player} />
         ) : !ready ? (
           <p>Opening your pass…</p>
+        ) : plans ? (
+          <>
+            <Plans key={page} focus={page} player={player} />
+            <CertificatePitch />
+          </>
+        ) : /^academy(\/(10|50|100|0))?$/.test(page) || (code && player) ? (
+          <Academy
+            key={page}
+            player={player}
+            code={code}
+            initialSeats={Number(page.split("/")[1] ?? 10)}
+          />
         ) : !player ? (
           <Auth
-            register={page === "register" || page === "submit"}
+            register={page.split("/")[0] === "register" || page === "submit"}
             key={page}
             finish={identify}
             next={next}
@@ -808,6 +790,7 @@ function App() {
           />
         ) : (
           <Dashboard
+            page={page}
             key={page}
             player={player}
             review={page === "review" && !!player.reviewer}
@@ -817,6 +800,8 @@ function App() {
       </main>
       <footer>
         <span>Show Floor · Exhibition Tycoon</span>
+        <a href="#plans">Passes</a>
+        <a href="#academy">Academy</a>
         <a href="#submit">Submit a character</a>
         <a href={play}>Play free ↗</a>
       </footer>

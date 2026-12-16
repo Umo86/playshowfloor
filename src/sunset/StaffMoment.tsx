@@ -1,5 +1,6 @@
 import React from "react";
 import * as P from "./peopleEvents";
+import { refuseTip } from "./decisions";
 import * as S from "./simulation";
 import { Portrait } from "./Portrait";
 import type { Change } from "./Floor";
@@ -63,7 +64,7 @@ export function CheckIn({ g, change }: { g: S.Career; change: Change }) {
         </small>
         <p>{line}</p>
         <button
-          disabled={!!a && a[1] > S.totals(g).balance}
+          disabled={!p.away && !S.canAct(g, p.id, i)}
           onClick={() => {
             change((next) => {
               P.snooze(next, p.id);
@@ -75,6 +76,12 @@ export function CheckIn({ g, change }: { g: S.Career; change: Change }) {
           {p.away
             ? "Arrange cover · £180/day"
             : a[0] + (a[1] ? " · " + S.money(a[1]) : "") + " · " + a[2]}
+        </button>
+        <button
+          className="reject"
+          onClick={() => change((x) => refuseTip(x, p.id))}
+        >
+          Reject · Morale −4 / team −1
         </button>
       </div>
       <button

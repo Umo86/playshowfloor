@@ -126,7 +126,7 @@ export function Breakdown({ g }: { g: Career }) {
         <p>
           Next daily payroll and overheads · {money(daily(g))} at close.{" "}
           {owed > 0 &&
-            "Outstanding supplier and venue balances settle at final close."}
+            "Check contractor payment dates during build. Remaining bills settle at close."}
         </p>
       )}
       {t.balance < owed && (
@@ -154,6 +154,7 @@ export function Breakdown({ g }: { g: Career }) {
         </div>
       ))}
       <Scorecard g={g} />
+      <Payables g={g} />
       <details className="paymentLog">
         <summary>Cash receipts & payments ({g.movements.length})</summary>
         {g.movements
@@ -171,5 +172,60 @@ export function Breakdown({ g }: { g: Career }) {
           ))}
       </details>
     </>
+  );
+}
+
+export function Payables({ g }: { g: Career }) {
+  if (!g.ops.orders.length) return null;
+  const delayed = g.ops.cases.find((c) => c.kind === "booking" && c.scheduled);
+  const balance = g.ops.cases.find((c) => c.kind === "balance");
+  const deferredToClose = g.ops.cases.some(
+    (c) => c.kind === "deposit" && c.outcome,
+  );
+  return (
+    <details className="paymentLog" open={g.phase < 4}>
+      <summary>Supplier payment schedule</summary>
+      {g.ops.orders.map((o) => {
+        const row = g.ledger.find((r) => r.key === o.invoice);
+        if (!row) return null;
+        const due = Math.max(0, Math.round(100 * (row.paid - row.value)) / 100);
+        const pending =
+          delayed && due
+            ? Math.max(
+                0,
+                Math.min(due, Math.round(o.price * 30) / 100 + row.paid),
+              )
+            : 0;
+        const when =
+          o.service !== 0 || deferredToClose
+            ? "Final close"
+            : balance?.scheduled
+              ? "Opening day · 11:00"
+              : balance?.outcome
+                ? "Final close"
+                : "Build day 3 · 13:00";
+        return (
+          <section key={o.invoice} className="bill">
+            <div className="forecastLine">
+              <strong>{o.supplier}</strong>
+              <b className={due ? "" : "credit"}>
+                {due ? money(due) + " due" : "Paid"}
+              </b>
+            </div>
+            <small>
+              Agreed {money(-row.value)} · Paid {money(Math.abs(row.paid))}
+            </small>
+            {!!pending && (
+              <p>Deposit {money(pending)} · Build day 1 at 10:00</p>
+            )}
+            {due > pending && (
+              <p>
+                {when} · {money(due - pending)}
+              </p>
+            )}
+          </section>
+        );
+      })}
+    </details>
   );
 }

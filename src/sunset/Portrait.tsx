@@ -169,17 +169,16 @@ export function Profile({
         </button>
       )}
       <details>
-        <summary>Style my photo · {photo ? "Unlocked" : "£6.99"}</summary>
+        <summary>
+          Studio · Style my photo · {photo ? "Unlocked" : "£6.99"}
+        </summary>
         <p>
           A separate one-time unlock. Use a front-facing upper-body photo of one
           adult. Your game stores only the illustration you accept.
         </p>
         {!photo ? (
-          <a
-            className="sfbtn"
-            href={onWebsite ? "/#account" : "http://127.0.0.1:4180/#account"}
-          >
-            View account and photo access
+          <a className="sfbtn" href={onWebsite ? "/#studio" : undefined}>
+            {onWebsite ? "See Studio →" : "Available on the Show Floor website"}
           </a>
         ) : (
           <>

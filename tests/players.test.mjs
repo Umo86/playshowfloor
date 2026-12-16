@@ -314,3 +314,137 @@ test("Photo styling requires a separate paid receipt and consent. Signed events 
   assert.equal((await get()).photo, false);
   assert.equal((await get()).pro, true);
 });
+
+test("Pro and Studio checkout use server prices, independent signed receipts and account ownership", async (t) => {
+  const { default: Stripe } = await import("stripe");
+  const env = {
+    PAYMENTS_ENABLED: "true",
+    SITE_URL: "https://shop.example.invalid/",
+    STRIPE_SECRET_KEY: "sk_test_local",
+    STRIPE_WEBHOOK_SECRET: "whsec_local",
+  };
+  const client = new Stripe(env.STRIPE_SECRET_KEY);
+  const orders = [];
+  client.checkout.sessions.create = async (options) => {
+    const id = "cs_local_" + orders.length;
+    orders.push(options);
+    return { id, url: "https://checkout.example.invalid/" + id };
+  };
+  const { db, send, base } = await start(t, { env, client });
+  const first = cookieOf(await send("register", { body: player }));
+  const second = cookieOf(
+    await send("register", {
+      body: { ...player, email: "another@example.invalid" },
+    }),
+  );
+  const access = async (cookie = first) =>
+    (await send("access", { cookie })).json();
+  const buy = async (product, cookie = first) =>
+    send("checkout", { cookie, body: { product, amount: 1, owner: 2 } });
+  const notify = async (object, type = "checkout.session.completed") => {
+    const payload = JSON.stringify({ type, data: { object } });
+    const signature = client.webhooks.generateTestHeaderString({
+      payload,
+      secret: env.STRIPE_WEBHOOK_SECRET,
+    });
+    const res = await fetch(base + "/api/payments/webhook", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Stripe-Signature": signature,
+      },
+      body: payload,
+    });
+    assert.equal(res.status, 200);
+  };
+  const initial = { photo: false, pro: false, checkout: true, proPence: 1499 };
+  assert.deepEqual(await access(), initial);
+  assert.equal((await buy("pro", "")).status, 401);
+  assert.equal((await buy("invalid")).status, 503);
+  assert.equal(orders.length, 0);
+  for (const [index, sku, price, name] of [
+    [0, "pro", 1499, "Show Floor Pro"],
+    [1, "photo", 699, "Show Floor Studio"],
+  ]) {
+    const response = await buy(sku);
+    assert.equal(response.status, 200);
+    const id = "cs_local_" + index;
+    assert.equal(
+      (await response.json()).url,
+      "https://checkout.example.invalid/" + id,
+    );
+    const options = orders[index];
+    assert.equal(options.mode, "payment");
+    assert.equal(
+      options.success_url,
+      "https://shop.example.invalid/#account/paid",
+    );
+    assert.equal(
+      options.cancel_url,
+      "https://shop.example.invalid/#account/cancelled",
+    );
+    assert.equal(options.client_reference_id, "1");
+    assert.equal(options.line_items.length, 1);
+    const line = options.line_items[0];
+    assert.equal(line.quantity, 1);
+    assert.equal(line.price_data.unit_amount, price);
+    assert.equal(line.price_data.currency, "gbp");
+    assert.ok(line.price_data.product_data.name.startsWith(name));
+    const payment = {
+      id,
+      client_reference_id: "1",
+      amount_total: price,
+      payment_status: "paid",
+      mode: "payment",
+      currency: "gbp",
+      payment_intent: "pi_local_" + index,
+    };
+    for (const mismatch of [
+      { client_reference_id: "2" },
+      { amount_total: price - 1 },
+      { currency: "usd" },
+      { payment_status: "unpaid" },
+      { mode: "subscription" },
+    ]) {
+      await notify({ ...payment, ...mismatch });
+      assert.equal((await access())[sku], false);
+    }
+    await notify(payment, "checkout.session.async_payment_succeeded");
+    await notify(payment);
+    assert.deepEqual(await access(), {
+      ...initial,
+      pro: true,
+      photo: index === 1,
+    });
+    assert.deepEqual(await access(second), initial);
+    assert.equal((await buy(sku)).status, 409);
+  }
+  assert.equal(
+    db
+      .prepare(
+        "SELECT COUNT(*) AS total FROM show_orders WHERE owner=1 AND paid=1",
+      )
+      .get().total,
+    2,
+  );
+  await notify(
+    { refunded: true, payment_intent: "pi_local_0" },
+    "charge.refunded",
+  );
+  assert.deepEqual(await access(), { ...initial, photo: true });
+  assert.deepEqual(await access(second), initial);
+  assert.equal((await buy("pro")).status, 200);
+});
+test("Without a payment configuration, the store shows prices and cannot place orders", async (t) => {
+  const { send, db } = await start(t, { env: {} });
+  const cookie = cookieOf(await send("register", { body: player }));
+  const access = await (await send("access", { cookie })).json();
+  assert.equal(access.checkout, false);
+  assert.equal(access.proPence, 1499);
+  for (const product of ["pro", "photo"])
+    assert.equal(
+      (await send("checkout", { cookie, body: { product } })).status,
+      503,
+    );
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM show_orders").get().n, 0);
+});

@@ -30,6 +30,8 @@ type Kind =
   | "signs"
   | "freight"
   | "cover"
+  | "booking"
+  | "balance"
   | "deposit"
   | "included"
   | "prevented";
@@ -55,6 +57,7 @@ type Incident = Extra & {
   charge: number;
   prevented: number;
   picks?: number[];
+  scheduled?: boolean;
   // A message records the cause even if a worker subsequently leaves.
   reason: string;
 };
@@ -151,6 +154,9 @@ export function migrateOps(g: Career) {
     a.cases.some(
       (c) =>
         !validExtra(c) ||
+        (c.scheduled !== undefined &&
+          (typeof c.scheduled !== "boolean" ||
+            !["booking", "balance"].includes(c.kind))) ||
         typeof c.outcome !== "string" ||
         !Number.isFinite(c.charge) ||
         c.charge < 0 ||
@@ -291,7 +297,7 @@ export function opsPrice(g: Career, i: number, tier: number): number {
 export function opsAllowance(g: Career): number {
   return g.booked.length ? 0 : sum(standard.map((q, i) => opsPrice(g, i, q)));
 }
-function sign(g: Career, picks: number[], deferred = false) {
+function sign(g: Career, picks: number[], deferred = false, due = "close") {
   if (
     g.booked.length ||
     picks.some((_, i) => g.ledger.some((r) => r.key === "bid" + i))
@@ -322,7 +328,7 @@ function sign(g: Career, picks: number[], deferred = false) {
     (g.staff[a.lead]?.name ?? "Julie Bennett") +
       " · All six services booked. " +
       (deferred
-        ? "Deposit deferred to close."
+        ? "Deposit deferred to " + due + "."
         : S.money(paid) + " deposits paid.") +
       " Negotiated savings " +
       S.money(opsSummary(g).savings) +
@@ -343,7 +349,9 @@ export function contractOps(g: Career, picks: number[]) {
     g.phase !== 0 ||
     g.booked.length ||
     !validPicks(picks) ||
-    g.ops.cases.some((c) => c.kind === "deposit" && !c.outcome)
+    g.ops.cases.some(
+      (c) => (c.kind === "deposit" || c.kind === "booking") && !c.outcome,
+    )
   )
     return false;
   const amount = sum(picks.map((tier, i) => opsPrice(g, i, tier)));
@@ -413,9 +421,15 @@ function register(g: Career, e: Extra, kind: Kind): Incident {
   g.ops.cases.push(c);
   return c;
 }
-function expense(g: Career, c: Incident, amount: number, deferred = false) {
+function expense(
+  g: Career,
+  c: Incident,
+  amount: number,
+  deferred = false,
+  label = c.title,
+) {
   const key = "ops-extra-" + c.id;
-  if (amount > 0 && S.post(g, key, c.title, -amount, deferred ? 0 : -amount)) {
+  if (amount > 0 && S.post(g, key, label, -amount, deferred ? 0 : -amount)) {
     c.charge = amount;
     recordOpsExpense(g, key);
   }
@@ -505,6 +519,114 @@ export function openOps(g: Career) {
   return true;
 }
 
+const entry = standard.map(() => 0);
+const depositTotal = (g: Career, picks: number[]) =>
+  sum(picks.map((tier, i) => pounds(opsPrice(g, i, tier) * 0.3)));
+function outstanding(g: Career, index: number) {
+  const o = g.ops.orders[index];
+  if (!o) return;
+  return g.ledger.find((r) => r.key === o.invoice && r.value < r.paid);
+}
+function collect(g: Career, index: number, deposit: boolean) {
+  const invoice = outstanding(g, index);
+  if (!invoice) return 0;
+  const o = g.ops.orders[index];
+  // A credit can shrink a balance but can never turn a collection into another deposit.
+  const target = deposit
+    ? Math.max(invoice.value, -pounds(o.price * 0.3))
+    : invoice.value;
+  const amount = pounds(invoice.paid - target);
+  if (amount <= 0) return 0;
+  S.settle(
+    g,
+    invoice,
+    target,
+    o.supplier + " · " + (deposit ? "30% deposit" : "contract balance"),
+  );
+  return amount;
+}
+function settleScheduled(g: Career) {
+  for (const c of g.ops.cases) {
+    if (!c.scheduled || !c.outcome) continue;
+    const deposit = c.kind === "booking";
+    const phase = deposit ? 1 : 2;
+    if (
+      g.phase < phase ||
+      (g.phase === phase && g.day === 1 && g.hour < (deposit ? 10 : 11))
+    )
+      continue;
+    const amount = deposit
+      ? sum(g.ops.orders.map((o) => collect(g, o.service, true)))
+      : collect(g, 0, false);
+    c.scheduled = false;
+    if (amount > 0)
+      S.log(
+        g,
+        (deposit
+          ? "Six deferred deposits"
+          : g.ops.orders[0].supplier + " · deferred balance") +
+          " paid as agreed · " +
+          S.money(amount) +
+          ". Already in costs.",
+        c.owner,
+      );
+  }
+}
+function requestPayments(g: Career) {
+  if (
+    g.phase === 0 &&
+    !g.booked.length &&
+    g.ops.offers.length &&
+    (g.day > 1 || g.hour >= 14) &&
+    !g.ops.cases.some((c) => c.kind === "booking")
+  ) {
+    register(
+      g,
+      {
+        id: "booking",
+        root: "terms",
+        supplier: 0,
+        title: "Six supplier deposits",
+        lines: standard.map((tier, i) => pounds(opsPrice(g, i, tier) * 0.3)),
+      },
+      "booking",
+    );
+  }
+  if (
+    g.phase === 1 &&
+    g.day === 3 &&
+    g.hour >= 13 &&
+    !g.ops.cases.some((c) => c.kind === "balance")
+  ) {
+    // Manual arrangements to pay everything at close remain binding.
+    if (
+      g.ops.cases.some((c) => c.kind === "deposit") &&
+      g.ops.orders.length &&
+      g.ledger.find((r) => r.key === g.ops.orders[0].invoice)?.paid === 0
+    )
+      return;
+    const r = outstanding(g, 0);
+    if (r)
+      register(
+        g,
+        {
+          id: "contract-balance",
+          root: "terms",
+          supplier: 0,
+          title: "General contractor balance",
+          lines: [pounds(r.paid - r.value)],
+        },
+        "balance",
+      );
+  }
+}
+export function rejectIndex(g: Career): number {
+  const c = pending(g);
+  if (g.call !== "ops" || !c) return -1;
+  if (c.kind === "booking" || c.kind === "balance") return 1;
+  if (c.kind === "invoice" || c.kind === "deposit") return 0;
+  return opsQuestion(g)[3].length - 1;
+}
 export function opsQuestion(g: Career): Call {
   const c = pending(g);
   if (!c) return [1, "", "", []];
@@ -513,6 +635,52 @@ export function opsQuestion(g: Career): Call {
   const name = g.ops.orders[c.supplier]?.supplier ?? S.packages[c.supplier][0];
   const desc = name + " · " + c.reason;
   switch (c.kind) {
+    case "booking": {
+      const total = opsAllowance(g);
+      const unavailable = total > cashAvailable(g);
+      return [
+        1,
+        c.title,
+        "All six quotes total " +
+          S.money(total) +
+          ". The suppliers want " +
+          value +
+          " now (30%) to lock in the crew. " +
+          (unavailable ? "Current cash won’t cover every commitment. " : "") +
+          "The contractor’s balance is due on build day 3.",
+        [
+          ["Pay " + value + " now · relief crews", 0, 0],
+          ["Defer " + value + " to build day 1, 10:00 · pay £375 fee", 0, 0],
+          [
+            "Single shifts · pay " +
+              S.money(depositTotal(g, entry)) +
+              " · higher delay risk",
+            0,
+            -6,
+          ],
+        ],
+      ];
+    }
+    case "balance":
+      return [
+        1,
+        c.title,
+        name +
+          " needs " +
+          value +
+          " to settle the build. This cost is already in the forecast. Only fees change the margin.",
+        [
+          ["Pay " + value + " now", 0, 0],
+          ["Extend to opening day, 11:00 · pay £250 fee", 0, 0],
+          [
+            "Settle at close · " +
+              S.money(pounds(cost * 0.04)) +
+              " late charge (4%) · −2 quality",
+            0,
+            -2,
+          ],
+        ],
+      ];
     case "deposit":
       return [
         1,
@@ -592,7 +760,30 @@ export function resolveOps(g: Career, n: number) {
     option = opsQuestion(g)[3][n];
   if (!c || !option) return false;
   const [title, cost, quality] = option;
-  if (c.kind === "invoice") {
+  if (c.kind === "booking") {
+    if (!sign(g, n === 2 ? entry : standard, n === 1, "build day 1, 10:00"))
+      return false;
+    if (n === 1) {
+      c.scheduled = true;
+      expense(g, c, 375, false, "Deferred supplier deposits · arrangement fee");
+    }
+  } else if (c.kind === "balance") {
+    if (!outstanding(g, 0)) return false;
+    if (n === 0) collect(g, 0, false);
+    else if (n === 1) {
+      c.scheduled = true;
+      expense(g, c, 250, false, g.ops.orders[0].supplier + " · extension fee");
+    } else {
+      expense(
+        g,
+        c,
+        pounds(sum(c.lines) * 0.04),
+        true,
+        g.ops.orders[0].supplier + " · late charge",
+      );
+      g.quality += quality;
+    }
+  } else if (c.kind === "invoice") {
     const row = g.ledger.find((r) => r.key === "ops-extra-" + c.id);
     if (!row) return false;
     if (n === 1) S.settle(g, row, row.value, c.title);
@@ -774,10 +965,11 @@ export function opsTick(g: Career) {
     g.call ||
     g.phase === 4 ||
     g.hour < 9 ||
-    g.hour >= 17 ||
-    pending(g)
+    g.hour >= 17
   )
     return;
+  settleScheduled(g);
+  if (pending(g)) return;
   if (g.phase === 0 && !g.booked.length) {
     if (
       !g.ops.offers.length &&
@@ -786,9 +978,9 @@ export function opsTick(g: Career) {
       if (!staffed(g)) return;
       negotiate(g);
     }
-    if (g.ops.offers.length && (g.day > 1 || g.hour >= 15))
-      contractOps(g, standard);
   }
+  requestPayments(g);
+  if (pending(g)) return;
   if (g.phase === 1) {
     const elapsed = (g.day - 1) * 24 + g.hour - 9;
     for (const order of g.ops.orders) {

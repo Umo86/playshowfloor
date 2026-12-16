@@ -68,6 +68,9 @@ test("Supplier checks are seeded independently. Consultation or a different lead
   const restored = S.parseCareer(JSON.stringify(g));
   restored.hour = 15;
   Ops.opsTick(restored);
+  assert.equal(restored.booked.length, 0);
+  assert.ok(Ops.openOps(restored));
+  assert.ok(Ops.resolveOps(restored, 0));
   assert.equal(restored.booked.length, 6);
   assert.equal(JSON.stringify(restored.ops.offers), offers);
 });
@@ -214,4 +217,145 @@ test("A signage change follows one path and return credits reduce only the AV ba
     assert.equal(S.totals(g).balance, before.balance);
     assert.equal(S.totals(g).revenue, before.revenue);
   }
+});
+
+function deposits() {
+  const g = crew();
+  Ops.opsTick(g);
+  g.hour = 14;
+  Ops.opsTick(g);
+  assert.ok(Ops.openOps(g));
+  assert.equal(Ops.rejectIndex(g), 1);
+  assert.equal(Ops.opsQuestion(g)[1], "Six supplier deposits");
+  assert.equal(g.booked.length, 0);
+  return S.parseCareer(JSON.stringify(g));
+}
+test("Planning requires one CEO deposit decision, quotes six negotiated prices, and allows one charged extension", () => {
+  const g = deposits();
+  const quoted =
+    standard.reduce(
+      (sum, tier, i) => sum + Math.round(Ops.opsPrice(g, i, tier) * 30),
+      0,
+    ) / 100;
+  assert.ok(Ops.opsQuestion(g)[2].includes(S.money(quoted)));
+  const before = S.totals(g);
+  assert.equal(S.impact(g, 0).cash, -quoted);
+  assert.equal(S.impact(g, 1).cash, -375);
+  assert.equal(S.impact(g, 1).profit, -375);
+  assert.deepEqual(S.totals(g), before);
+  const paid = structuredClone(g);
+  assert.ok(S.resolve(paid, "ops", 0));
+  assert.equal(S.totals(paid).forecast, before.forecast);
+  assert.equal(paid.booked.length, 6);
+  assert.ok(!S.resolve(paid, "ops", 0));
+  assert.equal(Ops.rejectIndex(paid), -1);
+  const lean = structuredClone(g);
+  assert.ok(S.resolve(lean, "ops", 2));
+  assert.equal(lean.quality, g.quality - 6);
+  assert.ok(S.totals(lean).costs < S.totals(paid).costs);
+  assert.ok(S.resolve(g, "ops", 1));
+  assert.equal(S.totals(g).balance, before.balance - 375);
+  const due = S.parseCareer(JSON.stringify(g));
+  due.phase = 1;
+  due.hour = 9;
+  Ops.opsTick(due);
+  assert.equal(S.totals(due).balance, before.balance - 375);
+  due.hour = 10;
+  const forecast = S.totals(due).forecast;
+  Ops.opsTick(due);
+  assert.equal(S.totals(due).balance, before.balance - 375 - quoted);
+  assert.equal(S.totals(due).forecast, forecast);
+  Ops.opsTick(due);
+  assert.equal(due.movements.filter((m) => m.key.startsWith("bid")).length, 6);
+  assert.equal(Ops.opsSummary(due).extras, 375);
+});
+test("Build handover requests the labelled contractor balance. Immediate, opening day and late terms all reconcile once", () => {
+  const g = deposits();
+  S.resolve(g, "ops", 0);
+  for (const o of g.ops.orders) o.checked = true;
+  const row = g.ledger.find((r) => r.key === "bid0")!;
+  row.label = "Contractor changed trading name";
+  g.day = 3;
+  g.hour = 13;
+  g.phase = 1;
+  Ops.opsTick(g);
+  assert.ok(Ops.openOps(g));
+  const remainder = Math.round((row.paid - row.value) * 100) / 100;
+  assert.ok(Ops.opsQuestion(g)[2].includes(S.money(remainder)));
+  assert.ok(Ops.opsQuestion(g)[2].includes(g.ops.orders[0].supplier));
+  const start = S.totals(g);
+  const penalty = Math.round(remainder * 4) / 100;
+  assert.equal(S.impact(g, 0).cash, -remainder);
+  assert.equal(S.impact(g, 0).profit, 0);
+  assert.equal(S.impact(g, 1).cash, -250);
+  assert.equal(S.impact(g, 1).profit, -250);
+  assert.equal(S.impact(g, 2).cash, 0);
+  for (const [n, fee] of [0, 250, penalty].entries()) {
+    const a = S.parseCareer(JSON.stringify(g));
+    assert.ok(S.resolve(a, "ops", n));
+    assert.equal(S.resolve(a, "ops", n), false);
+    assert.equal(
+      S.totals(a).costs,
+      Math.round((start.costs + fee) * 100) / 100,
+    );
+    assert.equal(a.quality, g.quality - (n === 2 ? 2 : 0));
+    const due = S.parseCareer(JSON.stringify(a));
+    const invoice = due.ledger.find((r) => r.key === "bid0")!;
+    due.phase = 2;
+    due.day = 1;
+    due.hour = 10;
+    Ops.opsTick(due);
+    assert.equal(invoice.paid, n === 0 ? row.value : row.paid);
+    due.hour = 11;
+    Ops.opsTick(due);
+    Ops.opsTick(due);
+    assert.equal(invoice.paid, n === 2 ? row.paid : row.value);
+    due.phase = 3;
+    due.day = 1;
+    due.hour = 9;
+    S.closeDay(due);
+    assert.equal(invoice.paid, row.value);
+    assert.equal(due.movements.filter((m) => m.key === "bid0").length, 2);
+    assert.equal(due.ledger.filter((r) => r.key === "bid0").length, 1);
+    assert.equal(
+      S.totals(due).balance,
+      Math.round((due.capital + S.totals(due).profit) * 100) / 100,
+    );
+  }
+});
+test("Both supplier requests occur in order in a complete live edition and survive both time jumps and saves", () => {
+  let g = S.freshCareer(true, 123);
+  for (const id of [0, 6, 12, 18]) S.hire(g, id);
+  g.step = 5;
+  S.launch(g);
+  const calls: string[] = [];
+  for (let i = 0; i < 190 && g.phase !== 4; i++) {
+    if (g.call === "film") S.showtime(g);
+    else if (g.call) {
+      const request =
+        g.call === "ops" &&
+        ["Six supplier deposits", "General contractor balance"].includes(
+          Ops.opsQuestion(g)[1],
+        );
+      if (request) calls.push(Ops.opsQuestion(g)[1]);
+      assert.ok(S.resolve(g, g.call, request ? 1 : 0));
+    } else S.advance(g, 0, true, 9000);
+    g = S.parseCareer(JSON.stringify(g));
+  }
+  assert.equal(g.phase, 4);
+  assert.deepEqual(calls, [
+    "Six supplier deposits",
+    "General contractor balance",
+  ]);
+  const payments = g.movements.filter((m) => m.key === "bid0");
+  assert.equal(payments.length, 2);
+  assert.equal(payments[0].day, g.planning + 1);
+  assert.equal(payments[0].hour, 10);
+  assert.equal(payments[1].day, g.planning + 4);
+  assert.equal(payments[1].hour, 11);
+  assert.ok(g.ledger.every((r) => r.paid === r.value));
+  assert.equal(
+    S.totals(g).balance,
+    Math.round((g.capital + S.totals(g).profit) * 100) / 100,
+  );
 });

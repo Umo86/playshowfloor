@@ -62,11 +62,9 @@ export function commerce({
     /^https:\/\/[^/?#]+\/?$/.test(env.SITE_URL)
   );
   const stripe = enabled ? (client ?? new Stripe(env.STRIPE_SECRET_KEY)) : null;
-  const price = Number(env.SHOWFLOOR_PRO_PENCE);
+  const price = Number(env.SHOWFLOOR_PRO_PENCE || 1499);
   const proPence =
-    enabled && Number.isSafeInteger(price) && price >= 50 && price < 1e8
-      ? price
-      : 0;
+    Number.isSafeInteger(price) && price >= 50 && price < 1e8 ? price : 0;
   db.exec(`CREATE TABLE IF NOT EXISTS show_orders(session TEXT PRIMARY KEY,owner INTEGER REFERENCES players(id) ON DELETE CASCADE,product TEXT,amount INTEGER,intent TEXT UNIQUE,paid INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS show_refunds(intent TEXT PRIMARY KEY);`);
   const owned = db.prepare(
@@ -97,14 +95,16 @@ export function commerce({
             unit_amount: amount,
             product_data: {
               name:
-                key === "photo" ? "Show Floor photo styling" : "Show Floor Pro",
+                key === "photo"
+                  ? "Show Floor Studio · photo styling"
+                  : "Show Floor Pro · lifetime",
             },
           },
           quantity: 1,
         },
       ],
-      success_url: redirect,
-      cancel_url: redirect,
+      success_url: redirect + "/paid",
+      cancel_url: redirect + "/cancelled",
       integration_identifier:
         "show_floor_" +
         Array.from(randomBytes(8), (b) =>
