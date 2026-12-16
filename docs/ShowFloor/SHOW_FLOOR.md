@@ -1,7 +1,12 @@
 # Show Floor | Master game build prompt
 
-**Design version 3.1 • Sunset Quay • PlayShowFloor.com**  
-**Use this file as the standing brief for every build, redesign, code review and playtest.** It stands on its own. When the seven PNGs are available, use them as visual targets. This document describes the finished game, not the current implementation status.
+**Design version 3.3 • Sunset Quay • PlayShowFloor.com**
+
+**Use this file as the standing brief for every build, redesign, code review and playtest.** It stands on its own. When the nine PNGs are available, use them as visual targets. This document describes the finished game, not the current implementation status.
+
+## Current gameplay priority
+
+Follow [the people and profit brief](TEAM_AND_EXHIBITORS.md) when designing new questions and balancing the economy. The goal is to finish in profit while keeping team and exhibitor satisfaction at or above 75% each. The decision card shows the employee, current condition, estimated profit movement and changes to both groups. A stressed or exhausted worker delivers less. Paid help can protect capacity and improve renewals. Present one optional check-in between decisions. Keep the table clear and reports secondary.
 
 ## 1. Your assignment
 
@@ -15,7 +20,7 @@ Act as the lead game designer, gameplay engineer, art director and QA lead. Buil
 - Manage **one show at a time**. Focus on its team, commercial performance and visitors. Charge the show its operating costs. Leave company formation, corporate departments, shares and unrelated business administration out.
 - The CEO builds the team across **Sales, Operations, Marketing and Content**. Each department has exactly **six candidate identities** and **three permanent team slots**. That means 24 candidates and up to 12 departmental hires. Julie and the CEO are separate from those limits. See section 4. Every recruit has believable strengths, limitations and an ongoing cost. People are the main source of stories.
 - The simplest useful screen answers three questions. What is happening? What could it cost or earn? What can I do now? Give routine work to staff. Keep the current decision and its consequence visible.
-- All players can create a CEO, choose a team, edit a floor plan, sell stands, run the event, see the accounts and carry on. Free has no fast-forward. Paid adds speed, more starting capital, photo-to-character styling and extra commercial opportunities.
+- All players can create a CEO, choose a team, edit a floor plan, sell stands, run the event, see the accounts and carry on. Free has no fast-forward. Pro adds speed, more starting capital and extra commercial opportunities. Photo styling is a separate one-time £6.99 unlock available with either edition.
 - One in-game day takes **one real hour** at normal speed. Spring and Autumn editions continue indefinitely. A bad year creates a recovery challenge.
 - Use fictional venues, sponsors, exhibitors, contractors and brands. Use familiar English names for fictional people, with varied appearances and personalities. Real cities are fine. Never imply real endorsement.
 - The three Sunset Quay designs below supersede the earlier toy-like office and corporate photo directions. Build an original, adult, dramatic illustrated game.
@@ -33,6 +38,8 @@ Use cinematic, hand-painted open-world game poster art. The player's reference i
 | [01 • Main menu](menu.png) | Stacked cream **SHOW FLOOR** wordmark on the left, dark plum depth, horizontal pink underline, level selection bar, Julie and the Sales lead in front of the glass venue on the right. |
 | [02 • CEO decision](decision.png) | Julie close to camera, radio in hand, crews racing behind her. Vertical ink edge into a dark panel, urgent two-line title, visible stakes, three distinct choices. |
 | [03 • Opening day](opening.png) | Panoramic trade floor, sunset on the glass, two front-facing dealmakers holding the contract, stage lighting, clear aisles and packed stands. Small live status, forecast profit and a memorable opening announcement. |
+| [04 • CEO profile](ceo.png) | Match the staff portrait lighting, rendering and front-facing crop. Three rows and five hairstyles. Show the CEO badge in the same position as department labels. |
+| [05 • Boardroom](boardroom.png) | The player sits at the table. Place the employee on one side with their name, department badge and question. Keep the city and the table visible. |
 
 The images are illustrative. If uploaded alone, this Markdown file contains all essential direction. In a build, separate artwork, interface, copy and state. Never bake text, interactive controls, figures or choices into background art. Use original clean art layers, live typography and accessible buttons. The prototype's figures and hand-positioned hotspots are examples only.
 
@@ -56,13 +63,14 @@ All lettering is **upright and horizontal**, including the logo, headings, signs
 
 ## 3. First five minutes
 
-1. **Title.** New career, Continue, Settings. Continue restores the most recent valid save and is unavailable with a clear reason on first launch. Include sound, motion, controls, display and save management.
-2. **Meet the CEO.** Enter a name. Everyone can design their own characters manually. Paid players may alternatively start from an upper-body photo using section 9. Edit hair, skin tone, clothing, body, glasses, headwear, accessibility aids and lanyard independently. Preview the badge, office character and in-game portrait. Set the five attributes below or choose a balanced preset. Show “CEO · unpaid”.
-3. **Meet Julie.** “You choose the team and make the big calls. I’ll keep the show moving. Let’s get the first stands sold.” Show the upcoming event, available funds and projected break-even.
-4. **Choose your people.** Compare all six candidates in each department. Recommend one starter per department and allow up to three hires in each. Reveal pay, advantage, downside, chemistry and likely effect on this show. Offer a recommended team and allow swaps before signing. Show the total cost through closing, including Julie once. The CEO always chooses the final team.
+1. **Create your CEO.** Start straight in the free character editor for a new career. A returning player resumes their save. Choose name, sex, skin tone, hairstyle and colour, glasses, eyes, facial hair, clothing and pass. Give the player the same painted upper-body portrait as employees, updated immediately. Offer optional £6.99 photo styling separately from Pro.
+2. **Set your leadership style.** Show CEO, unpaid. Share exactly 100 points across the five traits. A rise has a visible cost elsewhere.
+3. **Hire in order.** Sales → Operations → Marketing → Content. Show six candidates at a time, with the department printed on each portrait. A hire fills one seat. The third successful hire automatically opens the next department. Never advance after a declined offer. With one or two hires, offer a manual next button. Back keeps choices and lets the CEO swap staff. Show payroll including Julie once.
+4. **Meet Julie Bennett.** The third Content hire leads straight here. Julie is the paid Event Director. She briefs the CEO and asks what to put on this season.
 5. **Book the show.** Choose a format, name, logo, colours, date, venue and starting space. Preview the lanyard, entrance sign, lease, deposit and estimated margin. Offer a ready-to-use plan and an edit option. Keep expert budgets and detailed venue comparisons optional.
-6. **First win.** A real starter enquiry arrives immediately. Move or resize a stand, set its price per m², and let Sales send the quote. An accepted quote changes the plan, deposit balance and forecast. A rejected quote explains why and suggests a practical adjustment. Avoid real-time waiting before this first interaction.
-7. **First dilemma.** A buyer asks for a corner stand at a discount. Julie presents the value, a short recommendation and the alternative of holding out. Make the outcome visible on the same floor plan. Teach one mechanic at a time.
+6. **Try a quick show.** Julie offers eight two-choice questions with a £50,000 profit target. Keep this short practice game separate from the real career. It teaches sales, visitors, contractor bids, opening and rebooking without skipping career time. In the career, keep detailed tools behind More.
+7. **First win.** A real starter enquiry arrives immediately. Move or resize a stand, set its price per m², and let Sales send the quote. An accepted quote changes the plan, deposit balance and forecast. A rejected quote explains why and suggests a practical adjustment. Avoid real-time waiting before this first interaction.
+8. **First dilemma.** A buyer asks for a corner stand at a discount. The selected Sales lead presents the value, a short recommendation and the alternative of holding out. Make the outcome visible on the same floor plan. Teach one mechanic at a time.
 
 Aim for a meaningful choice within a minute and a first sale opportunity within five minutes. Permit quick setup without hiding the opportunity to customise. A returning player resumes at the outstanding decision, never at a reset wizard.
 
@@ -284,7 +292,7 @@ One game and one simulation. Use a central entitlement policy enforced in both t
 | --- | --- | --- |
 | Starting event budget, suggested | £500,000 | £750,000 |
 | Design CEO and team characters manually | Yes, full editor | Yes, full editor |
-| Upload an upper-body photo and turn it into a Show Floor illustration | No | Yes, optional, preview before applying |
+| Upload an upper-body photo and turn it into a Show Floor illustration | £6.99 separately | £6.99 separately, preview before applying |
 | Candidate selection and attribute limits | Six per department, hire up to three, exactly 100 points | Identical limits |
 | Full show cycle, plan editor, stand pricing, standard packages, accounts, repeat seasons | Included | Included |
 | Pause and normal speed | Included | Included |
@@ -300,9 +308,9 @@ Upgrading mid-career cannot pay the opening budget twice. Apply the extra starti
 
 Let Free and Pro players design their CEO and customise staff manually. Offer face shape, features, complexion, hair, facial hair, eyewear, upper-body clothing, event pass, colours and accessories. Save and preview in a straight-on roster portrait, badge and animated scene. Use one identity across screens with context-appropriate outfits. Keep job skill, salary and allocation separate from appearance. A manual character must look as polished as one made from a photo.
 
-### Pro photo-to-character workflow
+### Separate £6.99 photo-to-character purchase
 
-1. Offer **Design manually** and **Style my photo**. Explain Pro eligibility before opening a file picker. For the photograph route request a single consenting adult, upright and front-facing, head, shoulders and upper torso visible, even light and a clear face. Support camera and file input on phones. Offer a sample framing guide and crop, rotate-to-upright, replace and cancel controls.
+1. Offer **Design manually** and **Style my photo**. Explain the separate £6.99 purchase before opening a file picker. For the photograph route request a single consenting adult, upright and front-facing, head, shoulders and upper torso visible, even light and a clear face. Support camera and file input on phones. Offer a sample framing guide and crop, rotate-to-upright, replace and cancel controls.
 2. Verify entitlement on the service before processing. Validate actual file type, decoded dimensions and size. Normalise orientation, strip metadata, preview locally and ask permission before sending an image for processing. Explain where it goes, retention and deletion. Require permission for anyone else's likeness. Do not automatically enter private photos into the public character pool.
 3. Create an original **illustrated upper-body likeness** using the same character rendering as the roster. Preserve recognisable facial structure, complexion, hair, glasses and chosen clothing. Use a level direct gaze, upright posture, squared shoulders, natural proportions and warm painted lighting. No raw photo stuck onto a cartoon body, unrelated face replacement, generated lettering or background bystanders.
 4. Show original and stylised preview privately. Allow adjust crop, retry, approve, discard, switch to manual or restore previous design. Save only on approval. Remove temporary originals after processing or cancellation under the disclosed retention policy. If offline, denied, timed out or unavailable, preserve current appearance and provide the manual path. Never charge twice on a retry.
@@ -326,13 +334,13 @@ Provide a matching landing page, Play, registration, sign-in, account, recovery,
 
 ### Acceptance checklist for every release
 
-- [ ] A fresh Free player manually designs a CEO and customises a worker, sees Julie, selects a team, publishes a stand and receives a genuine sales response.
+- [ ] A fresh Free player manually designs a CEO and customises a worker, selects a team one department at a time, meets Julie, publishes a stand and receives a genuine sales response.
 - [ ] Exactly six distinct candidates exist in each of four departments. A fourth hire fails on UI, direct command, delayed start, import and double tap. Three per team means twelve maximum, excluding CEO and Julie.
 - [ ] All 24 initial profiles have exactly five whole numbers in range summing to 100. Sliders, locks, presets, undo, training, save migration and invalid imports preserve the budget. Nobody displays two condition readings of 100.
 - [ ] Tea, chat and recognition resolve once at the correct hour. Clicks, reloads, offline catch-up and fast-forward cannot repeat them. Leave, cover, payroll and return dates work across editions.
 - [ ] CEO payroll is zero, Julie is paid once and annual rates reconcile against actual time. A duplicate invoice, refund, renewal, sponsor payment or action cannot settle twice.
 - [ ] One day takes 3,600 seconds at 1×. Free cannot skip. Paid can skip without bypassing decisions. Identical inputs and seeds yield identical results at the same simulated time.
-- [ ] Both editions offer the manual editor. Only a verified Pro user can request styling. Try a valid consenting test photo, invalid file, denied camera, failure, retry, discard, approval and deletion. Declining never damages the previous character.
+- [ ] Both editions offer the manual editor. Only a player with the separate photo unlock can request styling. Pro alone does not grant it. Try a valid consenting test photo, invalid file, denied camera, failure, retry, discard, approval and deletion. Declining never damages the previous character.
 - [ ] Resize and reprice a stand during other sales. Verify a confirmed stand cannot be sold twice. Test a withdrawal, lease expansion, route problem, contractor delay, side event and speaker cancellation.
 - [ ] Play all three sponsor fixture outcomes. Reconcile cash, revenue, costs, profit, testimonials and rebooking consequences. Verify a quieter show looks and feels quieter.
 - [ ] Finish Spring, Autumn and the following Spring, including a loss and a recovery. No soft lock, repeated opening, duplicated bonus or lost reservation.
@@ -348,4 +356,4 @@ For a future build, give the coding tool this instruction.
 
 > Read SHOW_FLOOR.md before editing. Treat its locked rules, roster and straight-on reference art as the design baseline. Inspect the existing implementation and identify gaps relevant to my request. Implement the requested scope end to end, preserve working saves and features, run the applicable acceptance checks and show what changed. Keep proposed balancing numbers configurable. If I change a rule, update the brief, data and tests together. Do not silently replace the art direction, change the player’s role or expand the team size.
 
-**Revision 3.1.** Front-facing art and upright typography. Four departments with six available characters each and three hires each. Manual creation for everyone. Optional illustrated upper-body photo conversion for paid players. The previous large roster and angled designs are retired.
+**Revision 3.3.** The CEO makes decisions at the boardroom table, with the requesting worker pictured beside each question. Preserve the departmental artwork and use the same style for CEO creation. The opening film plays when the doors open, after build-up. It leads into the sponsor decision, the opening announcement and the live show. The closing report shows money earned, exhibitor reactions and a choice of renewals for the next edition.

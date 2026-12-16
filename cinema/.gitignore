@@ -1,3 +1,6 @@
 frames/
 *.wav
 *.raw
+
+cut2/
+timeline.json

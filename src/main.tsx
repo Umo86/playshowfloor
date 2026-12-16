@@ -672,4 +672,9 @@ function App() {
     </main>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+import { Sunset } from "./sunset/Sunset";
+function Root() {
+  const [legacy, open] = useState(false);
+  return legacy ? <App /> : <Sunset legacy={() => open(true)} />;
+}
+createRoot(document.getElementById("root")!).render(<Root />);

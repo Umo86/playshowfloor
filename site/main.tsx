@@ -5,9 +5,18 @@ import { Wordmark } from "../src/Wordmark";
 import { FaceCrop } from "../src/FaceEditor";
 import { Portrait } from "../src/Portrait";
 import { ArrowRight, Users, Ticket, Building2, LayoutGrid } from "../src/Icons";
-import { departments } from "../src/data/config";
+import { Portrait as PersonPhoto } from "../src/sunset/Portrait";
+import {
+  departments as teamNames,
+  people,
+  character,
+  money,
+} from "../src/sunset/simulation";
+const departments = ["Sales", "Marketing", "Operations", "Content"];
+const slot = (d: number, i: number) => character([0, 2, 1, 3][d] * 6 + i);
 import { request, type Player, type Nomination } from "../src/players";
 import "./club.css";
+import "./sunset.css";
 
 const play = "/play/";
 const route = () => location.hash.slice(1) || "home";
@@ -24,91 +33,184 @@ function Stamp() {
   );
 }
 function Home() {
+  const [d, change] = useState(0),
+    [selected, pick] = useState(0);
+  const candidate = people[selected];
   return (
     <>
-      <section className="cover">
-        <div className="hook">
-          <div className="kicker">
-            <Ticket size={18} /> Exhibition tycoon
-          </div>
-          <h1 aria-label="Show Floor">
-            <Wordmark />
+      <section className="sunHero">
+        <div>
+          <small>THE EVENT MANAGEMENT GAME</small>
+          <h1>
+            SHOW
+            <br />
+            FLOOR
           </h1>
-        </div>
-        <div className="stage" aria-hidden="true">
-          <i />
-          <Expo low={false} />
-        </div>
-        <div className="pitch">
           <p>
-            Take the director’s chair. Draw the floor plan, win exhibitors and
-            get the doors open every Spring and Autumn.
+            Pick your team and try an eight-decision show. Can you turn a
+            £50,000 profit before the doors close?
           </p>
           <div className="actions">
             <a className="button" href={play}>
               Play free <ArrowRight />
             </a>
-            <a className="textLink" href="#submit">
-              Be in the game ↗
+            <a
+              href="#cast"
+              onClick={(e) => {
+                e.preventDefault();
+                document
+                  .getElementById("cast")
+                  ?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              Meet the team ↓
             </a>
           </div>
         </div>
       </section>
-      <section className="lineup">
-        <div className="kicker">Inside the game</div>
-        <div className="features">
-          <div>
-            <LayoutGrid />
-            <h2>Draw the floor</h2>
-            <p>
-              Drag your stands into place. Pick the size and price per square
-              metre. Your sales team takes it from there.
-            </p>
+      <section id="cast">
+        <div className="kicker">24 candidates / 12 seats</div>
+        <h2>Who’s at your table?</h2>
+        <p>
+          Choose up to three people from each department. Select a portrait to
+          compare the offer.
+        </p>
+        <div className="departmentTabs">
+          {teamNames.map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={i === d}
+              onClick={() => {
+                change(i);
+                pick(6 * i);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="castSplit">
+          <div className="castGrid">
+            {people.slice(6 * d, 6 * d + 6).map((m, i) => (
+              <button
+                key={m.id}
+                onClick={() => pick(d * 6 + i)}
+                aria-pressed={selected === d * 6 + i}
+              >
+                <PersonPhoto person={character(d * 6 + i)} />
+                <b>{m.name}</b>
+              </button>
+            ))}
           </div>
-          <div>
-            <Users />
-            <h2>Lead the crew</h2>
-            <p>
-              Hire your team, cover absences and deal with late deliveries while
-              contractors build the show.
-            </p>
-          </div>
-          <div>
-            <Building2 />
-            <h2>Grow every season</h2>
-            <p>
-              Watch the crowd arrive. Review the numbers, renew your exhibitors
-              and book your next edition.
-            </p>
+          <div className="castBio">
+            <small>
+              {candidate.role} / {money(candidate.annualGBP)} per year
+            </small>
+            <h3>{candidate.name}</h3>
+            <p>{candidate.tradeOff}.</p>
+            {Object.entries(candidate.attributes).map(([name, value]) => (
+              <label key={name}>
+                {name}
+                <progress max="40" value={value} />
+                <b>{value}</b>
+              </label>
+            ))}
+            <a className="button" href={play}>
+              Build your team →
+            </a>
           </div>
         </div>
       </section>
-      <section className="casting">
+      <section className="boardAd">
         <div>
-          <div className="kicker">Open casting</div>
-          <h2>
-            Who belongs on
-            <br /> the show floor?
-          </h2>
+          <div className="kicker">From the boardroom to the show floor</div>
+          <h2>18 minutes to open.</h2>
           <p>
-            Put yourself forward or nominate a colleague who makes events
-            happen. Approved characters join the hiring list.
+            Your sponsor just walked away from £42,000. Julie has a rival on
+            speed dial. Will you risk upsetting your best exhibitor?
           </p>
-          <a className="button sun" href="#submit">
+          <a className="button" href={play}>
+            Make the call →
+          </a>
+        </div>
+      </section>
+      <section className="join3">
+        <div>
+          <h2>Be in the game</h2>
+          <p>
+            Nominate yourself or a colleague for a place on the team. Every
+            submission is reviewed.
+          </p>
+          <a className="button" href="#submit">
             Submit a character <ArrowRight />
           </a>
         </div>
-        <div className="deck" aria-hidden="true">
-          {[1, 4, 2].map((id, i) => (
-            <div key={id} style={{ "--n": i - 1 } as React.CSSProperties}>
-              <Portrait id={id} />
-              <b>{departments[i]}</b>
-              <span className="barcode" />
-            </div>
-          ))}
+        <div>
+          <h3>Make it yours</h3>
+          <p>
+            Design your character free. Optional photo styling costs £6.99
+            separately from Pro. Pro adds faster time, extra funding and
+            sponsorship deals.
+          </p>
+          <a href="#register">Create an account →</a>
         </div>
       </section>
     </>
+  );
+}
+function Purchases() {
+  const [access, set] = useState({
+      photo: false,
+      pro: false,
+      checkout: false,
+      proPence: 0,
+    }),
+    [msg, say] = useState("");
+  useEffect(() => {
+    request<typeof access>("access")
+      .then(set)
+      .catch((e) => say(e.message));
+  }, []);
+  async function buy(product: string) {
+    try {
+      let { url } = await request<{ url: string }>("checkout", { product });
+      location.assign(url);
+    } catch (e) {
+      say(message(e));
+    }
+  }
+  return (
+    <div className="purchases">
+      <h3>Game access</h3>
+      <p>
+        {access.photo
+          ? "Photo styling unlocked"
+          : "Style an upper-body photo · £6.99 once"}
+      </p>
+      {access.checkout && !access.photo && (
+        <button className="button" onClick={() => buy("photo")}>
+          Buy photo styling · £6.99
+        </button>
+      )}
+      <p>
+        {access.pro
+          ? "Pro unlocked"
+          : "Pro · more funding, fast-forward and sponsorships"}
+      </p>
+      {!!access.proPence && !access.pro && (
+        <button className="button" onClick={() => buy("pro")}>
+          Get Pro · {money(access.proPence / 100)}
+        </button>
+      )}
+      {!access.checkout && (
+        <p>Checkout is unavailable. Manual character design is free.</p>
+      )}
+      <small>
+        Sign in with the purchasing account to restore access. If you just
+        checked out, refresh once payment clears.
+      </small>
+      {msg && <p role="alert">{msg}</p>}
+    </div>
   );
 }
 function Auth({
@@ -298,7 +400,12 @@ function Submit({
           hiring list. The show team reviews every entry.
         </p>
         <div className="candidate">
-          <Portrait id={portrait} photo={shareFace ? crop : ""} />
+          <PersonPhoto
+            person={{
+              ...slot(department, portrait),
+              face: shareFace ? crop : "",
+            }}
+          />
           <div>
             <small>{departments[department]}</small>
             <h2>{name || "Character name"}</h2>
@@ -357,7 +464,7 @@ function Submit({
               value={department}
               onChange={(e) => assign(+e.target.value)}
             >
-              {departments.slice(0, 3).map((d, i) => (
+              {departments.map((d, i) => (
                 <option key={i} value={i}>
                   {d}
                 </option>
@@ -387,7 +494,7 @@ function Submit({
                 type="button"
                 onClick={() => pick(i)}
               >
-                <Portrait id={i} />
+                <PersonPhoto person={slot(department, i)} />
               </button>
             ))}
           </div>
@@ -534,6 +641,7 @@ function Dashboard({
           </a>
         )}
       </div>
+      <>{!review && <Purchases />}</>
       <h2>{review ? "Pending characters" : "My submissions"}</h2>
       {notice && (
         <p className="notice" role="status">
@@ -557,9 +665,11 @@ function Dashboard({
               alt={"Review photo for " + r.name}
             />
           ) : (
-            <Portrait
-              id={r.avatar}
-              photo={r.hasFace ? "/api/characters/" + r.id + "/face" : ""}
+            <PersonPhoto
+              person={{
+                ...slot(r.department, r.avatar),
+                face: r.hasFace ? "/api/characters/" + r.id + "/face" : "",
+              }}
             />
           )}
           <div>
@@ -606,8 +716,8 @@ function Dashboard({
       ))}
       {!review && (
         <p className="fine">
-          Approved characters are available under Team → Community characters.
-          Game progress is saved in this browser.
+          Approved characters are available under a candidate’s Design character
+          menu. Game progress is saved in this browser.
         </p>
       )}
     </section>

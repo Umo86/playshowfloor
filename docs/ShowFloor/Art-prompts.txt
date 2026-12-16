@@ -38,3 +38,9 @@ TOP RIGHT: “ADAM HARRIS” — young adult man with warm tan skin, brown curls
 BOTTOM LEFT: “ALICE RICHARDSON” — woman with olive skin, black fringe and black crew shirt, stage headset
 BOTTOM CENTRE: “WILLIAM MASON” — older man, grey slicked back hair, fair skin and maroon blazer
 BOTTOM RIGHT: “KATIE COOPER” — young adult woman with warm brown skin, long curly hair, yellow jacket
+
+CEO profile / ceo.png
+Five equal columns and three rows of painted executive portraits. Each row has a consistent face with short hair, long hair, curls, a bun and a shaved head. Teal blazer, white shirt and aqua pass. Full front view. Sunset palms and glass venue. Match the employees. Draw all text in the app.
+
+Boardroom / boardroom.png
+Level seated CEO point of view. A wide meeting table, papers and city skyline across the water in warm sunset light. Keep the middle clear for live employee conversations.

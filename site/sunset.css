@@ -1,0 +1,283 @@
+@import "@fontsource/anton/latin-400.css";
+:root {
+  --ink: #291226;
+  --blue: #ab104b;
+  --stock: #fff4e4;
+  --signal: #e81960;
+  --sun: #58efd4;
+}
+.shell {
+  max-width: 1440px;
+  width: 92%;
+}
+.shell :is(h1, h2, h3, .logo) {
+  font-family: Anton, Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  line-height: 1.08;
+  text-transform: uppercase;
+  font-style: normal;
+  transform: none;
+}
+.shell header {
+  border: 0;
+}
+.shell .logo {
+  font-size: 29px;
+}
+.shell .button,
+.shell .mini {
+  background: #b5104a;
+  color: #fff;
+  border-radius: 5px;
+  min-height: 44px;
+  box-shadow: none;
+  transform: none;
+}
+.shell .button:hover {
+  background: #551938;
+}
+.sunHero,
+.boardAd {
+  color: #fff3cf;
+  display: flex;
+  align-items: center;
+  min-height: clamp(520px, 72vh, 800px);
+  padding: 5%;
+  border-radius: 12px;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, #1c0c22 0%, #280c21eb 29%, #2b0c2366 64%, #20031b44),
+    url(../docs/ShowFloor/boardroom.png) center/cover;
+}
+.sunHero {
+  position: relative;
+  isolation: isolate;
+  background: #220c23;
+}
+.sunHero:before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #230c25 30%, #230c25eb 34%, transparent 50%),
+    url(../docs/ShowFloor/menu.png) 100% 32% / auto 113% no-repeat;
+  left: 0;
+}
+.sunHero > div {
+  width: min(44%, 540px);
+}
+.sunHero h1 {
+  font-size: clamp(96px, 10.7vw, 176px);
+  line-height: 1;
+  margin: 15px 0;
+}
+.sunHero small,
+.boardAd .kicker,
+.castBio small {
+  font-weight: 800;
+  color: #68f6d8;
+  letter-spacing: 0.08em;
+}
+.sunHero p,
+.boardAd p,
+.join3 p,
+#cast > p {
+  font-size: clamp(16px, 1.35vw, 22px);
+  line-height: 1.45;
+  margin: 20px 0;
+  max-width: 475px;
+}
+.sunHero a:hover {
+  color: #93ffe4;
+}
+#cast {
+  padding: 6vw 1vw;
+}
+.shell #cast h2,
+.boardAd h2,
+.join3 h2 {
+  font-size: clamp(44px, 5vw, 94px);
+  margin: 16px 0;
+}
+#cast > p {
+  max-width: 740px;
+}
+.departmentTabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 28px 0 18px;
+}
+.departmentTabs button {
+  padding: 12px 18px;
+  border: 1px solid #d1b5bc;
+  border-radius: 5px;
+}
+.departmentTabs button[aria-pressed="true"] {
+  background: #31132f;
+  color: #fff;
+}
+.castSplit {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 2vw;
+}
+.castGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.castGrid button {
+  background: #f5e2d4;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 3px solid transparent;
+}
+.castGrid button[aria-pressed="true"] {
+  border-color: #ec175f;
+  background: #ec175f;
+  color: white;
+}
+.castGrid b {
+  display: block;
+  padding: 8px 0;
+}
+.castBio {
+  background: #281027;
+  color: #ffefcc;
+  padding: 8%;
+  border-radius: 9px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.castBio h3,
+.join3 h3 {
+  font-size: clamp(26px, 3vw, 54px);
+  margin: 16px 0;
+}
+.castBio p {
+  margin-bottom: 22px;
+}
+.castBio label {
+  display: grid;
+  grid-template-columns: 100px 1fr 24px;
+  align-items: center;
+  gap: 9px;
+  text-transform: capitalize;
+  padding: 4px 0;
+  color: #fff;
+}
+.castBio progress {
+  width: 100%;
+  accent-color: #5cfad9;
+}
+.castBio .button {
+  margin-top: 24px;
+  align-self: flex-start;
+}
+.boardAd {
+  min-height: 400px;
+}
+.join3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5vw;
+  padding: 6vw 2vw;
+}
+.shell .faces {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.shell .faces button {
+  width: 100%;
+  border-radius: 7px;
+}
+.shell .faces .sfportrait span,
+.candidate .sfportrait span,
+.nominee .sfportrait span {
+  font-size: 9px;
+  letter-spacing: 0;
+  padding: 3px 4px;
+}
+.purchases {
+  margin: 32px 0;
+  border-top: 1px solid;
+  padding: 22px 0;
+}
+.purchases p {
+  margin: 10px 0;
+}
+@media (min-width: 1450px) {
+  .sunHero:before {
+    background-size:
+      cover,
+      100% auto;
+  }
+}
+@media (max-width: 960px) {
+  .sunHero:before {
+    background-position:
+      center,
+      70% top;
+    background-image:
+      linear-gradient(90deg, #210e22 0%, #210e22bd 40%, #210e221a),
+      url(../docs/ShowFloor/menu.png);
+  }
+  .castSplit {
+    grid-template-columns: 1fr;
+  }
+  .castBio {
+    padding: 24px;
+  }
+  .sunHero > div {
+    width: 62%;
+  }
+}
+@media (max-width: 670px) {
+  .shell .logo {
+    font-size: 21px;
+  }
+  .sunHero {
+    align-items: end;
+    padding: 20px;
+    min-height: 600px;
+  }
+  .sunHero:before {
+    background:
+      linear-gradient(0deg, #291025 40%, transparent 70%),
+      url(../docs/ShowFloor/menu.png) 70% top / auto 57% no-repeat;
+  }
+  .sunHero > div {
+    width: 100%;
+  }
+  .sunHero h1 {
+    font-size: 64px;
+  }
+  .sunHero p {
+    margin: 13px 0;
+  }
+  .departmentTabs button {
+    padding: 10px 11px;
+    font-size: 13px;
+  }
+  .castGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .join3 {
+    grid-template-columns: 1fr;
+  }
+  #cast {
+    padding: 40px 0;
+  }
+  .shell header {
+    gap: 6px;
+  }
+  .shell .actions {
+    gap: 12px;
+  }
+}

@@ -11,3 +11,7 @@ node cinema/mix.mjs
 node cinema/render.mjs --full
 & 'cinema/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe' -loglevel error -y -framerate 24 -i cinema/frames/%d.jpg -f f32le -ar 24000 -ac 1 -i cinema/mix.raw -c:v libx264 -preset veryfast -crf 15 -pix_fmt yuv420p -threads 5 -c:a aac -ar 48000 -b:a 160k -movflags +faststart src/sunset/opening.mp4
 ```
+
+## Opening day film
+
+For the extended cut, substitute speak.mjs, mix2.mjs, render2.mjs, cut2, mix2.raw and opening-day.mp4 in the commands above. Keep the short version as an archive.

@@ -43,7 +43,16 @@ async function register(width, email, name) {
     if (m.type() === "error") errors.push(m.text().slice(0, 200));
   });
   await p.goto(base);
-  await p.locator(".stage canvas").waitFor();
+  await p.locator(".sunHero").waitFor();
+  for (const dept of ["Sales", "Operations", "Marketing", "Content"]) {
+    await button(p, dept);
+    assert.ok(
+      (await p
+        .locator("#cast .sfportrait>span")
+        .filter({ hasText: dept })
+        .count()) >= 6,
+    );
+  }
   await p.waitForTimeout(900);
   await shot(p, "website");
   await link(p, "Register");
@@ -118,37 +127,31 @@ try {
     .locator("main")
     .getByRole("link", { name: /Play the game/ })
     .click();
-  await button(p, "Play free");
-  await button(p, "Full setup");
-  await button(p, "Continue");
-  await p.locator(".community summary").click();
-  await p.locator(".recruit").getByText("Alex Walker").waitFor();
-  await p.locator(".recruit button").click();
-  await p.locator(".recruit").getByText("Hired", { exact: true }).waitFor();
-  await p.locator('.recruit image[href$="/face"]').waitFor();
+  await button(p, "Sales →");
+  await button(p, "Pick recommended →");
+
+  await p.locator(".candidate").first().click();
+  await button(p, "Design character");
+  await p.getByLabel("Community characters").selectOption({ index: 1 });
+  await p.locator('.cv img[src$="/face"]').waitFor();
+  await button(p, "Hire now");
   await shot(p, "hired");
-  for (let i = 0; i < 4; i++) await button(p, "Continue");
-  await button(p, "Book venue");
-  await p.getByText("What should we tackle first?").waitFor();
+  await button(p, "Marketing →");
+  await button(p, "Pick recommended →");
+  await button(p, "Pick recommended →");
+  await button(p, "Book venue →");
+  await p.locator(".answer").first().waitFor();
   await p.reload();
-  await p.getByText("What should we tackle first?").waitFor();
-  await button(p, "Close");
-  await p.getByRole("button", { name: /Alex Walker/ }).click();
-  await p
-    .getByText(/Stage manager/)
-    .first()
-    .waitFor();
-  await p
-    .getByText(/Logistics/)
-    .first()
-    .waitFor();
-  await p.locator(".avatarModel canvas").last().waitFor();
-  await p.waitForTimeout(1400);
+  await p.locator(".answer").first().waitFor();
+  await button(p, "Team");
+  await button(p, "Operations · 1/3");
+  await p.getByText("Alex Walker", { exact: false }).first().waitFor();
+  await p.locator('img[src$="/face"]').first().waitFor();
   await shot(p, "staffFace");
   await p.goto(base + "/#account");
   await button(p, "Sign out");
   await p.goto(base + "/play/");
-  await p.getByRole("button", { name: "Play free", exact: true }).waitFor();
+  await p.getByText("Your character", { exact: true }).waitFor();
   await p.goto(base + "/#submit");
   await p.getByLabel("Display name").waitFor();
   await link(p, "Sign in");
@@ -163,10 +166,11 @@ try {
   await button(p, "Withdraw");
   await p.getByText(/No submissions yet/).waitFor();
   await p.goto(base + "/play/");
-  await p.getByText("What should we tackle first?").waitFor();
-  await button(p, "Close");
-  await p.getByRole("button", { name: /Alex Walker/ }).waitFor();
-  assert.equal(await p.locator('.roster image[href$="/face"]').count(), 0);
+  await p.locator(".answer").first().waitFor();
+  await button(p, "Team");
+  await button(p, "Operations · 1/3");
+  await p.getByText("Alex Walker", { exact: false }).first().waitFor();
+  assert.equal(await p.locator('img[src$="/face"]').count(), 0);
   assert.deepEqual(errors, []);
   console.log("Approved hiring, persistence, sign in and withdrawal OK");
 } catch (error) {

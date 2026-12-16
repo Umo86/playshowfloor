@@ -8,10 +8,10 @@ import sharp from "sharp";
 import { createApp } from "../server/app.mjs";
 import { openDatabase } from "../server/db.mjs";
 
-async function start(t) {
+async function start(t, billing) {
   const dir = mkdtempSync(join(tmpdir(), "sf-test-"));
   const db = openDatabase(dir);
-  const app = createApp({ db, secure: false });
+  const app = createApp({ db, secure: false, billing });
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(async () => {
@@ -31,7 +31,7 @@ async function start(t) {
       },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });
-  return { db, send };
+  return { db, send, base };
 }
 const player = {
   name: "Test lead",
@@ -236,4 +236,81 @@ test("Colleague consent, photo privacy, independent review, gameplay listing and
     (await send("characters/" + self.id + "/photo", { cookie })).status,
     404,
   );
+});
+
+test("Photo styling requires a separate paid receipt and consent. Signed events are idempotent and refunds remove access", async (t) => {
+  const { default: Stripe } = await import("stripe");
+  const env = {
+    PAYMENTS_ENABLED: "true",
+    STRIPE_SECRET_KEY: "sk_test_example",
+    STRIPE_WEBHOOK_SECRET: "whsec_example",
+    SITE_URL: "https://example.invalid",
+  };
+  const client = new Stripe(env.STRIPE_SECRET_KEY);
+  client.checkout.sessions.create = async (options) => {
+    assert.equal(options.line_items[0].price_data.unit_amount, 699);
+    assert.equal(options.line_items[0].price_data.currency, "gbp");
+    return { id: "cs_1", url: "https://example.invalid/checkout" };
+  };
+  const { db, send, base } = await start(t, { env, client });
+  const cookie = cookieOf(await send("register", { body: player }));
+  const get = async () => await (await send("access", { cookie })).json();
+  db.exec("INSERT INTO show_orders VALUES('fixture',1,'pro',1400,'fixture',1)");
+  assert.equal((await get()).pro, true);
+  assert.equal((await get()).photo, false);
+  assert.equal(
+    (await send("style", { cookie, body: { consent: true } })).status,
+    403,
+  );
+  assert.equal(
+    (await send("checkout", { cookie, body: { product: "photo", amount: 1 } }))
+      .status,
+    200,
+  );
+  const webhook = async (type, object, valid = true) => {
+    const payload = JSON.stringify({ type, data: { object } });
+    const signature = client.webhooks.generateTestHeaderString({
+      payload,
+      secret: env.STRIPE_WEBHOOK_SECRET,
+    });
+    return fetch(base + "/api/payments/webhook", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Stripe-Signature": valid ? signature : "invalid",
+      },
+      body: payload,
+    });
+  };
+  const paid = {
+    id: "cs_1",
+    mode: "payment",
+    currency: "gbp",
+    amount_total: 699,
+    client_reference_id: "1",
+    payment_intent: "pi_1",
+    payment_status: "paid",
+  };
+  const evt = "checkout.session.completed";
+  assert.equal((await webhook(evt, paid, false)).status, 400);
+  await webhook(evt, { ...paid, amount_total: 10 });
+  assert.equal((await get()).photo, false);
+  for (let i = 0; i < 2; i++)
+    assert.equal((await webhook(evt, paid)).status, 200);
+  assert.equal((await get()).photo, true);
+  const fixture = await sharp({
+    create: { width: 180, height: 180, channels: 3, background: "#DE5566" },
+  })
+    .png()
+    .toBuffer();
+  const image = "data:image/png;base64," + fixture.toString("base64");
+  assert.equal((await send("style", { cookie, body: { image } })).status, 400);
+  const styled = await (
+    await send("style", { cookie, body: { image, consent: true } })
+  ).json();
+  assert.match(styled.image, /^data:image\/jpeg;base64,/);
+  await webhook("charge.refunded", { refunded: true, payment_intent: "pi_1" });
+  await webhook(evt, paid);
+  assert.equal((await get()).photo, false);
+  assert.equal((await get()).pro, true);
 });

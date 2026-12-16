@@ -1,3 +1,4 @@
+import { commerce } from "./commerce.mjs";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
@@ -58,6 +59,7 @@ async function portrait(input) {
 }
 export function createApp({
   db = openDatabase(),
+  billing = {},
   secure = process.env.NODE_ENV === "production",
 } = {}) {
   const app = express();
@@ -155,6 +157,17 @@ export function createApp({
     });
   }
   const small = express.json({ limit: "12kb" });
+  commerce({
+    app,
+    api,
+    logged,
+    small,
+    db,
+    fail,
+    portrait,
+    uploadLimit,
+    ...billing,
+  });
   api.get("/session", (req, res) => res.json({ player: req.player ?? null }));
   api.post(["/register", "/login"], authLimit, small, async (req, res) => {
     const body = req.body ?? {};
@@ -241,7 +254,7 @@ export function createApp({
         fail("Choose yourself or a colleague.");
       const name = text(body.name, 60, "the character name"),
         title = text(body.title, 72, "the job title");
-      if (![0, 1, 2].includes(body.department)) fail("Select a department.");
+      if (![0, 1, 2, 3].includes(body.department)) fail("Select a department.");
       if (!Number.isInteger(body.avatar) || body.avatar < 0 || body.avatar > 5)
         fail("Choose a portrait.");
       if (
