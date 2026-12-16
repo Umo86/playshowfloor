@@ -16,6 +16,7 @@ import {
   phases,
 } from "./simulation";
 import { Pulse, Impact, CheckIn, Satisfaction, Support } from "./StaffMoment";
+import { CloseNotice, Daily, LiveBudget, DayCard } from "./Daily";
 import { Practice } from "./Practice";
 import film from "./opening-day.mp4";
 import "./style.css";
@@ -422,8 +423,8 @@ function Setup({
                 </p>
               </details>
               <small>
-                Career · 1 real hour per day · {g.planning + g.days + 4} hours
-                to results at normal speed.{" "}
+                Career · 5 minutes per day · {(g.planning + g.days + 4) * 5}{" "}
+                minutes to results at normal speed.{" "}
                 {g.history.length
                   ? "Keep your returning exhibitors."
                   : "Eight confirmed stands and an opening sponsor slot included."}
@@ -677,7 +678,8 @@ function Money({ g }: { g: Career }) {
         CEO £0 · Julie £68,000/year · All wages {money(S.weeksalary(g))}/week.
         The forecast includes remaining payroll, operating costs, unbooked
         service allowances, agency cover, estimated visitor income and likely
-        future stand sales.
+        future stand sales. Live offers are valued at full price. Discounting
+        reduces forecast profit. A booking collects a 30% deposit.
       </p>
       <div className="accountLine">
         <b>Item</b>
@@ -727,6 +729,12 @@ function Results({ g, change }: { g: Career; change: Change }) {
             </b>
           </div>
         </div>
+        {g.reports[0] && (
+          <details>
+            <summary>Final day report</summary>
+            <DayCard r={g.reports[0]} />
+          </details>
+        )}
         <h2>From the floor</h2>
         {firms.slice(0, 3).map((s, i) => (
           <p key={i}>
@@ -870,7 +878,7 @@ export function Sunset({ legacy }: { legacy: () => void }) {
               )
                 p.community = 0;
           }
-          a.paused = a.step === 6;
+          if (a.step < 6) a.paused = false;
           ref.current = a;
           setGame(a);
         } else reset(rights.pro);
@@ -893,12 +901,16 @@ export function Sunset({ legacy }: { legacy: () => void }) {
       if (document.hidden || !ref.current || ref.current.call) return;
       let a = { ...ref.current },
         delta = access.pro ? speed : 1;
-      if (a.seconds + delta >= 150) a = structuredClone(a);
+      if (
+        Math.floor((a.seconds + delta * 4) / 37.5) !==
+        Math.floor(a.seconds / 37.5)
+      )
+        a = structuredClone(a);
       S.advance(a, delta, access.pro);
       if (a.call || a.phase !== ref.current.phase) tab("");
       ref.current = a;
       setGame(a);
-      if (a.seconds % 10 === 0 || a.call) save(a);
+      if (a.seconds % 10 === 0 || a.call || a.seconds < delta * 4) save(a);
     }, 1000);
     const flush = () => {
       if (ref.current) save(ref.current);
@@ -1015,6 +1027,7 @@ export function Sunset({ legacy }: { legacy: () => void }) {
         <Results g={g} change={change} />
       ) : (
         <>
+          <CloseNotice g={g} />
           <header className="sfbar">
             <button className="sflogo" onClick={() => tab("Settings")}>
               SHOW FLOOR
@@ -1036,7 +1049,9 @@ export function Sunset({ legacy }: { legacy: () => void }) {
             </div>
             <Satisfaction g={g} />
             <button onClick={() => tab("Money")}>
-              <small>Forecast profit</small>
+              <small>
+                {t.forecast < 0 ? "Forecast loss" : "Forecast profit"}
+              </small>
               <b className={t.forecast < 0 ? "negative" : ""}>
                 {money(t.forecast)}
               </b>
@@ -1048,21 +1063,28 @@ export function Sunset({ legacy }: { legacy: () => void }) {
           </header>
           <div className="sfscene">
             {g.phase > 0 && <ShowHall g={g} />}
-            <div className="sfcontext">
-              <small>
-                {S.halls[g.hall]} · {g.date}
-              </small>
-              <strong>
-                {g.phase
-                  ? phases[g.phase]
-                  : "Goal · profit and 75% satisfaction"}
-              </strong>
-              <span>
-                {S.sold(g).length} / {plans.length} stands ·{" "}
-                {g.visitors
-                  ? g.visitors + " checked in"
-                  : g.registrations + " registered"}
-              </span>
+            <div className="liveRow">
+              <div className="sfcontext">
+                <small>
+                  {S.halls[g.hall]} · {g.date}
+                </small>
+                <strong>
+                  {g.phase
+                    ? phases[g.phase]
+                    : t.forecast < 0
+                      ? "At risk · " + money(-t.forecast) + " below break-even"
+                      : "Goal · profit and 75% satisfaction"}
+                </strong>
+                <span>
+                  {S.sold(g).length} / {plans.length} stands ·{" "}
+                  {g.visitors
+                    ? g.visitors + " checked in"
+                    : g.registrations + " registered"}
+                </span>
+              </div>
+              {!call && g.call !== "film" && (
+                <LiveBudget g={g} open={() => tab("Daily report")} />
+              )}
             </div>
             {g.call === "film" || preview ? (
               <Film done={complete} />
@@ -1130,7 +1152,9 @@ export function Sunset({ legacy }: { legacy: () => void }) {
                     ? "The latest"
                     : "Julie Bennett / Event Director"}
                 </small>
-                <h3>{g.feed[0]}</h3>
+                <h3 aria-live="polite" key={g.feed[0]} className="latestMove">
+                  {g.feed[0]}
+                </h3>
                 <div className="sftools">
                   {!g.phase && waiting && (
                     <button
@@ -1177,13 +1201,16 @@ export function Sunset({ legacy }: { legacy: () => void }) {
               <h2>{page}</h2>
               <button onClick={close}>Close</button>
             </div>
-            {page === "More" ? (
+            {page === "Daily report" ? (
+              <Daily g={g} change={change} />
+            ) : page === "More" ? (
               <div className="sftools">
                 <button className="sfprimary" onClick={() => tab("Practice")}>
                   Try a quick show →
                 </button>
                 {[
                   "Floor plan",
+                  "Daily report",
                   "Suppliers",
                   "Programme",
                   "Money",
@@ -1248,9 +1275,9 @@ export function Sunset({ legacy }: { legacy: () => void }) {
               <>
                 <h3>{g.ceo.name} · CEO · £0 salary</h3>
                 <p>
-                  One real hour per day. Sales continues while you edit the
-                  floor plan. Meetings and other menus pause the clock. The game
-                  saves on this device.
+                  Five active minutes per working day. Sales continues while you
+                  edit the floor plan. Meetings and other menus pause the clock.
+                  The game saves on this device.
                 </p>
                 <div className="sftools">
                   <button

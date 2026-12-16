@@ -13,7 +13,7 @@ You’re the CEO of an exhibition. Hire a team, sell space and decide what to do
 
 Aim for a profit and at least 75% satisfaction for both the team and exhibitors. Forecast changes appear alongside decisions. Open **Improve satisfaction** at the table for recovery and exhibitor packages. See the [team and exhibitor design prompt](docs/ShowFloor/TEAM_AND_EXHIBITORS.md).
 
-The career runs for one simulated day per real hour of active play. Meetings pause time. Free starts with £500,000. Pro starts new careers with £750,000, includes additional commercial deals and can advance to the next decision. Photo styling is a separate £6.99 purchase on the website. The preview uses an image filter with ink contours and sunset colours. It does not generate a new painted likeness.
+The career runs for one simulated day per five active minutes. The trading day runs from 09:00 to 17:00, then night passes automatically. Select the countdown to control Marketing or open More → Daily report. See the last 14 closes. The forecast includes each held offer at full price until resolved. On £8,400 a 10% concession cuts the forecast by £840. A bad edition can lose money. Meetings pause time. Free starts with £500,000. Pro starts new careers with £750,000, includes additional commercial deals and can advance to the next decision. Photo styling is a separate £6.99 purchase on the website. The preview uses an image filter with ink contours and sunset colours. It does not generate a new painted likeness.
 
 ## Run locally
 

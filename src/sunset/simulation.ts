@@ -249,6 +249,17 @@ export type RecordYear = {
 export function freshCareer(pro = false, seed = 123) {
   return {
     version: 31,
+    reports: [] as DayReport[],
+    adBudget: 800,
+    adSpent: 0,
+    dayStart: {
+      revenue: 0,
+      costs: 0,
+      balance: pro ? 750000 : 500000,
+      sold: 0,
+      visitors: 0,
+      registrations: 0,
+    },
     seed,
     step: 0,
     ceo: character(-1),
@@ -337,6 +348,13 @@ export function totals(g: Career) {
             1,
         ) * daily(g);
   const saleCapacity = capacity(g, 0);
+  // Only the remaining working hours can generate new leads. A live offer is
+  // already in the quote book, so discounting it reduces expected margin.
+  const hoursLeft = Math.max(
+    0,
+    (g.planning - g.day) * 8 + Math.max(0, 17 - g.hour),
+  );
+  const share = Math.min(1, hoursLeft / Math.max(1, available(g).length));
   let floor = g.phase
     ? 0
     : g.plan
@@ -348,7 +366,10 @@ export function totals(g: Career) {
           (v, s) =>
             v +
             (price(s) - cost(s)) *
-              Math.min(0.84, saleCapacity * 0.45 * Math.min(1, 370 / s.rate)),
+              (s.status === "held"
+                ? 1
+                : share *
+                  Math.min(0.92, saleCapacity * 0.69 * (350 / s.rate) ** 2)),
           0,
         );
   const daysLeft = Math.max(
@@ -385,6 +406,10 @@ export function totals(g: Career) {
       ? 0
       : Math.round(g.visitors + g.registrations * turnout * remaining) *
         g.ticket;
+  const advertising = g.phase
+    ? 0
+    : Math.max(0, g.planning - g.day) * g.adBudget +
+      Math.max(0, g.adBudget - g.adSpent);
   let services = g.booked.length ? 0 : packages.reduce((a, b) => a + b[1], 0);
   return {
     revenue: cash(revenue),
@@ -398,6 +423,7 @@ export function totals(g: Career) {
         tickets -
         future -
         agency -
+        advertising -
         (g.phase === 4 ? 0 : services),
     ),
   };
@@ -692,7 +718,8 @@ export function launch(g: Career) {
   if (!g.history.length) {
     g.plan = layout(g.size, g.rate);
     g.seq = g.plan.length + 1;
-    for (let s of available(g).slice(1, 9)) book(g, s);
+    for (let s of available(g).slice(1, 9))
+      book(g, s, Math.min(1, 350 / s.rate));
   }
   for (let s of sold(g))
     if (g.history.length)
@@ -733,7 +760,7 @@ export function questions(g: Career): Record<string, Call> {
         g.target +
         ". Shall I take the deal or push for full price?",
       [
-        ["Close at 90% · " + money(cash(v * 0.9)), 0, 1],
+        ["Close at 90% · " + money(cash(v * 0.9)), 0, 0],
         ["Hold firm · risk losing the buyer", 0, 0],
         ["Release it back to Sales", 0, 0],
       ],
@@ -743,9 +770,9 @@ export function questions(g: Career): Record<string, Call> {
       "Bring in the buyers",
       "I can get purchasing directors in before the crowds. Do we host them or put the budget into registrations?",
       [
-        ["Host breakfast · 430 guests", 3400, 5, 430],
-        ["Run a campaign · 970 leads", 3000, 1, 970],
-        ["Use our own mailing list", 0, 0, 140],
+        ["Host breakfast · £800/day ads", 3400, 5, 430],
+        ["Run a campaign · £1,600/day ads", 3000, 1, 970],
+        ["Use our mailing list · stop ads", 0, 0, 140],
       ],
     ],
     stage: [
@@ -1168,6 +1195,10 @@ export function resolve(g: Career, key: string, n: number) {
       " · " +
       money(value);
   }
+  if (key === "breakfast") {
+    g.adBudget = [800, 1600, 0][n];
+    result += " · Marketing " + money(g.adBudget) + "/day";
+  }
   if (key === "clash") team(g).forEach((m) => adjust(m, 4, n === 2 ? 5 : -3));
   if (key === "training" && p) adjust(p, 3, n ? 4 : 9);
   if (key === "aisle") g.heat += n === 0 ? 10 : 4;
@@ -1334,9 +1365,6 @@ function hour(g: Career) {
       else if (s.rate > 405)
         log(g, "S" + s.id + " missed a lead. Review your price.");
     }
-    g.registrations += Math.round(
-      (capacity(g, 2) * 92 + capacity(g, 3) * 42) * Math.min(1, 6 / g.planning),
-    );
   }
   if (g.phase === 2 && work) {
     let demand = Math.round(
@@ -1349,7 +1377,7 @@ function hour(g: Career) {
     g.visitors += Math.max(0, Math.round(demand / (8 * g.days)));
   }
   if (g.hour === 24) g.hour = 0;
-  if (g.hour === 9) closeDay(g);
+  if (g.hour === 9) finishDay(g);
   if (g.phase === 4 || g.call) return;
   if (!g.phase && g.day === 2 && g.hour === 11) ask(g, "leave");
   else if (!g.phase && g.day === 3 && g.hour === 12) ask(g, "withdrawal");
@@ -1386,14 +1414,28 @@ export function advance(g: Career, seconds: number, pro: boolean, skip = 0) {
   let phase = g.phase;
   let remaining = skip
     ? Math.max(0, skip * 150 - g.seconds)
-    : Math.min(seconds, pro ? 3600 : 1);
+    : 4 * Math.min(seconds, pro ? 3600 : 1);
   while (remaining > 0 && !g.call && phase === g.phase) {
     let chunk = Math.min(remaining, 150 - g.seconds);
+    for (const minute of [15, 30, 45]) {
+      const trigger = minute * 2.5;
+      if (g.seconds < trigger && g.seconds + chunk >= trigger)
+        activity(g, minute);
+    }
     g.seconds += chunk;
     remaining -= chunk;
     if (g.seconds >= 150) {
       g.seconds = 0;
       hour(g);
+      if (!skip && g.hour === 17)
+        for (
+          let overnight = 0;
+          overnight < 16 && !g.call && g.phase === phase;
+          overnight++
+        )
+          hour(g);
+      if (!skip && g.call && remaining > 0 && remaining < 4)
+        g.seconds = remaining;
     }
   }
 }
@@ -1445,6 +1487,7 @@ export function nextSeason(g: Career, keep: boolean) {
       ? { ...s, status: "sold" as const }
       : { ...s, firm: "", price: 0, status: "available" as const },
   );
+  next.dayStart.balance = next.capital;
   Object.assign(g, next);
 }
 export function parseCareer(data: string): Career {
@@ -1510,6 +1553,28 @@ export function parseCareer(data: string): Career {
     (g.call && g.call !== "film" && !Object.hasOwn(questions(g), g.call))
   )
     throw Error("Invalid edition");
+  if (!Array.isArray(g.reports)) {
+    g.reports = [];
+    g.adBudget = 800;
+    g.adSpent = 0;
+    g.dayStart = {
+      ...totals(g),
+      sold: sold(g).length,
+      visitors: g.visitors,
+      registrations: g.registrations,
+    };
+  }
+  if (
+    ![0, 400, 800, 1600].includes(g.adBudget) ||
+    !Number.isSafeInteger(g.adSpent) ||
+    g.adSpent < 0 ||
+    g.adSpent > 1600 ||
+    !g.dayStart ||
+    g.reports.some(
+      (r) => !r || typeof r.watch !== "string" || typeof r.label !== "string",
+    )
+  )
+    throw Error("Invalid day report");
   return g;
 }
 
@@ -1555,12 +1620,12 @@ export function rehearsal(source: Career) {
   post(g, "practice-pay", "Team and office costs for the show", -daily(g) * 11);
   return g;
 }
-export function playPractice(g: Career, n: number) {
+export function playPractice(g: Career, n: number, preview = false) {
   const i = practiceCalls.indexOf(g.call === "sponsor" ? "film" : g.call);
   if (i < 0 || !resolve(g, g.call, n)) return false;
   if (i === 1 && n === 0) post(g, "practice-cover", "Sick cover", -540);
   const message = g.feed[0];
-  if (i < 4) {
+  if (i > 0 && i < 4) {
     const extra = Math.max(
       1,
       Math.round(1.8 + Math.min(1.8, capacity(g, 0)) + (g.quality - 65) * 0.08),
@@ -1576,6 +1641,7 @@ export function playPractice(g: Career, n: number) {
       p.reason = "";
       p.cover = false;
     }
+  if (preview && next) return true;
   if (next) ask(g, next);
   if (!g.call) {
     g.visitors = Math.round(
@@ -1618,13 +1684,16 @@ export function projection(g: Career, practice = false) {
       g.registrations *
         Math.min(1, 0.33 + g.quality * 0.005 + capacity(g, 1) * 0.045),
     ) * g.ticket;
-  return cash(t.profit - services + tickets);
+  const offered = g.plan
+    .filter((s) => s.status === "held")
+    .reduce((sum, s) => sum + price(s) - cost(s), 0);
+  return cash(t.profit - services + tickets + offered);
 }
 export function forecastChoice(g: Career, n: number, practice = false) {
   // A copy keeps the real decision, payments and random stream untouched.
   const estimate = (option: number) => {
     const a = structuredClone(g);
-    if (practice) playPractice(a, option);
+    if (practice) playPractice(a, option, true);
     else resolve(a, g.call, option);
     return projection(a, practice);
   };
@@ -1697,7 +1766,7 @@ export function invest(g: Career, kind: "team" | "exhibitors") {
 }
 export function impact(g: Career, n: number, practice = false) {
   const a = structuredClone(g);
-  if (practice) playPractice(a, n);
+  if (practice) playPractice(a, n, true);
   else resolve(a, g.call, n);
   const after = satisfaction(a),
     before = satisfaction(g);
@@ -1710,4 +1779,166 @@ export function impact(g: Career, n: number, practice = false) {
         : projection(a, practice)) - projection(g, practice),
     ),
   };
+}
+
+export type DayReport = {
+  label: string;
+  revenue: number;
+  spent: number;
+  net: number;
+  cash: number;
+  stands: number;
+  visits: number;
+  marketing: number;
+  registrations: number;
+  forecast: number;
+  watch: string;
+  team: number;
+  exhibitors: number;
+};
+export function tradingDay(g: Career) {
+  return (
+    g.day +
+    (g.phase > 0 ? g.planning : 0) +
+    (g.phase > 1 ? 3 : 0) +
+    (g.phase > 2 ? g.days : 0)
+  );
+}
+export function dailyReport(g: Career, label: string): DayReport {
+  const today = totals(g),
+    last = g.dayStart;
+  const revenue = cash(today.revenue - last.revenue),
+    spent = cash(today.costs - last.costs);
+  const score = satisfaction(g),
+    absent = team(g).find((p) => p.away && !p.cover);
+  const tired = team(g)
+    .filter((p) => !p.away)
+    .sort((a, b) => readiness(a) - readiness(b))[0];
+  const watch =
+    g.phase === 4
+      ? "Check renewals before booking the next edition."
+      : absent
+        ? absent.name + " is away without cover. Arrange help in Team."
+        : tired && readiness(tired) < 60
+          ? tired.name + " needs a break. Check their energy in Team."
+          : score.staff < 75
+            ? "Team satisfaction is below 75%. Consider the recovery budget."
+            : score.exhibitors < 75
+              ? "Exhibitor satisfaction is below 75%. Improve buyer turnout or fund the help desk."
+              : today.forecast < 0
+                ? "A loss is forecast. Check your stand prices and campaign spend."
+                : !g.phase && available(g).length
+                  ? "Review unsold stands and set tomorrow’s marketing budget."
+                  : "Keep an eye on staffing and supplier cover.";
+  return {
+    label,
+    revenue,
+    spent,
+    net: cash(revenue - spent),
+    cash: cash(today.balance - last.balance),
+    stands: sold(g).length - last.sold,
+    visits: g.visitors - last.visitors,
+    marketing: g.adSpent,
+    registrations: g.registrations - last.registrations,
+    forecast: today.forecast,
+    watch,
+    team: score.staff,
+    exhibitors: score.exhibitors,
+  };
+}
+function finishDay(g: Career) {
+  const label = phases[g.phase] + " · Day " + g.day;
+  closeDay(g);
+  const report = dailyReport(g, label);
+  g.reports = [report, ...g.reports].slice(0, 14);
+  g.dayStart = {
+    ...totals(g),
+    sold: sold(g).length,
+    visitors: g.visitors,
+    registrations: g.registrations,
+  };
+  g.adSpent = 0;
+  log(g, label + " closed · " + money(report.net) + " net. " + report.watch);
+}
+function activity(g: Career, minute: number) {
+  if (g.hour < 9 || g.hour >= 17) return;
+  if (g.phase === 0) {
+    const work = g.day % 7 !== 6 && g.day % 7 !== 0;
+    if (minute === 15) {
+      const capacityNow = capacity(g, 2);
+      const amount = Math.max(
+        0,
+        Math.min(g.adBudget - g.adSpent, Math.ceil(g.adBudget / 8)),
+      );
+      const spend =
+        amount && capacityNow > 0 && totals(g).balance >= amount ? amount : 0;
+      const signups = Math.round(
+        capacityNow *
+          ((work ? 10 : 3) + Math.sqrt(spend) * 6) *
+          Math.min(1, 6 / g.planning),
+      );
+      if (
+        spend &&
+        post(g, "ads" + g.elapsed, "Marketing · visitor campaign", -spend)
+      )
+        g.adSpent += spend;
+      g.registrations += signups;
+      log(
+        g,
+        "Marketing · " +
+          (spend ? money(spend) + " spent" : "Organic reach") +
+          " · " +
+          signups +
+          " new registrations.",
+      );
+    } else if (minute === 30) {
+      const leads = Math.round(
+        capacity(g, 3) * (work ? 23 : 6) * Math.min(1, 6 / g.planning),
+      );
+      g.registrations += leads;
+      log(g, "Content · " + leads + " sign-ups from the speaker programme.");
+    } else {
+      const slots = available(g).length;
+      log(
+        g,
+        !work
+          ? "Weekend · online bookings are open. Sales returns on Monday."
+          : slots
+            ? "Sales · " +
+              (capacity(g, 0)
+                ? "Following up leads for " + slots + " available stands."
+                : "No sales cover. Check the team.")
+            : "Sales · All published stands have been taken.",
+      );
+    }
+  } else if (g.phase === 2)
+    log(
+      g,
+      "Show floor · " +
+        g.visitors +
+        " visitors checked in · " +
+        satisfaction(g).exhibitors +
+        "% exhibitor satisfaction.",
+    );
+  else
+    log(
+      g,
+      "Operations · " +
+        (g.phase === 1 ? "Build-up" : "Breakdown") +
+        " · " +
+        team(g).filter((p) => !p.away || p.cover).length +
+        " staffed positions.",
+    );
+}
+export function setMarketing(g: Career, limit: number) {
+  if (g.phase || ![0, 400, 800, 1600].includes(limit)) return;
+  g.adBudget = limit;
+  log(
+    g,
+    "Marketing budget · " +
+      money(limit) +
+      " a day. Already spent today · " +
+      money(g.adSpent) +
+      ".",
+  );
 }

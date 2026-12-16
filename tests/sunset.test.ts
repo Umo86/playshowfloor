@@ -40,15 +40,15 @@ test("Mandatory meetings, sales, hourly care and the free clock", () => {
   p.levels[0] = 99;
   assert.ok(S.action(g, 0, 0));
   assert.ok(!S.action(g, 0, 1));
-  for (let i = 0; i < 150; i++) S.advance(g, 1, false);
+  for (let i = 0; i < 38; i++) S.advance(g, 1, false);
   assert.equal(p.levels[0], 99);
   assert.ok(S.action(g, 0, 1));
   const stress = p.levels[4],
     focus = p.levels[2];
-  for (let i = 150; i < 3600; i++) {
+  for (let i = 38; i < 300; i++) {
     if (g.call) S.resolve(g, g.call, 0);
     S.advance(g, 1, false);
-    if (i === 299) {
+    if (i === 74) {
       assert.equal(p.levels[4], stress - 1);
       assert.equal(p.levels[2], focus - 1);
     }
@@ -189,10 +189,60 @@ test("Satisfaction packages trade margin for happier staff and higher renewal od
   );
 });
 
-test("A held plot stays in forecast inventory until the buyer decides", () => {
+test("Discounted deals reduce quote forecast, post just the deposit and can end in a loss", () => {
   const g = start();
   const before = S.totals(g);
-  assert.equal(S.forecastChoice(g, 2), before.forecast);
-  S.resolve(g, "corner", 2);
-  assert.deepEqual(S.totals(g), before);
+  assert.equal(S.forecastChoice(g, 0), before.forecast - 840);
+  assert.ok(S.forecastChoice(g, 2) < before.forecast);
+  S.resolve(g, "corner", 0);
+  assert.equal(S.totals(g).forecast, before.forecast - 840);
+  assert.equal(S.totals(g).balance - before.balance, 7560 * 0.3 - 520);
+  const practice = S.rehearsal(g);
+  assert.equal(S.impact(practice, 0, true).profit, -840);
+  const loss = S.freshCareer();
+  for (const id of [0, 6, 12, 18]) S.hire(loss, id);
+  loss.rate = 25;
+  loss.ticket = 0;
+  loss.step = 5;
+  S.launch(loss);
+  assert.ok(S.totals(loss).forecast < 0);
+  for (let n = 0; n < 90 && loss.phase < 4; n++) {
+    if (loss.call === "film") S.showtime(loss);
+    else if (loss.call)
+      S.resolve(loss, loss.call, loss.call === "sponsor" ? 2 : 0);
+    else S.advance(loss, 0, true, 9000);
+  }
+  assert.equal(loss.phase, 4);
+  assert.ok(S.totals(loss).profit < 0);
+  S.nextSeason(loss, false);
+  assert.equal(loss.step, 5);
+});
+
+test("Five active minutes deliver a daily report and marketing respects CEO spending limits", () => {
+  const g = start();
+  S.resolve(g, g.call, 0);
+  const organic = structuredClone(g);
+  S.setMarketing(organic, 0);
+  for (const run of [g, organic]) {
+    for (let second = 1; second <= 300; second++) {
+      if (run.call) S.resolve(run, run.call, 0);
+      S.advance(run, 1, false);
+      if (second === 299) assert.equal(run.day, 1);
+    }
+    assert.equal(run.day, 2);
+    assert.equal(run.hour, 9);
+    assert.equal(run.reports.length, 1);
+    const report = run.reports[0],
+      t = S.totals(run);
+    assert.equal(report.spent, t.costs);
+    assert.equal(report.revenue, t.revenue);
+    assert.equal(report.net, t.profit);
+    assert.ok(report.watch.length > 10);
+    assert.equal(run.adSpent, 0);
+    assert.deepEqual(S.parseCareer(JSON.stringify(run)).reports, run.reports);
+  }
+  assert.equal(g.reports[0].marketing, 800);
+  assert.equal(organic.reports[0].marketing, 0);
+  assert.ok(g.registrations > organic.registrations);
+  assert.ok(g.reports[0].spent > organic.reports[0].spent);
 });

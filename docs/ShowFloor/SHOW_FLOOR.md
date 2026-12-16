@@ -1,10 +1,12 @@
 # Show Floor | Master game build prompt
 
-**Design version 3.3 • Sunset Quay • PlayShowFloor.com**
+**Design version 3.4 • Sunset Quay • PlayShowFloor.com**
 
 **Use this file as the standing brief for every build, redesign, code review and playtest.** It stands on its own. When the nine PNGs are available, use them as visual targets. This document describes the finished game, not the current implementation status.
 
 ## Current gameplay priority
+
+Run a five-minute day. Sales works published stands, Marketing spends an adjustable daily budget and Content brings in registrations. Show a running day countdown. At close report contract revenue, spending, net result, cash movement, new stands, visits and risks. Show the last 14 reports. Count an active quote at its full amount when forecasting. A discounted sale lowers margin by the discount, and a refusal puts the stand back into probability-weighted inventory. Allow a real loss.
 
 Follow [the people and profit brief](TEAM_AND_EXHIBITORS.md) when designing new questions and balancing the economy. The goal is to finish in profit while keeping team and exhibitor satisfaction at or above 75% each. The decision card shows the employee, current condition, estimated profit movement and changes to both groups. A stressed or exhausted worker delivers less. Paid help can protect capacity and improve renewals. Present one optional check-in between decisions. Keep the table clear and reports secondary.
 
@@ -21,7 +23,7 @@ Act as the lead game designer, gameplay engineer, art director and QA lead. Buil
 - The CEO builds the team across **Sales, Operations, Marketing and Content**. Each department has exactly **six candidate identities** and **three permanent team slots**. That means 24 candidates and up to 12 departmental hires. Julie and the CEO are separate from those limits. See section 4. Every recruit has believable strengths, limitations and an ongoing cost. People are the main source of stories.
 - The simplest useful screen answers three questions. What is happening? What could it cost or earn? What can I do now? Give routine work to staff. Keep the current decision and its consequence visible.
 - All players can create a CEO, choose a team, edit a floor plan, sell stands, run the event, see the accounts and carry on. Free has no fast-forward. Pro adds speed, more starting capital and extra commercial opportunities. Photo styling is a separate one-time £6.99 unlock available with either edition.
-- One in-game day takes **one real hour** at normal speed. Spring and Autumn editions continue indefinitely. A bad year creates a recovery challenge.
+- One in-game day takes **five active minutes** at normal speed. Spring and Autumn editions continue indefinitely. A bad year creates a recovery challenge.
 - Use fictional venues, sponsors, exhibitors, contractors and brands. Use familiar English names for fictional people, with varied appearances and personalities. Real cities are fine. Never imply real endorsement.
 - The three Sunset Quay designs below supersede the earlier toy-like office and corporate photo directions. Build an original, adult, dramatic illustrated game.
 
@@ -190,7 +192,7 @@ Only one active intervention per person. Quick actions resolve **once at the nex
 
 Default to a living office or the venue appropriate to the phase. Keep show name, edition, time to doors, available cash and forecast profit visible. Put one live objective and Julie's current message in easy reach. Use **Team**, **Floor**, **Programme** and **Money** for detail. Tap a person or stand to inspect it. A short activity feed explains sales, changed costs, staffing and results. Batch routine updates. Do not make the CEO approve every sale.
 
-At normal speed one game day is 3,600 real seconds. A clock hour is 150 real seconds. In planning, work normally runs 09:00–17:00 Monday through Friday. Off-hours can process rest, registrations and inbound leads. On site, use shift schedules. Show both the simulated due time and real waiting time. Allow pause, save and resume. Free players can plan, recruit, negotiate, place stands and respond while the clock runs. Avoid a mandatory idle start.
+At normal speed one game day is 300 active seconds. A working hour is 37.5 seconds. Resolve the overnight interval automatically. In planning, work normally runs 09:00–17:00 Monday through Friday. Off-hours can process rest, registrations and inbound leads. On site, use shift schedules. Show both the simulated due time and real waiting time. Allow pause, save and resume. Free players can plan, recruit, negotiate, place stands and respond while the clock runs. Avoid a mandatory idle start.
 
 For a new casual career, playtest a short, pre-booked opening edition beginning five working days before build-up with honest opening balances, some space already contracted and room to change the outcome. Preserve legacy long calendars. Offer full planning calendars for players who want to start earlier, including the existing 52-week launch and 26-week repeat seasons. Clearly disclose duration before selection. Do not silently accelerate Free. If catch-up is enabled, count only elapsed real time once, stop at the first unresolved decision and explain what happened. No unattended loss through a mandatory question. Paid fast-forward follows the same ordered simulation steps and stops for consequential calls, cash shortfalls and phase transitions.
 
@@ -339,7 +341,7 @@ Provide a matching landing page, Play, registration, sign-in, account, recovery,
 - [ ] All 24 initial profiles have exactly five whole numbers in range summing to 100. Sliders, locks, presets, undo, training, save migration and invalid imports preserve the budget. Nobody displays two condition readings of 100.
 - [ ] Tea, chat and recognition resolve once at the correct hour. Clicks, reloads, offline catch-up and fast-forward cannot repeat them. Leave, cover, payroll and return dates work across editions.
 - [ ] CEO payroll is zero, Julie is paid once and annual rates reconcile against actual time. A duplicate invoice, refund, renewal, sponsor payment or action cannot settle twice.
-- [ ] One day takes 3,600 seconds at 1×. Free cannot skip. Paid can skip without bypassing decisions. Identical inputs and seeds yield identical results at the same simulated time.
+- [ ] One day takes 300 active seconds at 1×. Free cannot skip. Paid can skip without bypassing decisions. Identical inputs and seeds yield identical results at the same simulated time.
 - [ ] Both editions offer the manual editor. Only a player with the separate photo unlock can request styling. Pro alone does not grant it. Try a valid consenting test photo, invalid file, denied camera, failure, retry, discard, approval and deletion. Declining never damages the previous character.
 - [ ] Resize and reprice a stand during other sales. Verify a confirmed stand cannot be sold twice. Test a withdrawal, lease expansion, route problem, contractor delay, side event and speaker cancellation.
 - [ ] Play all three sponsor fixture outcomes. Reconcile cash, revenue, costs, profit, testimonials and rebooking consequences. Verify a quieter show looks and feels quieter.
@@ -356,4 +358,4 @@ For a future build, give the coding tool this instruction.
 
 > Read SHOW_FLOOR.md before editing. Treat its locked rules, roster and straight-on reference art as the design baseline. Inspect the existing implementation and identify gaps relevant to my request. Implement the requested scope end to end, preserve working saves and features, run the applicable acceptance checks and show what changed. Keep proposed balancing numbers configurable. If I change a rule, update the brief, data and tests together. Do not silently replace the art direction, change the player’s role or expand the team size.
 
-**Revision 3.3.** The CEO makes decisions at the boardroom table, with the requesting worker pictured beside each question. Preserve the departmental artwork and use the same style for CEO creation. The opening film plays when the doors open, after build-up. It leads into the sponsor decision, the opening announcement and the live show. The closing report shows money earned, exhibitor reactions and a choice of renewals for the next edition.
+**Revision 3.4.** The CEO makes decisions at the boardroom table, with the requesting worker pictured beside each question. Preserve the departmental artwork and use the same style for CEO creation. The opening film plays when the doors open, after build-up. It leads into the sponsor decision, the opening announcement and the live show. The closing report shows money earned, exhibitor reactions and a choice of renewals for the next edition.

@@ -70,6 +70,14 @@ Use a seeded event queue. Rotate routine proposals, sickness, recovery, parental
 
 Distinguish available cash, projected profit and final profit. Estimate profit using signed income, likely unsold inventory and expected attendance less incurred costs, future payroll, agency cover, operating costs and unbooked supplier allowances. A deposit is part of a contract. Never count it twice. Use a read-only copy when comparing options. Hide the actual random draw on risky deals. Use a weighted estimate. Recalculate after the choice. Charge supplier deposits, wages, raises and temporary cover exactly once. The unpaid CEO costs zero.
 
-At normal speed 3,600 active seconds equal one career day. The clock pauses for decisions. Pro may speed up but must stop for the same events. Persist pending care, leave duration, decisions, expenses, outcomes and the random seed. Show opening-day animation, then a close report with profit, both satisfaction scores, exhibitor comments and renewal prospects.
+At normal speed 300 active seconds equal one career day. The clock pauses for decisions. Pro may speed up but must stop for the same events. Persist pending care, leave duration, decisions, expenses, outcomes and the random seed. Show opening-day animation, then a close report with profit, both satisfaction scores, exhibitor comments and renewal prospects.
 
 Before delivery, run repeatable tests with a rested and a fatigued worker, covered and uncovered illness, an unaffordable investment, repeat button presses, save and restore, a full season and an isolated practice run. Test a phone viewport and desktop. Check that every shown forecast uses the same rules as settlement, every action has a visible result and a low score explains how to improve. Report any differences between this brief and the playable build.
+
+## The trading day
+
+Use eight working hours from 09:00 to 17:00. Process overnight rest automatically. Show a countdown to the close. At each quarter hour update a real part of the simulation. Marketing runs paid and organic campaigns. Content brings registrations. Sales pursues leads and takes deposits. The CEO controls ads at £0, £400, £800 or £1,600 per day. Spread spending over the working day, stop at the limit and never spend a second time on reload. A CEO campaign decision changes subsequent spending. Use actual team capacity. Unavailable staff without cover must have no output.
+
+Value a live quote at the full offered price less its fit-out cost. On £8,400, agreeing to 90% signs £7,560, takes £2,268 as a deposit and reduces forecast profit by £840. Show the remaining risk on unsold space. Remaining sales hours, capacity, asking price and overheads must allow a negative forecast and a genuine end-of-show loss. Keep the next independent employee incident out of the choice preview.
+
+At the end of each day display revenue, expenses, net result, cash movement, ad charges, net stands, new registrations, visits and a specific warning. Keep the most recent 14 closes available. Continue time while the report is visible unless an important decision also needs a response.

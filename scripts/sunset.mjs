@@ -89,6 +89,7 @@ try {
     }
     await click("Book venue →");
     await snap("call");
+    assert.match(await p.locator(".answer .impact").first().innerText(), /-£840/);
     assert.equal(
       await p
         .locator(".speaker .sfportrait > span")
@@ -102,6 +103,16 @@ try {
     );
     await p.locator(".answer").first().click();
     await snap("office");
+    await p.locator(".liveBudget").click();
+    await click("£400");
+    await click("Close");
+    if (width === 1366) {
+      await click("+1 hour");
+      await p
+        .locator(".liveBudget")
+        .getByText(/Marketing £50/)
+        .waitFor();
+    }
     await click("Hear from the team →");
     await p.getByText("I’m off sick", { exact: true }).waitFor();
     await snap("sick");
@@ -127,10 +138,15 @@ try {
     await p.reload();
     await p.locator(".sfnav").waitFor();
     if (width === 1366) {
-      let movie = false,
+      let report = false, movie = false,
         opened = false;
       for (let i = 0; i < 80; i++) {
         await p.waitForTimeout(180);
+        if (await p.locator(".dailyPop").count()) {
+          if (!report) await snap("daily");
+          report = true;
+          await p.locator(".dailyPop button").click();
+        }
         if (await p.getByText(/Start Autumn with renewals/).count()) break;
         if (await p.locator(".sfmovie").count()) {
           await p.locator("video").evaluate((v) =>
@@ -152,7 +168,7 @@ try {
           await p.locator(".answer").first().click();
         } else await click("Next decision");
       }
-      assert.ok(movie && opened);
+      assert.ok(movie && opened && report);
       await snap("results");
       await click("Start Autumn with renewals →");
       await click("Book venue →");
