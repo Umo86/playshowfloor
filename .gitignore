@@ -19,3 +19,4 @@ coverage/
 .showfloor/
 dist-site/
 *.sqlite*
+*.tsbuildinfo

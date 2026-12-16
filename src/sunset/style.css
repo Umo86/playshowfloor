@@ -1149,3 +1149,249 @@
     gap: 3px;
   }
 }
+
+/* Live trading desk */
+.sf .sfbar {
+  font-variant-numeric: tabular-nums;
+  gap: 12px;
+  padding: 10px 2.2vw;
+}
+.sf .sfbar .figure {
+  white-space: nowrap;
+  line-height: 1.13;
+}
+.sf .figure span {
+  font-size: 12px;
+  animation: arrive 0.32s ease-out;
+}
+.sf .credit {
+  color: var(--mint);
+}
+.sf .atTable {
+  width: min(760px, 100%);
+  padding: 14px 19px;
+  background: linear-gradient(125deg, #34142ff7, #1d1025f9);
+  backdrop-filter: blur(8px);
+}
+.sf .deskHead,
+.sf .forecastLine,
+.sf .byline {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.sf .deskHead small {
+  color: var(--mint);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.sf .deskHead .sflink {
+  font-size: 13px;
+  padding: 0 0 6px;
+}
+.sf .ticker {
+  margin: 0 0 10px;
+}
+.sf .update,
+.sf .otherVoice {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.sf .atTable .update:first-child {
+  animation: seat 0.34s ease-out;
+}
+.sf .byline {
+  justify-content: start;
+  color: #f3bdac;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+.sf .byline b {
+  color: var(--cream);
+  font-size: 14px;
+}
+.sf .byline time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.sf .update .sfportrait > span {
+  display: none;
+}
+.sf .moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  padding-top: 3px;
+}
+.sf .forecastLine {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.sf .forecastLine strong {
+  white-space: nowrap;
+}
+.sf .cashSummary,
+.sf .paymentLog,
+.sf .tradingSummary {
+  margin: 15px 0;
+  padding: 15px;
+  background: #140b1c77;
+  border-left: 3px solid var(--mint);
+}
+.sf .tradingSummary p {
+  margin: 5px 0 12px;
+}
+.sf .atTable .sftools {
+  justify-content: space-between;
+}
+.sf .atTable .support {
+  margin: 0;
+  font-size: 14px;
+}
+.sf .atTable .checkIn {
+  grid-template-columns: 76px 1fr auto;
+  padding: 8px;
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+.sf .dailyPop .report3 p {
+  font-size: 14px;
+  margin: 7px 0;
+}
+@media (max-width: 1100px) {
+  .sf .sfbar .sflogo,
+  .sf .sfbar > button:last-child {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .sf .sfbar .ratings {
+    min-width: 112px;
+    max-width: 135px;
+    gap: 5px;
+  }
+  .sf .sfbar b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .sf .sfbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 4px;
+    padding: 10px;
+  }
+  .sf .sfbar > div:nth-child(2) {
+    display: none;
+  }
+  .sf .sfbar .ratings {
+    max-width: none;
+    gap: 12px;
+  }
+  .sf .sfbar b {
+    font-size: clamp(11px, 3.25vw, 15px);
+  }
+  .sf .figure span {
+    font-size: 11px;
+  }
+  .sf .atTable {
+    padding: 10px;
+  }
+  .sf .update,
+  .sf .otherVoice {
+    grid-template-columns: 47px 1fr;
+    gap: 8px;
+    font-size: 13px;
+    padding: 7px 0;
+  }
+  .sf .byline {
+    font-size: 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sf .byline b {
+    font-size: 12px;
+  }
+  .sf .moves {
+    font-size: 11px;
+    gap: 0 8px;
+  }
+  .sf .atTable .checkIn {
+    grid-template-columns: 47px 1fr auto;
+    gap: 6px;
+    padding: 7px;
+    font-size: 12px;
+  }
+  .sf .atTable .support {
+    font-size: 13px;
+  }
+  .sf .sfscene {
+    gap: 12px;
+    padding: 10px;
+  }
+  .sf .dailyPop {
+    top: 16vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf .atTable .update:first-child,
+  .sf .figure span,
+  .sf .checkIn,
+  .sf .meeting,
+  .sf .speaker .sfportrait {
+    animation: none;
+  }
+}
+
+@media (min-width: 1191px) {
+  .sf .sfnav nav {
+    width: auto;
+    flex: 1 1 220px;
+    border: 0;
+  }
+  .sf .sfnav {
+    flex-wrap: nowrap;
+    padding-block: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .sf .sfbar .figure b {
+    white-space: nowrap;
+  }
+  .sf .sfbar .figure small {
+    white-space: nowrap;
+  }
+  .sf .sfbar .figure {
+    padding: 0;
+  }
+  .sf .question .impact small {
+    white-space: normal;
+  }
+  .sf .sfnav nav {
+    gap: 3px;
+  }
+  .sf .sfnav nav button {
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 760px) {
+  .sf .sfnav:has(.sftools button:only-child) nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sf .sfnav nav button {
+    min-width: 0;
+  }
+  .sf .liveRow .sfcontext small {
+    font-size: 10px;
+  }
+}

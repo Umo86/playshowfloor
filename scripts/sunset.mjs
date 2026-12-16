@@ -48,6 +48,11 @@ try {
         "INSERT INTO show_orders VALUES('test',1,'pro',1500,'fixture',1)",
       );
     }
+    await p.addInitScript(() => {
+      const next = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (a) =>
+        a instanceof Uint32Array && a.length === 1 ? a.fill(123) : next(a);
+    });
     await p.goto(base + "/play/");
     await p
       .getByText("Your character", { exact: true })
@@ -80,6 +85,10 @@ try {
     await snap("setup");
     if (width === 390) {
       await click("Try a quick show →");
+      assert.match(
+        await p.locator(".answer .impact").first().innerText(),
+        /-£840/,
+      );
       for (let i = 0; i < 8; i++) {
         if (i === 5) await click("Skip film →");
         await p.locator(".answer").first().click();
@@ -88,35 +97,39 @@ try {
       await click("Back to Julie →");
     }
     await click("Book venue →");
-    await snap("call");
-    assert.match(await p.locator(".answer .impact").first().innerText(), /-£840/);
-    assert.equal(
-      await p
-        .locator(".speaker .sfportrait > span")
-        .innerText()
-        .then((t) => t.toLowerCase()),
-      "sales",
-    );
+
+    await p.locator(".atTable").waitFor();
+    assert.equal(await p.locator(".figure").count(), 2);
     assert.equal(
       await p.getByText("Next decision", { exact: true }).count(),
       width === 1366 ? 1 : 0,
     );
+    await click("Hear from the team →");
+    await snap("call");
+    await p.locator(".speaker .sfportrait").waitFor();
     await p.locator(".answer").first().click();
-    await snap("office");
     await p.locator(".liveBudget").click();
     await click("£400");
     await click("Close");
-    if (width === 1366) {
-      await click("+1 hour");
+    const cash = await p.locator(".figure b").first().innerText();
+    if (width === 1366) await click("+1 hour");
+    else
       await p
         .locator(".liveBudget")
         .getByText(/Marketing £50/)
-        .waitFor();
-    }
-    await click("Hear from the team →");
-    await p.getByText("I’m off sick", { exact: true }).waitFor();
-    await snap("sick");
-    await p.locator(".answer").first().click();
+        .waitFor({ timeout: 16000 });
+    if (await p.locator(".answer").count())
+      await p.locator(".answer").first().click();
+    await p
+      .locator(".liveBudget")
+      .getByText(/Marketing £50/)
+      .waitFor();
+    assert.notEqual(await p.locator(".figure b").first().innerText(), cash);
+    await snap("office");
+    await p.locator(".figure").first().click();
+    await p.getByText("How the forecast adds up").waitFor();
+    await snap("cash");
+    await click("Close");
     await p.locator(".support summary").click();
     await p.getByRole("button", { name: /Exhibitor help desk/ }).click();
     assert.ok(
@@ -138,9 +151,10 @@ try {
     await p.reload();
     await p.locator(".sfnav").waitFor();
     if (width === 1366) {
-      let report = false, movie = false,
+      let report = false,
+        movie = false,
         opened = false;
-      for (let i = 0; i < 80; i++) {
+      for (let i = 0; i < 175; i++) {
         await p.waitForTimeout(180);
         if (await p.locator(".dailyPop").count()) {
           if (!report) await snap("daily");
@@ -165,6 +179,7 @@ try {
           await snap("opened");
           await click("Take control →");
         } else if (await p.locator(".answer").count()) {
+          if (i < 6) await snap("decision-" + i);
           await p.locator(".answer").first().click();
         } else await click("Next decision");
       }

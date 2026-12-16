@@ -140,9 +140,15 @@ try {
   await button(p, "Pick recommended →");
   await button(p, "Pick recommended →");
   await button(p, "Book venue →");
-  await p.locator(".answer").first().waitFor();
+  // A live career starts at the CEO desk. Supplier and staff cases can vary
+  // across seeds, so the navigation is a stable sign that setup is complete.
+  await p.locator(".sfnav").waitFor();
+  assert.equal(
+    await p.getByRole("heading", { name: "The corner deal" }).count(),
+    0,
+  );
   await p.reload();
-  await p.locator(".answer").first().waitFor();
+  await p.locator(".sfnav").waitFor();
   await button(p, "Team");
   await button(p, "Operations · 1/3");
   await p.getByText("Alex Walker", { exact: false }).first().waitFor();
@@ -166,7 +172,7 @@ try {
   await button(p, "Withdraw");
   await p.getByText(/No submissions yet/).waitFor();
   await p.goto(base + "/play/");
-  await p.locator(".answer").first().waitFor();
+  await p.locator(".sfnav").waitFor();
   await button(p, "Team");
   await button(p, "Operations · 1/3");
   await p.getByText("Alex Walker", { exact: false }).first().waitFor();

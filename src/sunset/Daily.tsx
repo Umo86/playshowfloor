@@ -7,12 +7,24 @@ export function DayCard({ r }: { r: S.DayReport }) {
     <section className="report3">
       <small>{r.label}</small>
       <h3>{S.money(r.net)} net today</h3>
+      {r.receipts !== undefined && (
+        <>
+          <p>
+            Received <b className="credit">{S.money(r.receipts)}</b> · Paid{" "}
+            <b className="negative">{S.money(r.payments ?? 0)}</b>
+          </p>
+          <p>
+            Event cash {S.money(r.openingCash ?? 0)} →{" "}
+            <b>{S.money(r.closingCash ?? 0)}</b>
+          </p>
+        </>
+      )}
       <div className="dailyMoney">
         <span>
-          Revenue <b>{S.money(r.revenue)}</b>
+          Signed <b>{S.money(r.revenue)}</b>
         </span>
         <span>
-          Spent <b>{S.money(r.spent)}</b>
+          Costs <b>{S.money(r.spent)}</b>
         </span>
       </div>
       <p>
@@ -22,6 +34,28 @@ export function DayCard({ r }: { r: S.DayReport }) {
         {r.stands} net stands · {r.registrations} new registrations · {r.visits}{" "}
         visits
       </p>
+      {r.openingForecast !== undefined && (
+        <>
+          <p>
+            Forecast {S.money(r.openingForecast)} → <b>{S.money(r.forecast)}</b>
+          </p>
+          <p>
+            Team {r.openingTeam}% → {r.team}% · Exhibitors {r.openingExhibitors}
+            % → {r.exhibitors}%
+          </p>
+          <p>
+            Sales {r.wins} won · {r.lost} lost · {S.money(r.discounts ?? 0)}{" "}
+            discounted
+          </p>
+          {!!r.variance && (
+            <p>
+              Operations · {S.money(Math.abs(r.variance))}{" "}
+              {r.variance > 0 ? "extra" : "saved"}
+            </p>
+          )}
+          {r.highlight && <p>{r.highlight.msg}</p>}
+        </>
+      )}
       <small>Watch out for</small>
       <p>{r.watch}</p>
     </section>
@@ -31,11 +65,11 @@ export function CloseNotice({ g }: { g: S.Career }) {
   const latest = g.reports[0];
   const [closed, dismiss] = useState(latest?.label);
   useEffect(() => {
-    if (!latest || closed === latest.label || g.call === "film") return;
+    if (!latest || closed === latest.label || !!g.call) return;
     const timer = setTimeout(() => dismiss(latest.label), 20000);
     return () => clearTimeout(timer);
-  }, [latest?.label, closed, g.call === "film"]);
-  if (!latest || closed === latest.label || g.call === "film") return null;
+  }, [latest?.label, closed, !!g.call]);
+  if (!latest || closed === latest.label || !!g.call) return null;
   return (
     <div role="status" className="dailyPop">
       <button onClick={() => dismiss(latest.label)}>Close</button>
@@ -94,7 +128,7 @@ export function LiveBudget({ g, open }: { g: S.Career; open: () => void }) {
         aria-label="Progress through day"
       />
       <span>
-        {S.money(report.revenue)} earned · {S.money(report.spent)} spent
+        {S.money(report.receipts ?? 0)} in · {S.money(report.payments ?? 0)} out
       </span>
       {!g.phase && (
         <small>

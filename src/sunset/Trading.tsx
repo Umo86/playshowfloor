@@ -1,0 +1,175 @@
+import React from "react";
+import {
+  type Career,
+  money,
+  totals,
+  daily,
+  departments,
+  dept,
+} from "./simulation";
+import { Portrait } from "./Portrait";
+import { salesTotals } from "./sales";
+import { opsSummary } from "./ops";
+
+const signed = (v: number) => (v > 0 ? "+" : "") + money(v);
+export function Indicator({ g, open }: { g: Career; open: () => void }) {
+  const { balance, forecast } = totals(g);
+  return (
+    <>
+      {(
+        [
+          [balance, "Event cash", "cash"],
+          [
+            forecast,
+            forecast < 0 ? "Forecast loss" : "Forecast profit",
+            "forecast",
+          ],
+        ] as const
+      ).map(([value, label, k]) => {
+        const recent = g.timeline.find((t) => t[k] !== 0);
+        return (
+          <button className="figure" key={k} onClick={open} title={recent?.msg}>
+            <small>{label}</small>
+            <b className={value < 0 ? "negative" : ""}>{money(value)}</b>
+            {recent && (
+              <span
+                key={recent.id}
+                className={recent[k] < 0 ? "negative" : "credit"}
+              >
+                {signed(recent[k])}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+export function Activity({ g, short = false }: { g: Career; short?: boolean }) {
+  if (!g.timeline.length) return <p>{g.feed[0]}</p>;
+  return (
+    <div className="ticker" aria-live={short ? "polite" : "off"}>
+      {g.timeline.slice(0, short ? 3 : undefined).map((t) => {
+        const p = g.staff[t.owner];
+        const name = p?.name || "Julie Bennett";
+        const msg = t.msg.replace(name + " · ", "").replace("Julie · ", "");
+        return (
+          <article key={t.id} className="update">
+            <Portrait person={p} />
+            <div>
+              <div className="byline">
+                <b>{name}</b> {p ? departments[dept(p)] : "Director"}{" "}
+                <time>{t.time}</time>
+              </div>
+              <div>{msg}</div>
+              {(!!t.cash || !!t.forecast) && (
+                <div className="moves">
+                  {!!t.cash && (
+                    <span className={t.cash < 0 ? "negative" : "credit"}>
+                      Cash {signed(t.cash)}
+                    </span>
+                  )}
+                  {!!t.forecast && (
+                    <span className={t.forecast < 0 ? "negative" : "credit"}>
+                      Forecast {signed(t.forecast)}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+export function Scorecard({ g }: { g: Career }) {
+  const s = salesTotals(g),
+    o = opsSummary(g);
+  return (
+    <div className="tradingSummary">
+      <h3>Sales</h3>
+      <p>
+        {s.won} won · {s.lost} lost · {money(s.discounts)} in discounts ·{" "}
+        {money(s.margin)} direct margin
+      </p>
+      {Object.keys(s.wins).length > 0 && (
+        <p>
+          {Object.entries(s.wins)
+            .map(([id, n]) => g.staff[Number(id)]?.name + " × " + n)
+            .join(" · ")}
+        </p>
+      )}
+      {s.reason && <p>Most common loss · {s.reason}</p>}
+      <h3>Operations</h3>
+      <p>
+        {money(o.savings)} negotiated savings · {money(o.extras)} extras ·{" "}
+        {money(o.credits)} credits · {signed(o.scope)} change of scope
+      </p>
+      <p>
+        {money(Math.abs(o.variance))} {o.variance > 0 ? "over" : "under"} budget
+        · {money(o.remaining)} contingency left
+      </p>
+    </div>
+  );
+}
+export function Breakdown({ g }: { g: Career }) {
+  const t = totals(g);
+  const due = g.ledger.reduce((v, r) => v + Math.max(0, r.value - r.paid), 0);
+  const owed = g.ledger.reduce((v, r) => v + Math.max(0, r.paid - r.value), 0);
+  return (
+    <>
+      <div className="cashSummary">
+        {money(due)} to collect · {money(owed)} still to pay
+      </div>
+      {g.phase < 4 && (
+        <p>
+          Next daily payroll and overheads · {money(daily(g))} at close.{" "}
+          {owed > 0 &&
+            "Outstanding supplier and venue balances settle at final close."}
+        </p>
+      )}
+      {t.balance < owed && (
+        <p className="negative">
+          Cash is below unpaid commitments. Review ad spend before placing
+          another order.
+        </p>
+      )}
+      <h3>How the forecast adds up</h3>
+      {(
+        [
+          ["Signed revenue less costs", t.profit],
+          ["Expected stand margin", t.floor],
+          ["Tickets & visitors", t.tickets],
+          ["Payroll & overheads", -t.future],
+          ["Cover", -t.agency],
+          ["Marketing left", -t.advertising],
+          ["Supplier allowance", -t.services],
+          ["Forecast profit", t.forecast],
+        ] as const
+      ).map(([label, v]) => (
+        <div className="forecastLine" key={label}>
+          <span>{label}</span>
+          <b>{money(v)}</b>
+        </div>
+      ))}
+      <Scorecard g={g} />
+      <details className="paymentLog">
+        <summary>Cash receipts & payments ({g.movements.length})</summary>
+        {g.movements
+          .slice()
+          .reverse()
+          .map((m, i) => (
+            <div key={i} className="forecastLine">
+              <span>
+                D{m.day} · {m.reason}
+              </span>
+              <strong className={m.amount < 0 ? "negative" : "credit"}>
+                {signed(m.amount)}
+              </strong>
+            </div>
+          ))}
+      </details>
+    </>
+  );
+}

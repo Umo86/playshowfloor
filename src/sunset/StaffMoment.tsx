@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
+import * as P from "./peopleEvents";
 import * as S from "./simulation";
 import { Portrait } from "./Portrait";
 import type { Change } from "./Floor";
@@ -15,11 +16,14 @@ export function Impact({
   const effect = S.impact(g, n, practice);
   const delta = effect.profit;
   const signed = (x: number) => (x > 0 ? "+" : "") + x;
-  const cost = S.questions(g)[g.call][3][n][1];
+  const cost = effect.cash;
   return (
     <b className="impact" data-down={delta < 0}>
       {delta === 0 ? "No change" : (delta > 0 ? "+" : "") + S.money(delta)}{" "}
-      <small>est. profit{cost ? " · " + S.money(cost) + " cost" : ""}</small>
+      <small>
+        est. profit
+        {cost ? " · Cash " + (cost > 0 ? "+" : "") + S.money(cost) : ""}
+      </small>
       {(effect.staff !== 0 || effect.exhibitors !== 0) && (
         <small>
           {[
@@ -46,16 +50,9 @@ export function Pulse({ p }: { p?: S.Person }) {
   );
 }
 export function CheckIn({ g, change }: { g: S.Career; change: Change }) {
-  const [seen, hide] = useState("");
-  const p = S.team(g)
-    .filter((p) => !p.cover && p.pending < 0 && !p.cool)
-    .sort(
-      (a, b) => (a.away ? 0 : S.readiness(a)) - (b.away ? 0 : S.readiness(b)),
-    )[0];
-  if (!p || g.call) return null;
-  const stamp = g.elapsed + "-" + g.outcomes.length;
-  if (seen === stamp) return null;
-  const [i, line] = S.advice(p);
+  const tip = P.checkIn(g);
+  if (!tip) return null;
+  const { p, action: i, line } = tip;
   const a = S.care[i];
   return (
     <aside className="checkIn" key={p.id} aria-live="polite">
@@ -69,13 +66,10 @@ export function CheckIn({ g, change }: { g: S.Career; change: Change }) {
           disabled={!!a && a[1] > S.totals(g).balance}
           onClick={() => {
             change((next) => {
+              P.snooze(next, p.id);
               if (p.away) S.cover(next, p.id);
-              else if (S.action(next, p.id, i))
-                next.feed.unshift(
-                  p.name + " · " + a[0] + " booked for the next working hour.",
-                );
+              else S.action(next, p.id, i);
             });
-            hide(stamp);
           }}
         >
           {p.away
@@ -83,7 +77,10 @@ export function CheckIn({ g, change }: { g: S.Career; change: Change }) {
             : a[0] + (a[1] ? " · " + S.money(a[1]) : "") + " · " + a[2]}
         </button>
       </div>
-      <button aria-label="Later" onClick={() => hide(stamp)}>
+      <button
+        aria-label="Later"
+        onClick={() => change((a) => P.snooze(a, p.id))}
+      >
         ×
       </button>
     </aside>

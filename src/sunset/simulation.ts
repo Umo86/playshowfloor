@@ -1,3 +1,6 @@
+import * as Sales from "./sales.ts";
+import * as Ops from "./ops.ts";
+import * as P from "./peopleEvents.ts";
 import roster from "../../docs/ShowFloor/roster.json";
 import { exhibitorName } from "../data/people.ts";
 import { venues } from "../data/venues.ts";
@@ -152,6 +155,7 @@ export function character(i: number) {
 }
 export type Person = ReturnType<typeof character>;
 export type Slot = {
+  booking?: string;
   id: number;
   x: number;
   y: number;
@@ -249,6 +253,28 @@ export type RecordYear = {
 export function freshCareer(pro = false, seed = 123) {
   return {
     version: 31,
+    practice: false,
+    sales: Sales.freshSales(seed),
+    ops: Ops.freshOps(seed),
+    peopleState: P.newPeople(seed),
+    storyID: 0,
+    timeline: [] as Update[],
+    movements: [] as Movement[],
+    lastMark: null as { balance: number; forecast: number; id: number } | null,
+    caseCount: 0,
+    notices: [] as string[],
+    scheduleSeed: (seed ^ 0x34a81d) >>> 0,
+    dailyOpen: null as {
+      forecast: number;
+      staff: number;
+      exhibitors: number;
+      movements: number;
+      won: number;
+      lost: number;
+      discounts: number;
+      variance: number;
+    } | null,
+
     reports: [] as DayReport[],
     adBudget: 800,
     adSpent: 0,
@@ -347,31 +373,7 @@ export function totals(g: Career) {
             g.day +
             1,
         ) * daily(g);
-  const saleCapacity = capacity(g, 0);
-  // Only the remaining working hours can generate new leads. A live offer is
-  // already in the quote book, so discounting it reduces expected margin.
-  const hoursLeft = Math.max(
-    0,
-    (g.planning - g.day) * 8 + Math.max(0, 17 - g.hour),
-  );
-  const share = Math.min(1, hoursLeft / Math.max(1, available(g).length));
-  let floor = g.phase
-    ? 0
-    : g.plan
-        .filter(
-          (s) =>
-            s.kind < 3 && (s.status === "available" || s.status === "held"),
-        )
-        .reduce(
-          (v, s) =>
-            v +
-            (price(s) - cost(s)) *
-              (s.status === "held"
-                ? 1
-                : share *
-                  Math.min(0.92, saleCapacity * 0.69 * (350 / s.rate) ** 2)),
-          0,
-        );
+  const floor = g.practice ? 0 : Sales.salesForecast(g);
   const daysLeft = Math.max(
     0,
     ([g.planning + g.days + 4, g.days + 4, g.days + 1, 1, 0][g.phase] || 0) -
@@ -410,8 +412,18 @@ export function totals(g: Career) {
     ? 0
     : Math.max(0, g.planning - g.day) * g.adBudget +
       Math.max(0, g.adBudget - g.adSpent);
-  let services = g.booked.length ? 0 : packages.reduce((a, b) => a + b[1], 0);
+  let services = g.practice
+    ? g.booked.length
+      ? 0
+      : 75000
+    : Ops.opsAllowance(g);
   return {
+    floor,
+    tickets,
+    future: cash(future),
+    agency,
+    advertising,
+    services: g.phase === 4 ? 0 : services,
     revenue: cash(revenue),
     costs: cash(expenses),
     balance: cash(balance),
@@ -432,7 +444,47 @@ function random(g: Career) {
   g.seed = (Math.imul(g.seed, 1664525) + 1013904223) >>> 0;
   return g.seed / 4294967296;
 }
-function post(
+
+export type Movement = {
+  key: string;
+  reason: string;
+  amount: number;
+  day: number;
+  hour: number;
+  minute: number;
+};
+export type Update = {
+  id: number;
+  time: string;
+  owner: number;
+  msg: string;
+  cash: number;
+  forecast: number;
+};
+function timeStamp(g: Career) {
+  return {
+    day: tradingDay(g),
+    hour: g.hour + Math.floor(g.seconds / 150),
+    minute: Math.floor((g.seconds % 150) / 2.5),
+  };
+}
+function recordCash(g: Career, key: string, reason: string, amount: number) {
+  if (amount)
+    g.movements.push({ key, reason, amount: cash(amount), ...timeStamp(g) });
+}
+// Only changes to the paid column move money. Contract revisions and
+// collection of an existing balance never create a second sale.
+export function settle(
+  g: Career,
+  row: Receipt,
+  newPaid: number,
+  reason: string,
+) {
+  const paid = cash(newPaid);
+  recordCash(g, row.key, reason, paid - row.paid);
+  row.paid = paid;
+}
+export function post(
   g: Career,
   key: string,
   label: string,
@@ -441,11 +493,59 @@ function post(
 ) {
   if (g.ledger.some((r) => r.key === key)) return false;
   g.ledger.push({ key, label, value: cash(value), paid: cash(paid) });
+  recordCash(g, key, label, paid);
   return true;
 }
-function log(g: Career, msg: string) {
+export function log(g: Career, msg: string, owner = -1) {
   g.feed = [msg, ...g.feed].slice(0, 35);
+  if (g.practice) return;
+  const { day, hour, minute } = timeStamp(g);
+  g.timeline.unshift({
+    id: ++g.storyID,
+    time:
+      "D" +
+      day +
+      " · " +
+      String(hour).padStart(2, "0") +
+      ":" +
+      String(minute).padStart(2, "0"),
+    msg,
+    owner,
+    cash: 0,
+    forecast: 0,
+  });
+  if (g.timeline.length > 160) g.timeline.length = 160;
+  if (g.lastMark) stampChanges(g);
 }
+export function stampChanges(g: Career, reason = "Market update") {
+  if (g.step !== 6 || g.practice) return;
+  const { balance, forecast } = totals(g);
+  const prev = g.lastMark;
+  if (prev) {
+    const flow = cash(balance - prev.balance),
+      delta = cash(forecast - prev.forecast);
+    if ((flow || delta) && prev.id === g.storyID) {
+      log(g, reason);
+      return;
+    }
+    const current = g.timeline[0];
+    if (current && g.storyID > prev.id) {
+      current.cash = flow;
+      current.forecast = delta;
+    }
+  }
+  g.lastMark = { balance, forecast, id: g.storyID };
+}
+function bookingRow(g: Career, s: Slot) {
+  if (s.booking) return g.ledger.find((r) => r.key === s.booking);
+  // Older careers only linked by the displayed name. Resolve once on migration.
+  const prefix = s.firm + " · S" + s.id;
+  return g.ledger
+    .slice()
+    .reverse()
+    .find((r) => r.label === prefix || r.label === prefix + " · revised");
+}
+
 export function hire(g: Career, id: number, offer = 1) {
   if (
     !g.staff[id] ||
@@ -473,13 +573,20 @@ export function hire(g: Career, id: number, offer = 1) {
 }
 export function release(g: Career, id: number) {
   let p = g.staff[id];
-  if (!p || !g.team.includes(id) || p.away) return false;
+  if (
+    !p ||
+    !g.team.includes(id) ||
+    p.away ||
+    (g.step === 6 && g.call === "person")
+  )
+    return false;
   g.team = g.team.filter((n) => n !== id);
   if (g.step < 6) {
     p.pay = people[id].annualGBP;
     p.levels = character(id).levels;
   }
   if (g.step >= 6) {
+    P.depart(g, id);
     p.notice = 24 * 7;
     p.pending = -1;
     p.cover = false;
@@ -487,7 +594,7 @@ export function release(g: Career, id: number) {
   }
   return true;
 }
-function adjust(p: Person, i: number, delta: number) {
+export function adjust(p: Person, i: number, delta: number) {
   let ceiling = p.levels.some((v, j) => j !== i && v === 100) ? 99 : 100;
   p.levels[i] = Math.min(ceiling, Math.max(0, p.levels[i] + delta));
 }
@@ -502,7 +609,8 @@ export function capacity(g: Career, d: number) {
         let condition = readiness(p) / 80;
         return (
           v +
-          output * (p.away ? (p.cover ? 0.85 : 0) : Math.max(0.15, condition))
+          output *
+            (g.practice ? Math.max(0.15, condition) : P.availability(g, p))
         );
       }, 0) *
     (1 + (g.ceo.profile[0] - 20) / 180)
@@ -522,7 +630,13 @@ export function action(g: Career, id: number, i: number) {
   )
     return false;
   const list = [3, 4].includes(i) ? team(g).filter((m) => !m.away) : [p];
-  if (list.some((m) => m.pending >= 0 || m.cool > 0)) return false;
+  if (
+    list.some(
+      (m) =>
+        m.pending >= 0 || m.cool > 0 || g.peopleState.roster[m.id]?.busy > 0,
+    )
+  )
+    return false;
   let amount = care[i][1] * list.length;
   if (
     amount > totals(g).balance ||
@@ -533,84 +647,18 @@ export function action(g: Career, id: number, i: number) {
     m.pending = i;
     m.cool = 1;
   }
+  log(
+    g,
+    p.name + " · " + care[i][0] + " booked for the next working hour.",
+    id,
+  );
   return true;
-}
-function peopleHour(g: Career, work: boolean) {
-  for (let p of g.staff) {
-    if (p.notice > 0) p.notice--;
-    if (!g.team.includes(p.id)) continue;
-    if (p.away) {
-      if (p.cover && p.away % 24 === 1)
-        post(
-          g,
-          "relief-day" + p.id + "-" + g.elapsed,
-          "Agency cover · " + p.name,
-          -180,
-        );
-      if (!--p.away) {
-        if (p.reason === "Holiday") {
-          adjust(p, 0, 35);
-          adjust(p, 2, 35);
-          adjust(p, 4, -25);
-        }
-        p.reason = "";
-        p.cover = false;
-        log(g, p.name + " is back.");
-      }
-      continue;
-    }
-    if (!work) continue;
-    let i = p.pending;
-    p.cool = 0;
-    p.pending = -1;
-    if (i >= 0) {
-      if (i === 0) adjust(p, 0, 1);
-      if (i === 1) {
-        adjust(p, 4, -1);
-        adjust(p, 2, -1);
-        p.trust += g.ceo.profile[4];
-      }
-      if (i === 2) {
-        adjust(p, 1, 1);
-        adjust(p, 3, 1);
-      }
-      if (i === 3) adjust(p, 1, 2);
-      if (i === 4) adjust(p, 3, p.levels[0] < 35 ? -1 : 2);
-      if (i === 5) adjust(p, 3, 3);
-      if (i === 6) {
-        p.away = 168;
-        p.reason = "Holiday";
-        p.cover = false;
-      }
-      if (i === 7) {
-        p.raised = g.elapsed;
-        p.pay = Math.round(p.pay * 1.05);
-        adjust(p, 1, 6);
-      }
-      log(g, p.name + " · " + care[i][0] + " completed.");
-    } else {
-      const overloaded = g.phase > 0 || team(g).some((m) => m.away && !m.cover);
-      if (g.lastWork % 2 === 0) adjust(p, 0, overloaded ? -2 : -1);
-      if (overloaded && g.lastWork % 3 === 0) adjust(p, 4, 1);
-      if (g.lastWork % 3 === 0) adjust(p, 2, -1);
-      if (g.lastWork % 4 === 0) adjust(p, 4, p.profile[4] > 24 ? 1 : 2);
-      if (g.lastWork % 8 === 0) {
-        adjust(p, 1, -1);
-        adjust(p, 3, -1);
-      }
-    }
-    if (g.lastWork % 40 === 0) {
-      if (g.office.includes(0)) adjust(p, 2, 2);
-      if (g.office.includes(1)) adjust(p, 0, 1);
-      if (g.office.includes(2)) adjust(p, 3, 1);
-    }
-  }
 }
 export function cover(g: Career, id: number) {
   let p = g.staff[id];
   if (!p || !p.away || p.cover || !g.team.includes(id)) return;
   p.cover = true;
-  log(g, "Agency cover booked · £180 per day.");
+  log(g, p.name + " · Agency cover booked for £180 per day.", p.id);
 }
 export function buy(g: Career, k: number, pro: boolean, office = false) {
   let list = office ? g.office : g.programme;
@@ -641,7 +689,8 @@ export function buy(g: Career, k: number, pro: boolean, office = false) {
   log(g, item[0] + " confirmed.");
   return true;
 }
-export function contract(g: Career, picks: number[]) {
+export function contract(g: Career, picks: number[]): boolean {
+  if (!g.practice) return Ops.contractOps(g, picks);
   if (
     g.booked.length ||
     g.phase !== 0 ||
@@ -670,23 +719,41 @@ export function expand(g: Career) {
   log(g, "Lease extended. Add stands in the new zone.");
   return true;
 }
-function book(g: Career, s: Slot, discount = 1) {
+export function book(
+  g: Career,
+  s: Slot,
+  discount = 1,
+  owner = -1,
+  firm = "",
+  credit = false,
+) {
   if (s.firm || s.kind >= 3 || !["available", "held"].includes(s.status))
     return;
   let key = "stand" + s.id + "-" + g.offers++,
     value = cash(price(s) * discount);
   s.status = "sold";
-  s.firm = exhibitorName(g.offers + g.year * 13, 0);
+  s.booking = key;
+  s.firm = firm || exhibitorName(g.offers + g.year * 13, 0);
   s.price = value;
-  post(g, key, s.firm + " · S" + s.id, value, value * 0.3);
+  post(g, key, s.firm + " · S" + s.id, value, credit ? 0 : value * 0.3);
   if (cost(s)) post(g, key + "fit", "Stand S" + s.id + " · fitting", -cost(s));
   g.standView = s.id;
   log(
     g,
-    s.firm + " booked S" + s.id + " · " + money(value) + " · 30% received.",
+    (owner >= 0
+      ? g.staff[owner].name + " sold S" + s.id + " to " + s.firm
+      : s.firm + " booked S" + s.id) +
+      " · " +
+      money(value) +
+      (credit ? " · on credit" : " · " + money(cash(value * 0.3)) + " deposit"),
+    owner,
   );
 }
 export function quoteBuyer(g: Career, id: number) {
+  if (!g.practice) {
+    Sales.requestFollowUp(g, id);
+    return;
+  }
   let s = g.plan.find((p) => p.id === id);
   if (
     !s ||
@@ -722,15 +789,27 @@ export function launch(g: Career) {
       book(g, s, Math.min(1, 350 / s.rate));
   }
   for (let s of sold(g))
-    if (g.history.length)
-      post(g, "renew" + s.id, s.firm + " · S" + s.id, s.price, s.price * 0.3);
+    if (g.history.length) {
+      s.booking = "renew" + s.id;
+      post(g, s.booking, s.firm + " · S" + s.id, s.price, s.price * 0.3);
+      if (cost(s))
+        post(g, s.booking + "fit", "Stand S" + s.id + " · fitting", -cost(s));
+    }
   g.standView = 0;
   log(
     g,
     "Julie · The floor is ready. Sales can quote for any available stand.",
   );
   const first = available(g)[0];
-  if (first) quoteBuyer(g, first.id);
+  if (g.practice) {
+    if (first) quoteBuyer(g, first.id);
+    return;
+  }
+  g.notices.push("breakfast");
+  P.startDay(g);
+  g.dailyOpen = openingSnapshot(g);
+  g.dailyOpen.movements = 0;
+  stampChanges(g);
 }
 
 type Option = [
@@ -751,6 +830,9 @@ export function questions(g: Career): Record<string, Call> {
     p = g.staff[g.who],
     name = p?.name || "the team";
   return {
+    ...P.peopleQuestions(g),
+    ...(g.call === "ops" ? { ops: Ops.opsQuestion(g) } : {}),
+    ...(g.call === "salesOffer" ? { salesOffer: Sales.salesQuestion(g)! } : {}),
     corner: [
       0,
       "The corner deal",
@@ -1036,13 +1118,17 @@ export function questions(g: Career): Record<string, Call> {
   };
 }
 export function speaker(g: Career, key = g.call) {
+  if (key === "person") return g.staff[P.speakerId(g)];
+  if (key === "salesOffer" || key === "ops") return g.staff[g.who];
+  if (!g.practice && g.who >= 0 && questions(g)[key]?.[0] >= 0)
+    return g.staff[g.who];
   if (["pay", "sick", "training", "overload"].includes(key) && g.staff[g.who])
     return g.staff[g.who];
   let d = questions(g)[key]?.[0],
     pool = team(g).filter((p) => !p.away && dept(p) === d);
   return pool[g.outcomes.length % Math.max(1, pool.length)];
 }
-function ask(g: Career, key: string) {
+export function ask(g: Career, key: string) {
   if (g.call || !key || g.outcomes.includes(key) || g.phase >= 4) return;
   let group = team(g).filter((p) => !p.away && p.pending < 0);
   if (key === "sick" || key === "overload") {
@@ -1099,7 +1185,18 @@ function ask(g: Career, key: string) {
   g.call = key;
 }
 export function resolve(g: Career, key: string, n: number) {
-  if (!key || key !== g.call) return false;
+  if (
+    !key ||
+    key !== g.call ||
+    !Number.isInteger(n) ||
+    n < 0 ||
+    !questions(g)[key]?.[3][n]
+  )
+    return false;
+  g.caseCount++;
+  if (key === "person") return P.resolvePeople(g, n);
+  if (key === "ops") return Ops.resolveOps(g, n);
+  if (key === "salesOffer") return Sales.salesResolve(g, n);
   let item = questions(g)[key],
     opt = item?.[3][n];
   if (!opt) return false;
@@ -1147,15 +1244,16 @@ export function resolve(g: Career, key: string, n: number) {
     result = g.feed[0];
   }
   if (key === "withdrawal" && s) {
-    let sale = g.ledger.find((r) => r.label === s.firm + " · S" + s.id);
+    const sale = bookingRow(g, s);
     if (sale) {
       let left = cash(s.price * [0, 0.3, 0.5][n]);
       sale.value = left;
-      sale.paid = Math.min(sale.paid, left);
+      settle(g, sale, Math.min(sale.paid, left), "Refund · S" + s.id);
       sale.label += " · revised";
       s.price = left;
     }
     if (n !== 2) {
+      delete s.booking;
       s.firm = "";
       s.status = "available";
       s.price = 0;
@@ -1215,48 +1313,94 @@ export function resolve(g: Career, key: string, n: number) {
     result = p.name + " · Motivation +" + (n ? 4 : 9);
   if (!g.outcomes.includes(key)) g.outcomes.push(key);
   g.call = "";
+  const author = g.who;
   g.who = -1;
-  log(g, result);
+  log(g, result, author);
   return true;
+}
+
+// Only the clock may introduce new concerns. The desk reads the inbox.
+function scheduleDraw(g: Career) {
+  g.scheduleSeed = (Math.imul(1664525, g.scheduleSeed) + 1013904223) >>> 0;
+  return g.scheduleSeed / 4294967296;
+}
+function allowStory(g: Career, key: string) {
+  const need = key === "withdrawal" || key === "invoice" || key === "upgrade";
+  return (
+    !g.outcomes.includes(key) &&
+    (!need || sold(g).length > 0) &&
+    [
+      [
+        "breakfast",
+        "stage",
+        "withdrawal",
+        "upgrade",
+        "press",
+        "speaker",
+        "invoice",
+        "balcony",
+      ],
+      [],
+      ["queue", "aisle", "full", "renew"],
+      ["follow"],
+    ][g.phase]?.includes(key)
+  );
+}
+function proposal(g: Career) {
+  const open = g.notices.filter((k) => allowStory(g, k));
+  return open[0];
+}
+function scheduleBusiness(g: Career, work: boolean) {
+  if (!work || g.phase >= 4) return;
+  const slot = g.hour;
+  if (slot !== 11 && slot !== 15) return;
+  const chance =
+    g.phase === 2 ? 0.52 : g.phase === 3 ? 0.3 : g.planning > 5 ? 0.075 : 0.39;
+  if (scheduleDraw(g) > chance) return;
+  const candidates = (
+    g.phase === 0
+      ? [
+          "withdrawal",
+          "stage",
+          "upgrade",
+          "press",
+          "speaker",
+          "invoice",
+          "balcony",
+        ]
+      : g.phase === 2
+        ? ["queue", "aisle", "full", "renew"]
+        : ["follow"]
+  ).filter((k) => allowStory(g, k) && !g.notices.includes(k));
+  if (!candidates.length) return;
+  const k = candidates[Math.floor(scheduleDraw(g) * candidates.length)];
+  g.notices.push(k);
+  if (!g.call && ["withdrawal", "speaker", "queue", "full"].includes(k)) {
+    showProposal(g, k);
+  } else log(g, "Julie · " + questions(g)[k][1] + " is ready to discuss.");
+}
+function showProposal(g: Career, k: string) {
+  if (!allowStory(g, k) || g.call) return;
+  g.notices = g.notices.filter((x) => x !== k);
+  ask(g, k);
+  const d = questions(g)[k][0];
+  g.who =
+    team(g).find((p) => dept(p) === d && !p.away && p.pending < 0)?.id ?? -1;
 }
 export function topic(g: Career) {
   if (g.call || g.step !== 6 || g.phase >= 4) return;
-  let choices = [
-    [
-      "sick",
-      "breakfast",
-      "overload",
-      "pay",
-      "stage",
-      "bids",
-      "upgrade",
-      "balcony",
-      "clash",
-      "press",
-      "training",
-      "speaker",
-      "invoice",
-    ],
-    ["freight", "signage", "light"],
-    ["queue", "aisle", "full", "renew"],
-    ["damage", "overtime", "follow"],
-  ][g.phase];
-  let next = choices.find(
-    (x) =>
-      !g.outcomes.includes(x) &&
-      (!["sick", "overload", "training", "pay"].includes(x) ||
-        team(g).some(
-          (p) => !p.away && p.pending < 0 && (x !== "pay" || !p.raised),
-        )) &&
-      !(x === "bids" && g.booked.length) &&
-      !(x === "invoice" && !sold(g).length),
-  );
-  return next;
+  return proposal(g);
 }
 export function nextTopic(g: Career) {
-  const next = topic(g);
-  if (next) ask(g, next);
+  if (g.call || g.step !== 6 || g.phase >= 4) return;
+  Ops.openOps(g);
+  if (!g.call) P.nextPerson(g);
+  if (!g.call) {
+    const k = topic(g);
+    if (k) showProposal(g, k);
+  }
 }
+
 export function closeDay(g: Career) {
   const stamp = "d" + g.elapsed + "-";
   let staff = team(g)
@@ -1279,11 +1423,12 @@ export function closeDay(g: Career) {
   g.day++;
   if (g.day <= [g.planning, 3, g.days, 1][g.phase]) return;
   if (g.phase === 0) {
-    if (!g.booked.length) contract(g, Array(6).fill(1));
+    if (!g.booked.length) Ops.finaliseOps(g);
+    Sales.closeSales(g);
     for (let s of sold(g)) {
       s.status = "paid";
-      const r = g.ledger.find((a) => a.label === s.firm + " · S" + s.id);
-      if (r) r.paid = r.value;
+      const r = bookingRow(g, s);
+      if (r) settle(g, r, r.value, "Balance · " + s.firm + " · S" + s.id);
     }
     g.plan.forEach((s) => {
       if (s.status === "held") s.status = "available";
@@ -1291,30 +1436,16 @@ export function closeDay(g: Career) {
   }
   g.phase++;
   g.day = 1;
-  if (g.phase === 1) {
-    const issues = g.booked
-      .map((q, i) => (random(g) < [0.18, 0.08, 0.03][q] ? i : -1))
-      .filter((i) => i >= 0);
-    if (issues.length) {
-      const replacements = issues.map((i) => packages[i][0]).join(", ");
-      const overrun = Math.round(
-        issues.reduce((v, i) => v + packages[i][1] * 0.08, 0) *
-          (1 - (g.ceo.profile[2] - 20) / 100),
-      );
-      post(g, "relief", "Emergency relief · " + replacements, -overrun);
-      g.quality -= issues.length;
-      log(g, "Relief needed for " + replacements + " · " + money(overrun));
-    }
-    ask(g, "freight");
-  }
+  g.notices = [];
   if (g.phase === 2) {
     g.call = "film";
     g.shown = false;
   }
-  if (g.phase === 3) ask(g, "damage");
+
   if (g.phase === 4) {
     post(g, "tickets", "Admission and guest packages", g.visitors * g.ticket);
-    for (let r of g.ledger) r.paid = r.value;
+    for (let r of g.ledger)
+      if (r.paid !== r.value) settle(g, r, r.value, "Settlement · " + r.label);
     g.reputation = Math.max(
       5,
       Math.min(
@@ -1337,70 +1468,60 @@ export function showtime(g: Career) {
     g.shown = true;
   }
 }
+
 function hour(g: Career) {
-  let work =
+  const work =
     g.hour >= 9 &&
     g.hour < 17 &&
     (g.phase > 0 || (g.day % 7 !== 6 && g.day % 7 !== 0));
-  const seller = team(g).some(
-    (p) =>
-      (!p.away && p.pending < 0 && dept(p) === 0) || (p.cover && dept(p) === 0),
-  );
-  g.elapsed++;
-  g.hour++;
-  if (work) g.lastWork++;
-  peopleHour(g, work);
-  for (let s of g.plan)
-    if (s.status === "held" && s.expires <= g.elapsed) s.status = "available";
   if (g.phase === 0 && work) {
-    let left = available(g),
-      staff = capacity(g, 0);
-    if (seller && left.length) {
-      let s = left[Math.floor(random(g) * left.length)];
-      let chance = Math.min(
-        0.98,
-        staff * 0.69 * (350 / s.rate) ** 2 * (s.x === 4 ? 1.18 : 1),
-      );
-      if (random(g) < chance) book(g, s);
-      else if (s.rate > 405)
-        log(g, "S" + s.id + " missed a lead. Review your price.");
-    }
+    // Process the closing sales calls against the outgoing shift and timestamp them at its end.
+    g.seconds = 150;
+    Sales.salesHour(g);
+    g.seconds = 0;
   }
+  g.elapsed++;
+  g.hour = (g.hour + 1) % 24;
+  if (work) g.lastWork++;
+  P.workHour(g, work);
   if (g.phase === 2 && work) {
-    let demand = Math.round(
+    const demand = Math.round(
       g.registrations *
         Math.min(
           1,
           0.32 + g.quality * 0.005 + capacity(g, 1) * 0.04 + g.heat * 0.002,
         ),
     );
-    g.visitors += Math.max(0, Math.round(demand / (8 * g.days)));
+    const visitors = Math.max(0, Math.round(demand / (8 * g.days)));
+    g.visitors += visitors;
+    log(
+      g,
+      visitors + " new visitors · " + g.visitors + " through the doors.",
+      workerOnDuty(g, 1),
+    );
   }
-  if (g.hour === 24) g.hour = 0;
   if (g.hour === 9) finishDay(g);
-  if (g.phase === 4 || g.call) return;
-  if (!g.phase && g.day === 2 && g.hour === 11) ask(g, "leave");
-  else if (!g.phase && g.day === 3 && g.hour === 12) ask(g, "withdrawal");
-  else if (
-    !g.phase &&
-    g.day === 4 &&
-    g.hour === 13 &&
-    team(g).length >= 5 &&
-    random(g) < 0.3
-  )
-    ask(g, "dismissal");
-  else if (
-    !g.phase &&
-    work &&
-    g.day > 12 &&
-    g.hour === 11 &&
-    random(g) < 0.028
-  ) {
-    const issue = random(g) < 0.6 ? "leave" : "pay";
-    g.outcomes = g.outcomes.filter((k) => k !== issue);
-    ask(g, issue);
-  } else if (work && g.hour === 14) nextTopic(g);
+  if (g.phase === 4) return;
+  if (g.hour >= 9 && g.hour < 17 && g.call !== "film") {
+    Ops.opsTick(g);
+    if (!g.call) Ops.openOps(g);
+  }
+  P.peopleTick(g, work);
+  scheduleBusiness(g, work);
+  if (work || g.hour === 9)
+    stampChanges(
+      g,
+      "One hour closer to opening · remaining demand and staffing revised.",
+    );
 }
+function workerOnDuty(g: Career, deptId: number) {
+  return (
+    team(g).find(
+      (p) => dept(p) === deptId && !p.away && P.availability(g, p) > 0,
+    )?.id ?? -1
+  );
+}
+
 export function advance(g: Career, seconds: number, pro: boolean, skip = 0) {
   if (
     g.step !== 6 ||
@@ -1412,6 +1533,14 @@ export function advance(g: Career, seconds: number, pro: boolean, skip = 0) {
   )
     return;
   let phase = g.phase;
+  if (!skip && (g.hour >= 17 || g.hour < 9)) {
+    for (
+      let n = 0;
+      n < 16 && (g.hour >= 17 || g.hour < 9) && !g.call && g.phase === phase;
+      n++
+    )
+      hour(g);
+  }
   let remaining = skip
     ? Math.max(0, skip * 150 - g.seconds)
     : 4 * Math.min(seconds, pro ? 3600 : 1);
@@ -1419,8 +1548,22 @@ export function advance(g: Career, seconds: number, pro: boolean, skip = 0) {
     let chunk = Math.min(remaining, 150 - g.seconds);
     for (const minute of [15, 30, 45]) {
       const trigger = minute * 2.5;
-      if (g.seconds < trigger && g.seconds + chunk >= trigger)
+      if (g.seconds < trigger && g.seconds + chunk >= trigger) {
+        // Use the exact event time for both a one-second tick and a skipped day.
+        const prior = g.seconds;
+        g.seconds = trigger;
         activity(g, minute);
+        if (g.hour >= 9 && g.hour < 17) {
+          Ops.opsTick(g);
+          if (!g.call) Ops.openOps(g);
+          stampChanges(g);
+        }
+        if (g.call) {
+          g.seconds = Math.ceil(trigger);
+          return;
+        }
+        g.seconds = prior;
+      }
     }
     g.seconds += chunk;
     remaining -= chunk;
@@ -1454,7 +1597,7 @@ export function nextSeason(g: Career, keep: boolean) {
   let spring = !g.spring,
     year = g.year + (spring ? 1 : 0);
   let next = {
-    ...freshCareer(false, g.seed),
+    ...freshCareer(false, (g.scheduleSeed ^ year ^ Number(spring)) >>> 0),
     year,
     spring,
     history,
@@ -1488,10 +1631,45 @@ export function nextSeason(g: Career, keep: boolean) {
       : { ...s, firm: "", price: 0, status: "available" as const },
   );
   next.dayStart.balance = next.capital;
+  P.carryPeople(g, next);
   Object.assign(g, next);
 }
 export function parseCareer(data: string): Career {
   let g: Career = JSON.parse(data);
+  if (g?.version !== 31 || g.practice) throw Error("Unsupported career");
+  g.practice = false;
+  g.caseCount ??= g.outcomes?.length ?? 0;
+  g.scheduleSeed ??= (g.seed ^ 0x34a81d) >>> 0;
+  g.notices ??= [];
+  g.timeline ??= [];
+  g.storyID ??= 0;
+  g.movements ??= [];
+  g.lastMark ??= null;
+  g.dailyOpen ??= null;
+  g.sales ??= Sales.freshSales(g.seed);
+  Ops.migrateOps(g);
+  P.loadPeople(g);
+  if (
+    !Sales.validateSales(g) ||
+    !Array.isArray(g.notices) ||
+    !Array.isArray(g.timeline) ||
+    !Array.isArray(g.movements) ||
+    g.movements.some(
+      (r) => !Number.isFinite(r.amount) || typeof r.reason !== "string",
+    ) ||
+    g.timeline.some(
+      (r) =>
+        typeof r.msg !== "string" ||
+        typeof r.time !== "string" ||
+        !Number.isSafeInteger(r.id),
+    )
+  )
+    throw Error("Invalid trading history");
+  for (const s of sold(g))
+    if (!s.booking) {
+      const old = bookingRow(g, s);
+      if (old) s.booking = old.key;
+    }
   if (
     g?.version !== 31 ||
     !Number.isInteger(g.step) ||
@@ -1575,6 +1753,14 @@ export function parseCareer(data: string): Career {
     )
   )
     throw Error("Invalid day report");
+  if (g.step === 6 && !g.dailyOpen) {
+    g.dailyOpen = openingSnapshot(g);
+    g.lastMark = {
+      id: g.storyID,
+      balance: totals(g).balance,
+      forecast: totals(g).forecast,
+    };
+  }
   return g;
 }
 
@@ -1591,6 +1777,7 @@ export const practiceCalls = [
 ];
 export function rehearsal(source: Career) {
   const g = freshCareer(false, source.seed);
+  g.practice = true;
   g.ceo = structuredClone(source.ceo);
   g.team = source.team.slice();
   g.staff = structuredClone(source.staff);
@@ -1690,6 +1877,8 @@ export function projection(g: Career, practice = false) {
   return cash(t.profit - services + tickets + offered);
 }
 export function forecastChoice(g: Career, n: number, practice = false) {
+  if (g.call === "salesOffer")
+    return cash(totals(g).forecast + Sales.salesImpact(g, n));
   // A copy keeps the real decision, payments and random stream untouched.
   const estimate = (option: number) => {
     const a = structuredClone(g);
@@ -1771,17 +1960,47 @@ export function impact(g: Career, n: number, practice = false) {
   const after = satisfaction(a),
     before = satisfaction(g);
   return {
+    cash: cash(totals(a).balance - totals(g).balance),
     staff: after.staff - before.staff,
     exhibitors: after.exhibitors - before.exhibitors,
-    profit: Math.round(
-      (g.call === "corner" && n === 1
-        ? forecastChoice(g, n, practice)
-        : projection(a, practice)) - projection(g, practice),
-    ),
+    profit:
+      g.call === "salesOffer"
+        ? Math.round(Sales.salesImpact(g, n))
+        : Math.round(
+            (g.call === "corner" && n === 1
+              ? forecastChoice(g, n, practice)
+              : projection(a, practice)) - projection(g, practice),
+          ),
   };
 }
 
+function openingSnapshot(g: Career) {
+  const { staff, exhibitors } = satisfaction(g),
+    { won, lost, discounts } = Sales.salesTotals(g);
+  return {
+    staff,
+    exhibitors,
+    won,
+    lost,
+    discounts,
+    variance: Ops.opsSummary(g).variance,
+    movements: g.movements.length,
+    forecast: totals(g).forecast,
+  };
+}
 export type DayReport = {
+  openingCash?: number;
+  closingCash?: number;
+  receipts?: number;
+  payments?: number;
+  openingTeam?: number;
+  openingExhibitors?: number;
+  openingForecast?: number;
+  wins?: number;
+  lost?: number;
+  discounts?: number;
+  variance?: number;
+  highlight?: Update;
   label: string;
   revenue: number;
   spent: number;
@@ -1815,22 +2034,46 @@ export function dailyReport(g: Career, label: string): DayReport {
     .filter((p) => !p.away)
     .sort((a, b) => readiness(a) - readiness(b))[0];
   const watch =
-    g.phase === 4
-      ? "Check renewals before booking the next edition."
-      : absent
-        ? absent.name + " is away without cover. Arrange help in Team."
-        : tired && readiness(tired) < 60
-          ? tired.name + " needs a break. Check their energy in Team."
-          : score.staff < 75
-            ? "Team satisfaction is below 75%. Consider the recovery budget."
-            : score.exhibitors < 75
-              ? "Exhibitor satisfaction is below 75%. Improve buyer turnout or fund the help desk."
-              : today.forecast < 0
-                ? "A loss is forecast. Check your stand prices and campaign spend."
-                : !g.phase && available(g).length
-                  ? "Review unsold stands and set tomorrow’s marketing budget."
-                  : "Keep an eye on staffing and supplier cover.";
+    today.balance < 0
+      ? "Cash is overdrawn. Pause ads and avoid new commitments."
+      : today.forecast < 0 && g.phase !== 4
+        ? "A loss is forecast. Check unsold space and supplier costs."
+        : g.phase === 4
+          ? "Check renewals before booking the next edition."
+          : absent
+            ? absent.name + " is away without cover. Arrange help in Team."
+            : tired && readiness(tired) < 60
+              ? tired.name + " needs a break. Check their energy in Team."
+              : score.staff < 75
+                ? "Team satisfaction is below 75%. Consider the recovery budget."
+                : score.exhibitors < 75
+                  ? "Exhibitor satisfaction is below 75%. Improve buyer turnout or fund the help desk."
+                  : today.forecast < 0
+                    ? "A loss is forecast. Check your stand prices and campaign spend."
+                    : !g.phase && available(g).length
+                      ? "Review unsold stands and set tomorrow’s marketing budget."
+                      : "Keep an eye on staffing and supplier cover.";
+  const open = g.dailyOpen;
+  const { won, lost, discounts } = Sales.salesTotals(g);
+  const payments = g.movements.slice(open?.movements ?? 0);
+  const netCash = cash(today.balance - last.balance);
+  const receipts = cash(
+    payments.reduce((v, m) => v + Math.max(0, m.amount), 0),
+  );
+  const paid = cash(payments.reduce((v, m) => v - Math.min(0, m.amount), 0));
+  const unknown = cash(netCash - receipts + paid);
   return {
+    openingCash: last.balance,
+    closingCash: today.balance,
+    receipts: cash(receipts + Math.max(0, unknown)),
+    payments: cash(paid - Math.min(0, unknown)),
+    openingTeam: open?.staff,
+    openingExhibitors: open?.exhibitors,
+    openingForecast: open?.forecast,
+    wins: won - (open?.won ?? 0),
+    lost: lost - (open?.lost ?? 0),
+    discounts: cash(discounts - (open?.discounts ?? 0)),
+    variance: cash(Ops.opsSummary(g).variance - (open?.variance ?? 0)),
     label,
     revenue,
     spent,
@@ -1848,8 +2091,18 @@ export function dailyReport(g: Career, label: string): DayReport {
 }
 function finishDay(g: Career) {
   const label = phases[g.phase] + " · Day " + g.day;
+  const spend = g.adSpent,
+    day = tradingDay(g);
+  const highlight = g.timeline
+    .filter((t) => t.owner >= 0 && t.time.startsWith("D" + day + " "))
+    .sort((a, b) => Math.abs(b.forecast) - Math.abs(a.forecast))[0];
   closeDay(g);
+  g.adSpent = 0;
+  if (g.phase < 4) P.startDay(g);
   const report = dailyReport(g, label);
+  report.highlight = highlight;
+  report.marketing = spend;
+  g.dailyOpen = openingSnapshot(g);
   g.reports = [report, ...g.reports].slice(0, 14);
   g.dayStart = {
     ...totals(g),
@@ -1857,7 +2110,6 @@ function finishDay(g: Career) {
     visitors: g.visitors,
     registrations: g.registrations,
   };
-  g.adSpent = 0;
   log(g, label + " closed · " + money(report.net) + " net. " + report.watch);
 }
 function activity(g: Career, minute: number) {
@@ -1883,32 +2135,36 @@ function activity(g: Career, minute: number) {
       )
         g.adSpent += spend;
       g.registrations += signups;
+      const qualified = Sales.salesMarketing(g, spend);
       log(
         g,
         "Marketing · " +
           (spend ? money(spend) + " spent" : "Organic reach") +
           " · " +
           signups +
-          " new registrations.",
+          " registrations · " +
+          qualified +
+          " new leads.",
+        workerOnDuty(g, 2),
       );
     } else if (minute === 30) {
       const leads = Math.round(
         capacity(g, 3) * (work ? 23 : 6) * Math.min(1, 6 / g.planning),
       );
       g.registrations += leads;
-      log(g, "Content · " + leads + " sign-ups from the speaker programme.");
-    } else {
-      const slots = available(g).length;
       log(
         g,
-        !work
-          ? "Weekend · online bookings are open. Sales returns on Monday."
-          : slots
-            ? "Sales · " +
-              (capacity(g, 0)
-                ? "Following up leads for " + slots + " available stands."
-                : "No sales cover. Check the team.")
-            : "Sales · All published stands have been taken.",
+        "Content · " + leads + " sign-ups from the speaker programme.",
+        workerOnDuty(g, 3),
+      );
+    } else {
+      const pitch = work
+        ? Sales.salesPitch(g)
+        : "Weekend · Campaigns are running. Sales returns on Monday.";
+      log(
+        g,
+        pitch,
+        team(g).find((p) => pitch.startsWith(p.name + " ·"))?.id ?? -1,
       );
     }
   } else if (g.phase === 2)
@@ -1940,5 +2196,6 @@ export function setMarketing(g: Career, limit: number) {
       " a day. Already spent today · " +
       money(g.adSpent) +
       ".",
+    workerOnDuty(g, 2),
   );
 }

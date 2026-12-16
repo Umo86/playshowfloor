@@ -2,18 +2,20 @@
 
 You’re the CEO of an exhibition. Hire a team, sell space and decide what to do when a contractor, speaker or sponsor lets you down.
 
+Read the [team simulation brief](docs/ShowFloor/START_HERE_TEAM_SIMULATION.md) and [playtest results](docs/ShowFloor/TEAM_BALANCE.md) for the rules, example figures and test commands.
+
 ## Start playing
 
 1. Create a CEO. Appearance is free to edit. Expand the five personality traits to redistribute the 100 points.
 2. Pick a recommended employee or open a portrait to compare pay, strengths and trade-offs. Each department has six candidates and three seats. Hire one or two and continue, or hire a third to move on automatically.
 3. Meet Julie and choose **Try a quick show**. Make eight decisions and try to earn £50,000. Practice uses a copy of the team and leaves the career unchanged.
-4. Choose **Book venue** for the career. Sales brings you a real buyer. Check the offer, then choose **Hear from the team** to hear from another colleague. The latest outcome appears on the table.
+4. Choose **Book venue** for the career. Sales handles leads and closes routine bookings while you play. Approve discounts, settle disputes and decide how to handle staff absence. **Hear from the team** opens a waiting proposal. Select **Activity** for the recent timeline.
 5. Open **Team** to help someone or arrange cover. Open **More** for the floor plan, supplier quotes, programme, accounts, practice and settings. In the floor plan, lease room or clear unsold lots, add stands, drag them within blocks, set the dimensions and rate per m², then publish. Sales continues during planning unless paused. Booked stands are protected.
 6. Watch build-up, the opening film, show days and breakdown. At close, review the profit and exhibitor comments and decide whether to carry renewals into the next Spring or Autumn edition.
 
 Aim for a profit and at least 75% satisfaction for both the team and exhibitors. Forecast changes appear alongside decisions. Open **Improve satisfaction** at the table for recovery and exhibitor packages. See the [team and exhibitor design prompt](docs/ShowFloor/TEAM_AND_EXHIBITORS.md).
 
-The career runs for one simulated day per five active minutes. The trading day runs from 09:00 to 17:00, then night passes automatically. Select the countdown to control Marketing or open More → Daily report. See the last 14 closes. The forecast includes each held offer at full price until resolved. On £8,400 a 10% concession cuts the forecast by £840. A bad edition can lose money. Meetings pause time. Free starts with £500,000. Pro starts new careers with £750,000, includes additional commercial deals and can advance to the next decision. Photo styling is a separate £6.99 purchase on the website. The preview uses an image filter with ink contours and sunset colours. It does not generate a new painted likeness.
+The career runs for one simulated day per five active minutes. The trading day runs from 09:00 to 17:00, then night passes automatically. Select the countdown to control Marketing or open More → Daily report. See the last 14 closes. Forecast profit accounts for staffed selling hours, callback odds, ticket demand, outstanding costs and supplier quotes. A firm offer for CEO approval enters the forecast at full price until resolved. On £8,400 a 10% concession cuts the forecast by £840. A bad edition can lose money. Meetings pause time. Free starts with £500,000. Pro starts new careers with £750,000, includes additional commercial deals and can advance to the next decision. Photo styling is a separate £6.99 purchase on the website. The preview uses an image filter with ink contours and sunset colours. It does not generate a new painted likeness.
 
 ## Run locally
 

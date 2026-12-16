@@ -1,12 +1,34 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as S from "../src/sunset/simulation.ts";
-function start() {
-  const g = S.freshCareer();
+function start(seed = 123) {
+  const g = S.freshCareer(false, seed);
   for (const id of [0, 6, 12, 18]) assert.ok(S.hire(g, id));
   g.step = 5;
   S.launch(g);
   return g;
+}
+// Version 31 saves can have a pending negotiation or absence from the earlier
+// career rules. These must stay answerable without scripting them into new games.
+function legacyCase(key: "corner" | "sick", g = start()) {
+  assert.equal(g.call, "");
+  g.call = key;
+  if (key === "corner") {
+    const stand = S.available(g)[0];
+    stand.status = "held";
+    stand.expires = 2;
+    g.target = stand.id;
+    g.standView = stand.id;
+  } else {
+    g.who = 6;
+    g.staff[6].away = 72;
+    g.staff[6].reason = "Sick leave";
+  }
+  const data = JSON.parse(JSON.stringify(g));
+  delete data.sales;
+  delete data.peopleState;
+  delete data.ops;
+  return S.parseCareer(JSON.stringify(data));
 }
 test("CEO and six candidates per department share fixed point budgets", () => {
   const g = S.freshCareer();
@@ -25,7 +47,7 @@ test("CEO and six candidates per department share fixed point budgets", () => {
   assert.throws(() => S.parseCareer(JSON.stringify(g)));
 });
 test("Mandatory meetings, sales, hourly care and the free clock", () => {
-  const g = start();
+  const g = legacyCase("corner");
   assert.equal(g.call, "corner");
   const sold = S.sold(g).length;
   S.advance(g, 0, true, 168);
@@ -123,9 +145,7 @@ test("Eight short choices complete a rehearsal without changing the real career"
 });
 
 test("Worker prompts show real people, project cover costs and protect the original save", () => {
-  const g = start();
-  S.resolve(g, g.call, 0);
-  S.nextTopic(g);
+  const g = legacyCase("sick");
   assert.equal(g.call, "sick");
   const p = S.speaker(g)!;
   assert.equal(p.id, 6);
@@ -163,7 +183,6 @@ test("Low energy and stress reduce capacity and prompt recovery", () => {
 
 test("Satisfaction packages trade margin for happier staff and higher renewal odds", () => {
   const g = start();
-  S.resolve(g, g.call, 0);
   const before = S.satisfaction(g),
     profit = S.totals(g).profit;
   assert.ok(S.invest(g, "team"));
@@ -175,22 +194,25 @@ test("Satisfaction packages trade margin for happier staff and higher renewal od
   assert.equal(S.satisfaction(g).exhibitors, exhibitor + 5);
   assert.equal(S.totals(g).profit, profit - 4500);
   assert.ok(!S.invest(g, "exhibitors"));
-  S.nextTopic(g);
-  const a = S.impact(g, 0),
-    b = S.impact(g, 1);
+  const scene = legacyCase("sick", g);
+  const a = S.impact(scene, 0),
+    b = S.impact(scene, 1);
   assert.ok(a.staff > b.staff);
   assert.ok(a.exhibitors > b.exhibitors);
-  const clone = structuredClone(g);
-  S.resolve(clone, g.call, 0);
-  assert.equal(a.staff, S.satisfaction(clone).staff - S.satisfaction(g).staff);
+  const clone = structuredClone(scene);
+  S.resolve(clone, scene.call, 0);
+  assert.equal(
+    a.staff,
+    S.satisfaction(clone).staff - S.satisfaction(scene).staff,
+  );
   assert.equal(
     a.exhibitors,
-    S.satisfaction(clone).exhibitors - S.satisfaction(g).exhibitors,
+    S.satisfaction(clone).exhibitors - S.satisfaction(scene).exhibitors,
   );
 });
 
 test("Discounted deals reduce quote forecast, post just the deposit and can end in a loss", () => {
-  const g = start();
+  const g = legacyCase("corner");
   const before = S.totals(g);
   assert.equal(S.forecastChoice(g, 0), before.forecast - 840);
   assert.ok(S.forecastChoice(g, 2) < before.forecast);
@@ -220,7 +242,7 @@ test("Discounted deals reduce quote forecast, post just the deposit and can end 
 
 test("Five active minutes deliver a daily report and marketing respects CEO spending limits", () => {
   const g = start();
-  S.resolve(g, g.call, 0);
+  assert.equal(g.call, "");
   const organic = structuredClone(g);
   S.setMarketing(organic, 0);
   for (const run of [g, organic]) {
@@ -245,4 +267,56 @@ test("Five active minutes deliver a daily report and marketing respects CEO spen
   assert.equal(organic.reports[0].marketing, 0);
   assert.ok(g.registrations > organic.registrations);
   assert.ok(g.reports[0].spent > organic.reports[0].spent);
+});
+
+test("A restored free day and a Pro skip reach the same decisions, trades and cash statement", () => {
+  for (const budget of [0, 400, 800, 1600]) {
+    const opening = start(123);
+    S.setMarketing(opening, budget);
+    const run = (pro: boolean) => {
+      let g = structuredClone(opening);
+      const decisions: string[] = [];
+      for (let i = 0; i < 350 && g.day === 1; i++) {
+        if (g.call) {
+          decisions.push(g.call);
+          assert.ok(S.resolve(g, g.call, 0));
+        } else if (pro) S.advance(g, 0, true, 24 - g.elapsed);
+        else S.advance(g, 1, false);
+        if (!pro && i === 148) g = S.parseCareer(JSON.stringify(g));
+      }
+      assert.equal(g.day, 2);
+      const report = g.reports[0];
+      assert.equal(report.marketing, budget);
+      assert.equal(report.wins, g.sales.deals.length);
+      assert.equal(
+        report.lost,
+        Object.values(g.sales.losses).reduce((v, n) => v + n, 0),
+      );
+      assert.equal(
+        report.discounts,
+        g.sales.deals.reduce((v, d) => v + d.discount, 0),
+      );
+      assert.equal(report.openingCash, opening.dayStart.balance);
+      assert.equal(report.closingCash, S.totals(g).balance);
+      assert.equal(
+        Math.round(
+          100 * (report.openingCash! + report.receipts! - report.payments!),
+        ),
+        Math.round(100 * report.closingCash!),
+      );
+      assert.ok(Number.isFinite(report.openingForecast));
+      assert.ok(Number.isFinite(report.openingTeam));
+      assert.ok(Number.isFinite(report.openingExhibitors));
+      assert.ok(Number.isFinite(report.variance));
+      return {
+        decisions,
+        sales: g.sales,
+        ledger: g.ledger,
+        team: g.staff,
+        report,
+        timeline: g.timeline,
+      };
+    };
+    assert.deepEqual(run(false), run(true));
+  }
 });

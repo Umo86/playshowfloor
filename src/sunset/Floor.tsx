@@ -350,7 +350,7 @@ export function Floor({
                           close();
                         }}
                       >
-                        Send buyer quote
+                        Ask Sales to follow up
                       </button>
                     )
                   )}
