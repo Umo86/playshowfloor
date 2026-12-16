@@ -662,7 +662,9 @@ function Suppliers({
             <button
               key={j}
               aria-pressed={picks[i] === j}
-              disabled={!!g.booked.length || g.call === "ops"}
+              disabled={
+                !!g.booked.length || g.call === "ops" || g.call === "incident"
+              }
               onClick={() => pick(picks.map((b, n) => (n === i ? j : b)))}
             >
               {company} · {money(Ops.opsPrice(g, i, j))}
@@ -673,7 +675,9 @@ function Suppliers({
       ))}
       <button
         className="sfprimary"
-        disabled={!!g.booked.length || g.call === "ops"}
+        disabled={
+          !!g.booked.length || g.call === "ops" || g.call === "incident"
+        }
         onClick={() => {
           change((a) => {
             if (!S.contract(a, picks)) {
@@ -1202,7 +1206,7 @@ export function Sunset({ legacy }: { legacy: () => void }) {
                     <Pulse p={speaker} />
                     <h2>{call[1]}</h2>
                     <p>{call[2]}</p>
-                    {call[0] === 0 && stand && (
+                    {g.call !== "incident" && call[0] === 0 && stand && (
                       <button
                         className="sflink"
                         onClick={() => tab("Floor plan")}
@@ -1272,7 +1276,10 @@ export function Sunset({ legacy }: { legacy: () => void }) {
             </div>
             <footer className="sfnav">
               <nav>
-                {tabs.map((x) => (
+                {(g.call === "incident"
+                  ? ["Money", "Activity", "Suppliers"]
+                  : tabs
+                ).map((x) => (
                   <button key={x} onClick={() => tab(x)}>
                     {x}
                   </button>
@@ -1347,7 +1354,10 @@ export function Sunset({ legacy }: { legacy: () => void }) {
                         <small>
                           {money(cost)} cost ·{" "}
                           {fee
-                            ? money(fee) + " revenue"
+                            ? money(fee) +
+                              " revenue · " +
+                              money(fee * 0.3) +
+                              " now, balance at close"
                             : reg + " potential registrations"}{" "}
                           · {points > 0 ? "+" : ""}
                           {points} quality

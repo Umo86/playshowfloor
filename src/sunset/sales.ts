@@ -2,6 +2,7 @@
 // staff and supplier rolls. Reading an account never consumes a random value.
 import type { Career, Person, Slot, Call } from "./simulation.ts";
 import * as S from "./simulation.ts";
+import { adEfficiency } from "./commercialCases.ts";
 import * as P from "./peopleEvents.ts";
 import { exhibitorName } from "../data/people.ts";
 
@@ -245,7 +246,11 @@ export function salesMarketing(g: Career, spend: number): number {
   )
     return 0;
   g.sales.lastMarketing = g.elapsed;
-  const chance = clamp(Math.sqrt(spend / 100) * 0.46 * scale(g), 0, 0.95);
+  const chance = clamp(
+    Math.sqrt(spend / 100) * 0.46 * scale(g) * adEfficiency(g),
+    0,
+    0.95,
+  );
   return draw(g.sales, "demand") < chance && newLead(g, "marketing") ? 1 : 0;
 }
 export function requestFollowUp(g: Career, id: number) {
@@ -745,7 +750,8 @@ export function salesForecast(g: Career): number {
   const arrivals = Math.min(
     newBuyers,
     scale(g) *
-      (hours * (market(g) + 0.46 * Math.sqrt(g.adBudget / 800)) -
+      (hours *
+        (market(g) + 0.46 * Math.sqrt(g.adBudget / 800) * adEfficiency(g)) -
         (quiet(g) ? Math.max(0, 17 - g.hour) * market(g) * 0.8 : 0)),
   );
   const expected = Math.min(

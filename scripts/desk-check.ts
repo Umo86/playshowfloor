@@ -274,7 +274,16 @@ async function refuse(page: Page, deposit: boolean) {
     await page.getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("button", { name: "Suppliers", exact: true }).click();
     await page.getByText("Supplier payment schedule").waitFor();
-    assert.equal(await page.locator(".bill").count(), 6);
+    const bills = page.locator(".bill");
+    assert.equal(await bills.count(), 7);
+    for (const order of g.ops.orders)
+      assert.equal(await bills.filter({ hasText: order.supplier }).count(), 1);
+    const lease = g.ledger.find((r) => r.key === "lease")!;
+    const venue = bills.filter({ hasText: lease.label });
+    assert.equal(await venue.count(), 1);
+    assert.ok(
+      (await venue.innerText()).includes(S.money(lease.paid - lease.value)),
+    );
   }
 }
 let browser;

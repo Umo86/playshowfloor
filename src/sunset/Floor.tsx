@@ -1,3 +1,4 @@
+import { zoneStaff } from "./incidents";
 import React, { useRef, useState } from "react";
 import { Hall } from "../Hall";
 import { initial } from "../engine/game";
@@ -362,9 +363,13 @@ export function Floor({
           {!g.phase && g.size < 3 && (
             <>
               <p>
-                More space · £18,500. Cover it with{" "}
-                {Math.ceil(18500 / Math.max(1, 24 * g.rate - 520))} typical
-                stands.
+                Rent · £7,400 non-refundable deposit now, £11,100 at close. Two
+                hosts cost {money(zoneStaff(g))} extra at close. Cover the total
+                with{" "}
+                {Math.ceil(
+                  (18500 + zoneStaff(g)) / Math.max(1, 24 * g.rate - 520),
+                )}{" "}
+                typical stands.
               </p>
               <button
                 disabled={totals(g).balance < 18500}

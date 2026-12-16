@@ -186,7 +186,28 @@
     padding: 7px;
     margin-top: 5px;
   }
+  .sf .meeting button.answer > span,
+  .sf .meeting button.answer b.impact {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sf .meeting button.answer:not(.reject) b.impact {
+    flex: 0 0 98px;
+    align-content: center;
+  }
   .sf .meeting .answer.reject {
     grid-template-columns: minmax(0, 1fr) 120px;
+  }
+}
+
+/* Keep the live hall controls clear of the phase banner. */
+.sf .sfscene:has(.meeting, .sfmovie) > .sfhall .floorTools {
+  display: none;
+}
+@media (min-width: 761px) {
+  .sf .sfscene > .sfhall .floorTools {
+    top: calc(2.2vw + 112px);
+    left: 2.2vw;
   }
 }

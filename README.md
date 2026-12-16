@@ -26,7 +26,7 @@ Open **Careers** during setup, under **More**, or at the end of an edition. The 
 - Academy uses annual invoiced licences. Ten seats cost £499, 50 cost £1,499 and 100 cost £2,499. Enterprise teams can request a quote. A seat includes Pro features for the licence term. Studio remains separate. The licence owner counts towards capacity.
 - In-game costs are simulated. Recognition costs £50 per worker. Rejecting help or a deal affects morale. Persistent low morale affects coworkers. On a slow sales day Marketing can offer targeted outreach for £900. The campaign creates opportunities and Sales still needs to close them.
 
-See the [supplier and cash pressure prompt](docs/ShowFloor/SUPPLIERS_AND_CASH_PRESSURE.md) for quote and deposit timing, late fees, avoidable costs and future scenarios. Review each signed invoice in **Suppliers** or **Money**. The signed cost counts once and subsequent payments reduce cash owed.
+See the [supplier and cash pressure prompt](docs/ShowFloor/SUPPLIERS_AND_CASH_PRESSURE.md) for quote and deposit timing, late fees and ten playable decisions. New sponsorship deals pay a 30% deposit. Additional hall space costs £7,400 upfront, £11,100 at close and £360 per live day for hosts. Open **Money → Decisions & outcomes** to review the trade-offs and immediate cash and forecast changes. Review each signed invoice in **Suppliers** or **Money**. The signed cost counts once and subsequent payments reduce cash owed.
 
 ## Run locally
 
@@ -50,6 +50,7 @@ Every final results page offers a downloadable 1600 × 840 PNG and a caption for
 
 - `npm test` runs the simulation and server tests.
 - After building, `node scripts/checkout.mjs` tests hosted checkout redirects and signed events with local test doubles. `node --import tsx scripts/desk-check.ts` exercises saved scenarios at desktop and phone widths.
+- After building, run `node --import tsx scripts/incident-check.ts` to play both choices for each of the ten supplier and commercial scenarios at 1366 and 390 pixels. The check uses isolated saves, validates the preview and compares the accounts and state after reload.
 - After building both clients, `npm run test:browser` checks desktop and mobile layouts, a full season with a test entitlement and an isolated practice run. `npm run test:site` checks accounts, moderation, hiring and withdrawal.
 - `npm run mobile:sync` refreshes the Capacitor Android and iOS projects. Test and sign with Android Studio and Xcode respectively. Native purchases and distribution require separate store integration and testing.
 

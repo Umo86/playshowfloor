@@ -63,11 +63,19 @@ Use human decisions, confirmed bookings and actual workload as triggers. Do not 
 
 When a worker’s happiness falls below 55, warn first. After four worked hours of contact, a colleague may lose one or two morale points. Limit repeat effects, stop the spread during leave or intervention and avoid a chain reaction across the whole roster. A worker who is away should not be handling a sale or catching a colleague’s mood. A refusal should show its personal and team effects before the click. A later action should use the same person and actual outcome.
 
-## More loss scenarios for future editions
+## Ten supplier and commercial decisions in the game
 
-Treat this section as an expansion backlog. Add one tested cause and recovery path at a time.
+Each issue can reach the CEO once per edition. Eligibility comes from the current show. The same save keeps its risk draws when reopened. An Operations request already at the desk takes priority. Julie stands in when nobody from the relevant department can respond. The rehearsal is separate.
 
-| Trigger | Choice | Cost to model |
+- **Planning.** After at least one day of ad spend, Marketing can spot mistargeting. Paid registrations and leads fall to a quarter of normal until the audience changes. On the last planning afternoon, Content reviews rooms below 80 bookings and Operations checks rigging.
+- **Build-up.** Day one covers unused expansion space, sponsorship and late print changes. New sponsorships pay 30% on signing and the remainder at close. A cancelled sponsor keeps no claim on its deposit. A replacement can recover 45–75% of the unpaid amount, depending on Sales capacity. Existing fully paid agreements stay paid. An extra £18,500 zone requires £7,400 on booking and £11,100 at close. Two hosts at £180 each per live day can be released only in empty outer zones before their shifts lock. The original rent stays due.
+- **Build day two.** Review catering estimates and duplicate security charges. For a paid duplicate, a credit depends on Operations cover and a signed delivery sheet at 09:00 on build day three.
+- **Opening day.** Registration delays reduce actual attendance and ticket income. At 13:00 the caterer replaces the estimate with the unused-place charge, allowing one place per confirmed stand and one buyer per 20 arrivals. Turning guests away can lower show quality.
+- **Breakdown.** Workload, floor area, staff capacity and contract terms determine whether the crew is likely to miss handback. The final accounts settle outstanding amounts once.
+
+Check **Money → Decisions & outcomes** for the speaker, decision, result and changes at decision time. The payment schedule tracks outstanding amounts. Later credits and actual payments appear separately in activity and the cash history.
+
+| Trigger | Choice | Financial effect |
 | --- | --- | --- |
 | Exhibitor artwork arrives after print cut-off | Print only changed panels or use digital directions | £45 per replacement plus one £280 courier |
 | Rigging dimensions conflict with an approved stand | Amend the design early or book a night shift | £350 design revision or £1,800 overnight work |

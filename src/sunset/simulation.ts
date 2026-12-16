@@ -1,4 +1,6 @@
 import * as Sales from "./sales.ts";
+import * as Events from "./incidents.ts";
+import { adEfficiency, commercialFollowup } from "./commercialCases.ts";
 import * as Ops from "./ops.ts";
 import * as P from "./peopleEvents.ts";
 import roster from "../../docs/ShowFloor/roster.json";
@@ -262,6 +264,7 @@ export function freshCareer(pro = false, seed = 123) {
     practice: false,
     sales: Sales.freshSales(seed),
     ops: Ops.freshOps(seed),
+    incidents: Events.freshIncidents(),
     peopleState: P.newPeople(seed),
     storyID: 0,
     timeline: [] as Update[],
@@ -413,8 +416,13 @@ export function totals(g: Career) {
   const tickets =
     g.phase === 4
       ? 0
-      : Math.round(g.visitors + g.registrations * turnout * remaining) *
-        g.ticket;
+      : Math.round(
+          g.visitors +
+            Math.max(
+              0,
+              g.registrations * turnout * remaining - g.incidents.queueLoss,
+            ),
+        ) * g.ticket;
   const advertising = g.phase
     ? 0
     : Math.max(0, g.planning - g.day) * g.adBudget +
@@ -699,14 +707,32 @@ export function buy(g: Career, k: number, pro: boolean, office = false) {
     if (k === 1) team(g).forEach((p) => adjust(p, 1, 2));
   } else {
     let [name, , fee, regs, boost] = activities[k];
-    if (fee) post(g, "deal" + k, name + " · agreement", fee);
+    if (fee)
+      post(
+        g,
+        "deal" + k,
+        name + " · agreement",
+        fee,
+        g.practice ? fee : fee * 0.3,
+      );
     g.registrations += Math.round(
       regs *
         (0.72 + 0.15 * capacity(g, k < 2 ? 2 : 3) + g.ceo.profile[3] / 130),
     );
     g.quality += boost;
   }
-  log(g, item[0] + " confirmed.");
+  log(
+    g,
+    item[0] +
+      " confirmed." +
+      (!office && activities[k][2] && !g.practice
+        ? " " +
+          money(activities[k][2] * 0.3) +
+          " deposit received · " +
+          money(activities[k][2] * 0.7) +
+          " due at close."
+        : ""),
+  );
   return true;
 }
 export function contract(g: Career, picks: number[]): boolean {
@@ -733,11 +759,7 @@ export function contract(g: Career, picks: number[]): boolean {
   return true;
 }
 export function expand(g: Career) {
-  if (g.size >= 3 || g.phase !== 0 || totals(g).balance < 18500) return false;
-  g.size++;
-  post(g, "space" + g.size, "Additional hall space", -18500);
-  log(g, "Lease extended. Add stands in the new zone.");
-  return true;
+  return Events.leaseZone(g);
 }
 export function book(
   g: Career,
@@ -851,6 +873,7 @@ export function questions(g: Career): Record<string, Call> {
     name = p?.name || "the team";
   return {
     ...P.peopleQuestions(g),
+    ...(g.call === "incident" ? { incident: Events.incidentQuestion(g)! } : {}),
     ...(g.call === "ops" ? { ops: Ops.opsQuestion(g) } : {}),
     ...(g.call === "salesOffer" ? { salesOffer: Sales.salesQuestion(g)! } : {}),
     corner: [
@@ -1146,7 +1169,8 @@ export function questions(g: Career): Record<string, Call> {
 }
 export function speaker(g: Career, key = g.call) {
   if (key === "person") return g.staff[P.speakerId(g)];
-  if (key === "salesOffer" || key === "ops") return g.staff[g.who];
+  if (key === "incident" || key === "salesOffer" || key === "ops")
+    return g.staff[g.who];
   if (!g.practice && g.who >= 0 && questions(g)[key]?.[0] >= 0)
     return g.staff[g.who];
   if (["pay", "sick", "training", "overload"].includes(key) && g.staff[g.who])
@@ -1221,6 +1245,7 @@ export function resolve(g: Career, key: string, n: number) {
   )
     return false;
   g.caseCount++;
+  if (key === "incident") return Events.resolveIncident(g, n);
   if (key === "person") return P.resolvePeople(g, n);
   if (key === "ops") return Ops.resolveOps(g, n);
   if (key === "salesOffer") return Sales.salesResolve(g, n);
@@ -1520,19 +1545,28 @@ function hour(g: Career) {
           0.32 + g.quality * 0.005 + capacity(g, 1) * 0.04 + g.heat * 0.002,
         ),
     );
-    const visitors = Math.max(0, Math.round(demand / (8 * g.days)));
+    const arrivals = Math.max(0, Math.round(demand / (8 * g.days)));
+    const missed = Math.min(arrivals, g.incidents.queueLoss);
+    g.incidents.queueLoss -= missed;
+    const visitors = arrivals - missed;
     g.visitors += visitors;
     log(
       g,
-      visitors + " new visitors · " + g.visitors + " through the doors.",
+      visitors +
+        " new visitors · " +
+        g.visitors +
+        " through the doors." +
+        (missed ? " " + missed + " lost in the registration delay." : ""),
       workerOnDuty(g, 1),
     );
   }
   if (g.hour === 9) finishDay(g);
   if (g.phase === 4) return;
   if (g.hour >= 9 && g.hour < 17 && g.call !== "film") {
+    Events.followups(g);
     Ops.opsTick(g);
     if (!g.call) Ops.openOps(g);
+    Events.reviewIncidents(g);
   }
   P.peopleTick(g, work);
   scheduleBusiness(g, work);
@@ -1584,6 +1618,7 @@ export function advance(g: Career, seconds: number, pro: boolean, skip = 0) {
         if (g.hour >= 9 && g.hour < 17) {
           Ops.opsTick(g);
           if (!g.call) Ops.openOps(g);
+          Events.reviewIncidents(g);
           stampChanges(g);
         }
         if (g.call) {
@@ -1684,8 +1719,10 @@ export function parseCareer(data: string): Career {
   g.lastMark ??= null;
   g.dailyOpen ??= null;
   g.sales ??= Sales.freshSales(g.seed);
+  g.incidents ??= Events.freshIncidents();
   Ops.migrateOps(g);
   P.loadPeople(g);
+  Events.validateIncidents(g);
   if (
     !Sales.validateSales(g) ||
     !Array.isArray(g.notices) ||
@@ -2154,6 +2191,7 @@ function activity(g: Career, minute: number) {
   if (g.phase === 0) {
     const work = g.day % 7 !== 6 && g.day % 7 !== 0;
     if (minute === 15) {
+      commercialFollowup(g);
       const capacityNow = capacity(g, 2);
       const amount = Math.max(
         0,
@@ -2163,7 +2201,7 @@ function activity(g: Career, minute: number) {
         amount && capacityNow > 0 && totals(g).balance >= amount ? amount : 0;
       const signups = Math.round(
         capacityNow *
-          ((work ? 10 : 3) + Math.sqrt(spend) * 6) *
+          ((work ? 10 : 3) + Math.sqrt(spend) * 6 * adEfficiency(g)) *
           Math.min(1, 6 / g.planning),
       );
       if (
@@ -2182,7 +2220,10 @@ function activity(g: Career, minute: number) {
       log(
         g,
         "Marketing · " +
-          (spend ? money(spend) + " spent" : "Organic reach") +
+          (spend
+            ? money(spend) +
+              (adEfficiency(g) < 1 ? " spent off target" : " spent")
+            : "Organic reach") +
           " · " +
           signups +
           " registrations · " +

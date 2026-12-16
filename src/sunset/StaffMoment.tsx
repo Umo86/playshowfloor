@@ -23,7 +23,11 @@ export function Impact({
       {delta === 0 ? "No change" : (delta > 0 ? "+" : "") + S.money(delta)}{" "}
       <small>
         est. profit
-        {cost ? " · Cash " + (cost > 0 ? "+" : "") + S.money(cost) : ""}
+        {cost
+          ? " · Cash " + (cost > 0 ? "+" : "") + S.money(cost)
+          : g.call === "incident"
+            ? " · Cash £0"
+            : ""}
       </small>
       {(effect.staff !== 0 || effect.exhibitors !== 0) && (
         <small>

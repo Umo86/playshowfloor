@@ -110,6 +110,25 @@ export function Scorecard({ g }: { g: Career }) {
         {money(Math.abs(o.variance))} {o.variance > 0 ? "over" : "under"} budget
         · {money(o.remaining)} contingency left
       </p>
+      {!!g.incidents.history.length && (
+        <details className="paymentLog">
+          <summary>Decisions & outcomes ({g.incidents.history.length})</summary>
+          {g.incidents.history.map((h) => (
+            <section key={h.key} className="bill">
+              <small>
+                Day {h.day} · {g.staff[h.worker]?.name || "Julie Bennett"}
+              </small>
+              <strong>{h.title}</strong>
+              <p>{h.decision}</p>
+              <p>{h.outcome}</p>
+              <div className="moves">
+                <span>Cash {signed(h.cash)}</span>
+                <span>Forecast {signed(h.forecast)}</span>
+              </div>
+            </section>
+          ))}
+        </details>
+      )}
     </div>
   );
 }
@@ -176,7 +195,13 @@ export function Breakdown({ g }: { g: Career }) {
 }
 
 export function Payables({ g }: { g: Career }) {
-  if (!g.ops.orders.length) return null;
+  const extra = g.ledger.filter(
+    (r) =>
+      r.value !== r.paid &&
+      !g.ops.orders.some((o) => o.invoice === r.key) &&
+      /^(lease$|space|zone-staff-|deal|venue-|replacement-deal)/.test(r.key),
+  );
+  if (!g.ops.orders.length && !extra.length) return null;
   const delayed = g.ops.cases.find((c) => c.kind === "booking" && c.scheduled);
   const balance = g.ops.cases.find((c) => c.kind === "balance");
   const deferredToClose = g.ops.cases.some(
@@ -226,6 +251,31 @@ export function Payables({ g }: { g: Career }) {
           </section>
         );
       })}
+      {!!g.incidents.duplicateDue && (
+        <section className="bill">
+          <strong>Security · £900 credit requested</strong>
+          <p>
+            Build day 3 at 09:00 · Operations cover and a signed delivery sheet
+            required.
+          </p>
+        </section>
+      )}
+      {extra.map((r) => (
+        <section className="bill" key={r.key}>
+          <div className="forecastLine">
+            <strong>{r.label}</strong>
+            <b className={r.value > r.paid ? "credit" : ""}>
+              {money(Math.abs(r.value - r.paid))}{" "}
+              {r.value > r.paid ? "to collect" : "due"}
+            </b>
+          </div>
+          <small>
+            {r.key === "venue-catering" && g.incidents.catering
+              ? "Estimate · payable at 13:00 on opening day"
+              : "Final close"}
+          </small>
+        </section>
+      ))}
     </details>
   );
 }

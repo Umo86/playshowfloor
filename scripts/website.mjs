@@ -173,6 +173,7 @@ try {
   await shot(p, "staffFace");
   await p.goto(base + "/#account");
   await button(p, "Sign out");
+  await p.locator(".sunHero").waitFor();
   await p.goto(base + "/play/");
   await p.getByText("Your character", { exact: true }).waitFor();
   await p.goto(base + "/#submit");
@@ -215,6 +216,7 @@ try {
     .inputValue();
   assert.ok(invite.startsWith(base + "/#academy/join/"));
   await button(r, "Sign out");
+  await r.locator(".sunHero").waitFor();
   await r.goto(invite);
   await r.getByLabel("Email address").fill("reviewer@example.invalid");
   await r.getByLabel("Password").fill(password);
